@@ -1,0 +1,68 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  "model": "zai-coding-plan/glm-5.4",
+  "default_agent": "delivery-orchestrator",
+  // Shared by every agent (agent frontmatter rules are appended after these; last match wins).
+  // The V2 base policy already allows everything else; these ask before irreversible commands
+  // and hide skills that don't fit this stack (re-enable by deleting the line).
+  "permissions": [
+    { "action": "shell", "resource": "rm -rf *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -fr *", "effect": "ask" },
+    { "action": "shell", "resource": "rm -r *", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "git push --force*", "effect": "ask" },
+    { "action": "shell", "resource": "git push -f *", "effect": "ask" },
+    { "action": "skill", "resource": "cro-methodology", "effect": "deny" },
+    { "action": "skill", "resource": "top-design", "effect": "deny" },
+    { "action": "skill", "resource": "api-design", "effect": "deny" },
+    { "action": "skill", "resource": "teach", "effect": "deny" },
+    { "action": "skill", "resource": "improve-codebase-architecture", "effect": "deny" }
+  ],
+  "experimental": {
+    "todo": true
+  },
+  "mcp": {
+    "servers": {
+      "pencil": {
+        "type": "local",
+        "command": [
+          "/Applications/Pen.app/Contents/Resources/app.asar.unpacked/out/mcp-server-darwin-arm64",
+          "--app",
+          "desktop"
+        ],
+        "disabled": false
+      },
+      "engram": {
+        "type": "local",
+        "command": ["/opt/homebrew/bin/engram", "mcp", "--tools=agent"],
+        "disabled": false
+      },
+      "mcp_serena": {
+        "type": "local",
+        "command": [
+          "uvx",
+          "--from",
+          "git+https://github.com/oraios/serena",
+          "serena",
+          "start-mcp-server",
+          "--enable-web-dashboard",
+          "false",
+          "--project-from-cwd",
+          "--mode",
+          "interactive",
+          "--mode",
+          "editing",
+          "--mode",
+          "no-memories"
+        ],
+        "disabled": false,
+        "timeout": {
+          "startup": 120000,
+          "catalog": 30000,
+          "execution": 30000
+        }
+      }
+    }
+  }
+}
