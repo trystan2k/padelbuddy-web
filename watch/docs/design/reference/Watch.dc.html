@@ -1,0 +1,1595 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Padel Remote watch screen</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+          }
+        </style>
+      </helmet>
+      <div
+        style="display: flex; align-items: center; gap: 48px; width: fit-content; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; color: #F2F4F7; padding: {{shell.pad}}; background: {{shell.bg}}"
+      >
+        <div style="display: flex; flex-direction: column; align-items: center">
+          <sc-if value="{{framed}}" hint-placeholder-val="{{ false }}"
+            ><div
+              style="width: 270px; height: 96px; background: #17191d; border-radius: 30px 30px 0 0"
+            ></div
+          ></sc-if>
+          <div
+            style="padding: {{shell.casePad}}; border-radius: {{shell.caseR}}; background: {{shell.caseBg}}; border: {{shell.caseBorder}}"
+          >
+            <div
+              style="
+                position: relative;
+                width: 410px;
+                height: 502px;
+                border-radius: 56px;
+                overflow: hidden;
+                background: #000000;
+              "
+            >
+              <sc-if value="{{showStatus}}" hint-placeholder-val="{{ true }}">
+                <div
+                  style="
+                    height: 48px;
+                    box-sizing: border-box;
+                    padding: 16px 38px 0;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                  "
+                >
+                  <div
+                    style="display: flex; align-items: center; gap: 7px; font-size: 17px; font-weight: 600; color: {{conn.color}}; white-space: nowrap"
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="{{conn.color}}"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="{{conn.icon}}"></path>
+                    </svg>
+                    <span>{{conn.label}}</span>
+                  </div>
+                  <div
+                    style="display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 600; color: {{bat.color}}"
+                  >
+                    <span>{{bat.pct}}</span>
+                    <div
+                      style="width: 27px; height: 14px; box-sizing: border-box; border: 2px solid {{bat.color}}; border-radius: 4px; padding: 1.5px"
+                    >
+                      <div
+                        style="height: 100%; width: {{bat.w}}%; background: {{bat.color}}; border-radius: 1px"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{isMain}}" hint-placeholder-val="{{ true }}">
+                <div style="height: 454px; display: flex; flex-direction: column">
+                  <div
+                    style="
+                      height: 28px;
+                      box-sizing: border-box;
+                      padding: 0 26px 0 22px;
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                    "
+                  >
+                    <span
+                      style="font-size: 15px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: {{strip.color}}; background: {{strip.bg}}; padding: 2px 8px; border-radius: 7px; white-space: nowrap"
+                      >{{strip.text}}</span
+                    >
+                    <div style="flex: 1"></div>
+                    <sc-if value="{{showSummary}}" hint-placeholder-val="{{ true }}">
+                      <div
+                        style="
+                          display: flex;
+                          gap: 4px;
+                          font-size: 14px;
+                          font-weight: 600;
+                          letter-spacing: 0.05em;
+                          text-transform: uppercase;
+                          color: #8b93a1;
+                        "
+                      >
+                        <span style="width: 52px; text-align: center">{{s.sets}}</span>
+                        <span style="width: 52px; text-align: center">{{s.games}}</span>
+                      </div>
+                    </sc-if>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 8px; padding: 0 12px">
+                    <sc-for list="{{teams}}" as="t" hint-placeholder-count="2">
+                      <div
+                        style="height: 176px; box-sizing: border-box; padding: 10px 12px 12px; border-radius: 28px; background: #0C0F14; border: 2px solid {{t.edge}}; display: flex; flex-direction: column; gap: 8px"
+                      >
+                        <div style="height: 30px; display: flex; align-items: center; gap: 10px">
+                          <span
+                            aria-hidden="true"
+                            style="flex: none; width: 28px; height: 28px; border-radius: {{t.badgeR}}; background: {{t.color}}; color: {{t.on}}; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 19px; line-height: 28px; text-align: center"
+                            >{{t.letter}}</span
+                          >
+                          <span
+                            style="
+                              flex: 1;
+                              min-width: 0;
+                              font-size: 24px;
+                              font-weight: 700;
+                              line-height: 30px;
+                              letter-spacing: 0.03em;
+                              text-transform: uppercase;
+                              white-space: nowrap;
+                              overflow: hidden;
+                              text-overflow: ellipsis;
+                            "
+                            >{{t.name}}</span
+                          >
+                          <sc-if value="{{showSummary}}" hint-placeholder-val="{{ true }}">
+                            <div
+                              style="
+                                display: flex;
+                                gap: 4px;
+                                font-family: 'Barlow Condensed', sans-serif;
+                                font-weight: 700;
+                                font-size: 22px;
+                                line-height: 27px;
+                                font-variant-numeric: tabular-nums;
+                                text-align: center;
+                              "
+                            >
+                              <span
+                                style="width: 52px; height: 30px; box-sizing: border-box; border: 1.5px solid #2A303A; border-radius: 8px; color: {{t.sumInk}}"
+                                >{{t.s}}</span
+                              >
+                              <span
+                                style="width: 52px; height: 30px; box-sizing: border-box; border: 1.5px solid #1A1F27; background: #1A1F27; border-radius: 8px; color: {{t.sumInk}}"
+                                >{{t.g}}</span
+                              >
+                            </div>
+                          </sc-if>
+                        </div>
+                        <div style="flex: 1; min-height: 0; display: flex; gap: 10px">
+                          <button
+                            type="button"
+                            aria-label="{{t.minusLabel}}"
+                            disabled="{{t.minusDis}}"
+                            onClick="{{t.onMinus}}"
+                            style="flex: none; width: {{ctl.minusW}}px; height: 112px; box-sizing: border-box; padding: 0; border-radius: 22px; background: {{t.minusBg}}; border: 2px solid {{t.minusBorder}}; opacity: {{t.minusOp}}; display: flex; align-items: center; justify-content: center; cursor: pointer; transform: scale({{t.minusScale}})"
+                          >
+                            <svg
+                              width="40"
+                              height="40"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="{{t.minusInk}}"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              aria-hidden="true"
+                            >
+                              <path d="{{t.minusIcon}}"></path>
+                            </svg>
+                          </button>
+                          <div
+                            style="flex: 1; min-width: 0; display: {{ctl.scoreDisplay}}; flex-direction: column; align-items: center; justify-content: center; gap: 4px"
+                          >
+                            <span
+                              style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 88px; line-height: 88px; font-variant-numeric: tabular-nums; color: {{t.ptsInk}}"
+                              >{{t.pts}}</span
+                            >
+                            <span
+                              style="width: 44px; height: 4px; border-radius: 2px; background: {{t.flash}}"
+                            ></span>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="{{t.plusLabel}}"
+                            disabled="{{t.plusDis}}"
+                            onClick="{{t.onPlus}}"
+                            style="flex: {{ctl.plusFlex}}; width: 132px; height: 112px; box-sizing: border-box; padding: 0; border-radius: 26px; background: {{t.plusBg}}; border: 2px solid {{t.plusBorder}}; opacity: {{t.plusOp}}; display: flex; align-items: center; justify-content: center; cursor: pointer; transform: scale({{t.plusScale}})"
+                          >
+                            <svg
+                              width="52"
+                              height="52"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="{{t.plusInk}}"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              aria-hidden="true"
+                            >
+                              <path d="{{t.plusIcon}}"></path>
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+                  <div
+                    style="
+                      flex: 1;
+                      display: flex;
+                      justify-content: center;
+                      gap: 12px;
+                      padding-top: 10px;
+                    "
+                  >
+                    <sc-if value="{{disarmed}}" hint-placeholder-val="{{ false }}">
+                      <button
+                        type="button"
+                        aria-label="{{s.settings}}"
+                        onClick="{{onSettings}}"
+                        style="
+                          width: 56px;
+                          height: 48px;
+                          flex: none;
+                          border-radius: 24px;
+                          background: #12161c;
+                          border: 1.5px solid #2a303a;
+                          padding: 0;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          cursor: pointer;
+                        "
+                      >
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#C9CFD8"
+                          stroke-width="2.2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="{{ic.gear}}"></path>
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        onPointerDown="{{onHoldStart}}"
+                        onPointerUp="{{onHoldRelease}}"
+                        onPointerLeave="{{onHoldCancel}}"
+                        aria-label="{{s.hold}}"
+                        style="
+                          position: relative;
+                          overflow: hidden;
+                          width: 268px;
+                          height: 48px;
+                          flex: none;
+                          border-radius: 24px;
+                          background: #12161c;
+                          border: 2px solid #f2f4f7;
+                          padding: 0 14px;
+                          color: #f2f4f7;
+                          font-family: inherit;
+                          font-size: 15px;
+                          line-height: 16px;
+                          font-weight: 700;
+                          cursor: pointer;
+                        "
+                      >
+                        <div
+                          style="position: absolute; left: 0; top: 0; bottom: 0; width: {{hold.w}}%; background: #2E3846; transition: {{hold.tr}}"
+                        ></div>
+                        <span
+                          style="
+                            position: relative;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            gap: 8px;
+                          "
+                        >
+                          <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#F2F4F7"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="{{ic.lock}}"></path></svg
+                          ><span style="text-align: left">{{s.hold}}</span></span
+                        >
+                      </button>
+                    </sc-if>
+                    <sc-if value="{{armed}}" hint-placeholder-val="{{ true }}">
+                      <button
+                        type="button"
+                        onClick="{{onDim}}"
+                        style="
+                          width: 150px;
+                          height: 48px;
+                          white-space: nowrap;
+                          border-radius: 24px;
+                          background: #12161c;
+                          border: 1.5px solid #2a303a;
+                          color: #c9cfd8;
+                          font-family: inherit;
+                          font-size: 17px;
+                          font-weight: 600;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          gap: 7px;
+                          cursor: pointer;
+                        "
+                      >
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#C9CFD8"
+                          stroke-width="2.2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="{{ic.moon}}"></path></svg
+                        >{{s.dim}}
+                      </button>
+                      <button
+                        type="button"
+                        onClick="{{onSettings}}"
+                        style="
+                          width: 150px;
+                          height: 48px;
+                          white-space: nowrap;
+                          border-radius: 24px;
+                          background: #12161c;
+                          border: 1.5px solid #2a303a;
+                          color: #c9cfd8;
+                          font-family: inherit;
+                          font-size: 17px;
+                          font-weight: 600;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          gap: 7px;
+                          cursor: pointer;
+                        "
+                      >
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#C9CFD8"
+                          stroke-width="2.2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="{{ic.gear}}"></path></svg
+                        >{{s.settings}}
+                      </button>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{isMsg}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="
+                    height: 454px;
+                    box-sizing: border-box;
+                    padding: 4px 30px 26px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 10px;
+                    text-align: center;
+                  "
+                >
+                  <div
+                    style="
+                      flex: 1;
+                      min-height: 0;
+                      display: flex;
+                      flex-direction: column;
+                      align-items: center;
+                      justify-content: center;
+                      gap: 12px;
+                    "
+                  >
+                    <div
+                      style="width: 88px; height: 88px; box-sizing: border-box; border-radius: 44px; border: 3px solid {{msg.ring}}; border-top-color: {{msg.ringTop}}; background: {{msg.halo}}; display: flex; align-items: center; justify-content: center"
+                    >
+                      <svg
+                        width="44"
+                        height="44"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="{{msg.color}}"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="{{msg.icon}}"></path>
+                      </svg>
+                    </div>
+                    <span style="font-size: 28px; font-weight: 700; line-height: 32px"
+                      >{{msg.title}}</span
+                    >
+                    <sc-if value="{{msg.hasBody}}" hint-placeholder-val="{{ true }}"
+                      ><span
+                        style="font-size: 19px; font-weight: 500; line-height: 24px; color: #aeb6c2"
+                        >{{msg.body}}</span
+                      ></sc-if
+                    >
+                    <sc-if value="{{msg.hasCode}}" hint-placeholder-val="{{ false }}"
+                      ><span
+                        style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: {{msg.codeSize}}px; line-height: {{msg.codeLine}}px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: #F2F4F7; padding: 4px 18px; border-radius: 16px; background: #12161C; border: 1.5px solid #2A303A"
+                        >{{msg.code}}</span
+                      ></sc-if
+                    >
+                    <sc-if value="{{msg.hasBar}}" hint-placeholder-val="{{ false }}"
+                      ><div
+                        style="width: 160px; height: 6px; border-radius: 3px; background: #1e242d"
+                      >
+                        <div
+                          style="width: 45%; height: 6px; border-radius: 3px; background: #c8f031"
+                        ></div></div
+                    ></sc-if>
+                    <sc-if value="{{msg.hasSteps}}" hint-placeholder-val="{{ false }}">
+                      <div
+                        style="
+                          display: flex;
+                          flex-direction: column;
+                          gap: 8px;
+                          width: 330px;
+                          text-align: left;
+                        "
+                      >
+                        <sc-for list="{{msg.steps}}" as="st" hint-placeholder-count="3">
+                          <div
+                            style="
+                              display: flex;
+                              align-items: flex-start;
+                              gap: 10px;
+                              font-size: 18px;
+                              font-weight: 500;
+                              line-height: 24px;
+                              color: #d5dae1;
+                            "
+                          >
+                            <span
+                              style="
+                                flex: none;
+                                width: 24px;
+                                height: 24px;
+                                border-radius: 12px;
+                                background: #1e242d;
+                                color: #f2f4f7;
+                                font-size: 15px;
+                                font-weight: 700;
+                                line-height: 24px;
+                                text-align: center;
+                              "
+                              >{{st.n}}</span
+                            >
+                            <span>{{st.text}}</span>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{msg.hasHold}}" hint-placeholder-val="{{ false }}">
+                    <button
+                      type="button"
+                      onPointerDown="{{onHoldStart}}"
+                      onPointerUp="{{onHoldRelease}}"
+                      onPointerLeave="{{onHoldCancel}}"
+                      style="
+                        position: relative;
+                        overflow: hidden;
+                        width: 320px;
+                        height: 72px;
+                        flex: none;
+                        border-radius: 36px;
+                        background: #12161c;
+                        border: 2px solid #3a424f;
+                        padding: 0;
+                        color: #f2f4f7;
+                        font-family: inherit;
+                        font-size: 20px;
+                        font-weight: 700;
+                        cursor: pointer;
+                      "
+                    >
+                      <div
+                        style="position: absolute; left: 0; top: 0; bottom: 0; width: {{hold.w}}%; background: #26303D; transition: {{hold.tr}}"
+                      ></div>
+                      <span
+                        style="
+                          position: relative;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          gap: 10px;
+                        "
+                      >
+                        <svg
+                          width="22"
+                          height="22"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#F2F4F7"
+                          stroke-width="2.2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="{{ic.unlock}}"></path></svg
+                        >{{msg.hold}}</span
+                      >
+                    </button>
+                  </sc-if>
+                  <sc-if value="{{msg.hasPrimary}}" hint-placeholder-val="{{ false }}">
+                    <button
+                      type="button"
+                      onClick="{{msg.onPrimary}}"
+                      disabled="{{msg.primaryDis}}"
+                      style="width: 300px; height: 64px; flex: none; border-radius: 32px; background: {{msg.primaryBg}}; border: 0; color: {{msg.primaryInk}}; font-family: inherit; font-size: 21px; font-weight: 700; cursor: pointer"
+                    >
+                      {{msg.primary}}
+                    </button>
+                  </sc-if>
+                  <sc-if value="{{msg.hasSecondary}}" hint-placeholder-val="{{ false }}">
+                    <button
+                      type="button"
+                      onClick="{{msg.onSecondary}}"
+                      style="
+                        width: 300px;
+                        height: 52px;
+                        flex: none;
+                        border-radius: 26px;
+                        background: transparent;
+                        border: 1.5px solid #2a303a;
+                        color: #c9cfd8;
+                        font-family: inherit;
+                        font-size: 19px;
+                        font-weight: 600;
+                        cursor: pointer;
+                      "
+                    >
+                      {{msg.secondary}}
+                    </button>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{isFinished}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="
+                    height: 454px;
+                    box-sizing: border-box;
+                    padding: 6px 24px 26px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 12px;
+                  "
+                >
+                  <span
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 6px;
+                      font-size: 16px;
+                      font-weight: 700;
+                      letter-spacing: 0.06em;
+                      text-transform: uppercase;
+                      color: #7ff0e0;
+                      background: #0d3b35;
+                      padding: 4px 12px;
+                      border-radius: 8px;
+                    "
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#7FF0E0"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="{{ic.check}}"></path></svg
+                    >{{s.finished}}</span
+                  >
+                  <span
+                    style="
+                      font-size: 24px;
+                      font-weight: 700;
+                      line-height: 30px;
+                      letter-spacing: 0.04em;
+                      text-transform: uppercase;
+                      color: #aeb6c2;
+                    "
+                    >{{fin.title}}</span
+                  >
+                  <div style="width: 100%; display: flex; flex-direction: column; gap: 6px">
+                    <sc-for list="{{fin.rows}}" as="r" hint-placeholder-count="2">
+                      <div
+                        style="height: 56px; box-sizing: border-box; padding: 0 12px; border-radius: 16px; background: #0C0F14; border: 1.5px solid {{r.edge}}; display: flex; align-items: center; gap: 10px"
+                      >
+                        <span
+                          aria-hidden="true"
+                          style="flex: none; width: 26px; height: 26px; border-radius: {{r.badgeR}}; background: {{r.color}}; color: {{r.on}}; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; line-height: 26px; text-align: center"
+                          >{{r.letter}}</span
+                        >
+                        <span
+                          style="
+                            flex: 1;
+                            min-width: 0;
+                            font-size: 21px;
+                            font-weight: 700;
+                            text-transform: uppercase;
+                            white-space: nowrap;
+                            overflow: hidden;
+                            text-overflow: ellipsis;
+                          "
+                          >{{r.name}}</span
+                        >
+                        <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3">
+                          <span
+                            style="width: 40px; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 32px; font-variant-numeric: tabular-nums; color: {{c.ink}}"
+                            >{{c.v}}<span style="font-size: 16px; vertical-align: top"
+                              >{{c.sup}}</span
+                            ></span
+                          >
+                        </sc-for>
+                      </div>
+                    </sc-for>
+                  </div>
+                  <div style="flex: 1"></div>
+                  <div style="display: flex; gap: 10px; width: 100%">
+                    <sc-for list="{{fin.fixes}}" as="f" hint-placeholder-count="2">
+                      <button
+                        type="button"
+                        onClick="{{f.on}}"
+                        aria-label="{{f.aria}}"
+                        style="
+                          flex: 1;
+                          height: 64px;
+                          border-radius: 22px;
+                          background: #161b22;
+                          border: 2px solid #3a424f;
+                          color: #e6eaf0;
+                          font-family: inherit;
+                          font-size: 19px;
+                          font-weight: 600;
+                          display: flex;
+                          align-items: center;
+                          justify-content: center;
+                          gap: 8px;
+                          cursor: pointer;
+                        "
+                      >
+                        <svg
+                          width="22"
+                          height="22"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#E6EAF0"
+                          stroke-width="3"
+                          stroke-linecap="round"
+                          aria-hidden="true"
+                        >
+                          <path d="{{ic.minus}}"></path></svg
+                        >{{f.name}}
+                      </button>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="
+                    height: 502px;
+                    box-sizing: border-box;
+                    padding: 20px 20px 24px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                  "
+                >
+                  <div
+                    style="
+                      height: 52px;
+                      display: flex;
+                      align-items: center;
+                      gap: 12px;
+                      padding-left: 14px;
+                    "
+                  >
+                    <button
+                      type="button"
+                      aria-label="{{s.back}}"
+                      onClick="{{onBack}}"
+                      style="
+                        flex: none;
+                        width: 52px;
+                        height: 52px;
+                        border-radius: 26px;
+                        background: #161b22;
+                        border: 1.5px solid #2a303a;
+                        padding: 0;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        cursor: pointer;
+                      "
+                    >
+                      <svg
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#F2F4F7"
+                        stroke-width="2.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="{{ic.back}}"></path>
+                      </svg>
+                    </button>
+                    <span style="font-size: 28px; font-weight: 700">{{list.title}}</span>
+                  </div>
+                  <sc-if value="{{list.hasCard}}" hint-placeholder-val="{{ false }}">
+                    <div
+                      style="
+                        border-radius: 20px;
+                        background: #0c0f14;
+                        border: 1.5px solid #1e242d;
+                        padding: 4px 16px;
+                      "
+                    >
+                      <sc-for list="{{list.card}}" as="k" hint-placeholder-count="3">
+                        <div
+                          style="min-height: 46px; box-sizing: border-box; padding: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 18px; font-weight: 500; line-height: 22px; border-bottom: 1px solid {{k.line}}"
+                        >
+                          <span style="color: {{k.labelInk}}">{{k.label}}</span>
+                          <span
+                            style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: {{k.ink}}; text-align: right"
+                            ><span
+                              style="flex: none; width: 8px; height: 8px; border-radius: 4px; background: {{k.ink}}"
+                            ></span
+                            >{{k.value}}</span
+                          >
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <div
+                    style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: {{list.gap}}px"
+                  >
+                    <sc-for list="{{list.rows}}" as="r" hint-placeholder-count="6">
+                      <button
+                        type="button"
+                        onClick="{{r.on}}"
+                        disabled="{{r.dis}}"
+                        style="height: {{r.h}}px; box-sizing: border-box; padding: 0 14px; border-radius: {{r.radius}}px; background: {{r.bg}}; border: {{r.border}}; display: flex; align-items: center; gap: 12px; color: {{r.ink}}; font-family: inherit; text-align: left; cursor: pointer"
+                      >
+                        <sc-if value="{{r.hasIcon}}" hint-placeholder-val="{{ true }}"
+                          ><svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="{{r.iconInk}}"
+                            stroke-width="2.2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="{{r.icon}}"></path></svg
+                        ></sc-if>
+                        <sc-if value="{{r.hasRadio}}" hint-placeholder-val="{{ false }}"
+                          ><span
+                            style="flex: none; width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 2.5px solid {{r.radioRing}}; display: flex; align-items: center; justify-content: center"
+                            ><span
+                              style="width: 12px; height: 12px; border-radius: 6px; background: {{r.radioDot}}"
+                            ></span></span
+                        ></sc-if>
+                        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+                          <span
+                            style="font-size: {{r.size}}px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"
+                            >{{r.label}}</span
+                          >
+                          <sc-if value="{{r.hasSub}}" hint-placeholder-val="{{ false }}"
+                            ><span style="font-size: 15px; font-weight: 500; color: #8b93a1"
+                              >{{r.sub}}</span
+                            ></sc-if
+                          >
+                        </span>
+                        <span
+                          style="
+                            font-size: 17px;
+                            font-weight: 500;
+                            color: #8b93a1;
+                            white-space: nowrap;
+                          "
+                          >{{r.value}}</span
+                        >
+                        <sc-if value="{{r.hasChev}}" hint-placeholder-val="{{ true }}"
+                          ><svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#5C6573"
+                            stroke-width="2.4"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="{{ic.chev}}"></path></svg
+                        ></sc-if>
+                      </button>
+                    </sc-for>
+                  </div>
+                  <sc-if value="{{list.hasNote}}" hint-placeholder-val="{{ false }}"
+                    ><span
+                      style="padding: 4px 14px 0; font-size: 16px; font-weight: 500; color: #8b93a1"
+                      >{{list.note}}</span
+                    ></sc-if
+                  >
+                </div>
+              </sc-if>
+
+              <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+                <div
+                  role="status"
+                  style="position: absolute; top: {{toastTop}}px; left: 22px; right: 22px; min-height: 32px; box-sizing: border-box; padding: 6px 12px; border-radius: 16px; background: {{toast.bg}}; color: {{toast.ink}}; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 16px; line-height: 20px; font-weight: 700; text-align: center"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="{{toast.ink}}"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex: none"
+                  >
+                    <path d="{{toast.icon}}"></path>
+                  </svg>
+                  <span>{{toast.text}}</span>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{hasTrans}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="position: absolute; left: 40px; right: 40px; top: 170px; height: 150px; border-radius: 28px; background: #0C0F14; border: 3px solid {{trans.edge}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"
+                >
+                  <span
+                    style="font-size: 18px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{trans.ink}}"
+                    >{{trans.title}}</span
+                  >
+                  <span
+                    style="
+                      font-family: 'Barlow Condensed', sans-serif;
+                      font-weight: 700;
+                      font-size: 64px;
+                      line-height: 70px;
+                      font-variant-numeric: tabular-nums;
+                    "
+                    >{{trans.score}}</span
+                  >
+                  <span
+                    style="
+                      font-size: 15px;
+                      font-weight: 600;
+                      letter-spacing: 0.05em;
+                      text-transform: uppercase;
+                      color: #8b93a1;
+                    "
+                    >{{trans.sub}}</span
+                  >
+                </div>
+              </sc-if>
+
+              <sc-if value="{{hasDialog}}" hint-placeholder-val="{{ false }}">
+                <div
+                  style="
+                    position: absolute;
+                    inset: 0;
+                    background: rgba(0, 0, 0, 0.82);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 0 20px;
+                  "
+                >
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    style="
+                      width: 100%;
+                      box-sizing: border-box;
+                      padding: 22px 18px 18px;
+                      border-radius: 30px;
+                      background: #12161c;
+                      border: 2px solid #343b46;
+                      display: flex;
+                      flex-direction: column;
+                      gap: 10px;
+                    "
+                  >
+                    <span style="font-size: 26px; font-weight: 700; line-height: 30px"
+                      >{{dialog.title}}</span
+                    >
+                    <sc-if value="{{dialog.hasBody}}" hint-placeholder-val="{{ true }}"
+                      ><span
+                        style="font-size: 20px; font-weight: 600; line-height: 24px; color: #e6eaf0"
+                        >{{dialog.body}}</span
+                      ></sc-if
+                    >
+                    <sc-if value="{{dialog.hasSub}}" hint-placeholder-val="{{ false }}"
+                      ><span
+                        style="font-size: 17px; font-weight: 500; line-height: 22px; color: #8b93a1"
+                        >{{dialog.sub}}</span
+                      ></sc-if
+                    >
+                    <div style="display: flex; gap: 10px; margin-top: 6px">
+                      <button
+                        type="button"
+                        onClick="{{dialog.onCancel}}"
+                        style="
+                          flex: 1;
+                          height: 64px;
+                          border-radius: 22px;
+                          background: #1e242d;
+                          border: 0;
+                          color: #f2f4f7;
+                          font-family: inherit;
+                          font-size: 19px;
+                          font-weight: 700;
+                          cursor: pointer;
+                        "
+                      >
+                        {{s.cancel}}
+                      </button>
+                      <button
+                        type="button"
+                        onClick="{{dialog.onConfirm}}"
+                        style="flex: 1; height: 64px; border-radius: 22px; background: {{dialog.confirmBg}}; border: 0; color: {{dialog.confirmInk}}; font-family: inherit; font-size: 19px; font-weight: 700; cursor: pointer"
+                      >
+                        {{dialog.confirm}}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{hasWait}}" hint-placeholder-val="{{ false }}">
+                <div
+                  role="status"
+                  style="
+                    position: absolute;
+                    left: 0;
+                    right: 0;
+                    top: 48px;
+                    bottom: 0;
+                    background: rgba(0, 0, 0, 0.66);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 0 22px;
+                  "
+                >
+                  <div
+                    style="width: 100%; box-sizing: border-box; padding: 20px 20px 22px; border-radius: 28px; background: #12161C; border: 2px solid {{wait.edge}}; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center"
+                  >
+                    <div
+                      style="
+                        width: 56px;
+                        height: 56px;
+                        box-sizing: border-box;
+                        border-radius: 28px;
+                        border: 3px solid #2a303a;
+                        border-top-color: #f2f4f7;
+                      "
+                    ></div>
+                    <span style="font-size: 26px; font-weight: 700; line-height: 30px"
+                      >{{wait.title}}</span
+                    >
+                    <span
+                      style="font-size: 18px; font-weight: 500; line-height: 23px; color: #aeb6c2"
+                      >{{wait.reason}}</span
+                    >
+                    <span style="font-size: 15px; font-weight: 600; color: #8b93a1"
+                      >{{wait.action}}</span
+                    >
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{hasDim}}" hint-placeholder-val="{{ false }}">
+                <button
+                  type="button"
+                  aria-label="{{s.wake}}"
+                  onClick="{{onWake}}"
+                  style="position: absolute; inset: 0; border: 0; padding: 0 0 86px; background: {{dimBg}}; display: flex; align-items: flex-end; justify-content: center; font-family: inherit; cursor: pointer"
+                >
+                  <sc-if value="{{dimHint}}" hint-placeholder-val="{{ false }}"
+                    ><span
+                      style="
+                        font-size: 16px;
+                        font-weight: 600;
+                        color: #c9cfd8;
+                        background: #12161c;
+                        border: 1px solid #2a303a;
+                        padding: 7px 16px;
+                        border-radius: 18px;
+                      "
+                      >{{s.wakeHint}}</span
+                    ></sc-if
+                  >
+                </button>
+              </sc-if>
+            </div>
+          </div>
+          <sc-if value="{{framed}}" hint-placeholder-val="{{ false }}"
+            ><div
+              style="width: 270px; height: 96px; background: #17191d; border-radius: 0 0 30px 30px"
+            ></div
+          ></sc-if>
+        </div>
+
+        <sc-if value="{{sim}}" hint-placeholder-val="{{ false }}">
+          <div
+            style="
+              width: 340px;
+              box-sizing: border-box;
+              padding: 22px;
+              border-radius: 20px;
+              background: #111317;
+              border: 1px solid #262a31;
+              display: flex;
+              flex-direction: column;
+              gap: 16px;
+              font-family: 'Barlow Semi Condensed', sans-serif;
+            "
+          >
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 22px; font-weight: 700">Simulator controls</span>
+              <span style="font-size: 15px; font-weight: 500; line-height: 20px; color: #ffc95c"
+                >Prototype only. The scoring engine here is a stand-in for the iPad authority, not
+                production logic.</span
+              >
+            </div>
+            <sc-for list="{{panel}}" as="g" hint-placeholder-count="6">
+              <div style="display: flex; flex-direction: column; gap: 7px">
+                <span
+                  style="
+                    font-size: 13px;
+                    font-weight: 700;
+                    letter-spacing: 0.08em;
+                    text-transform: uppercase;
+                    color: #8b93a1;
+                  "
+                  >{{g.label}}</span
+                >
+                <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+                    <button
+                      type="button"
+                      onClick="{{it.on}}"
+                      style="height: 34px; padding: 0 12px; border-radius: 17px; background: {{it.bg}}; border: 1.5px solid {{it.border}}; color: {{it.ink}}; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer"
+                    >
+                      {{it.label}}
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </x-dc>
+    <script
+      type="text/x-dc"
+      data-dc-script
+      data-props='{"fixture":{"editor":"text","default":""},"lang":{"editor":"enum","options":["es","en","pt"],"default":"es"},"framed":{"editor":"boolean","default":false},"sim":{"editor":"boolean","default":false},"$preview":{"width":410,"height":502}}'
+    >
+      // ---- Catalog: verbatim copy of the supplied es-ES / en / pt-BR JSON (117 keys) ----
+      const CAT = {"es": {"team.a": "Pareja A", "team.b": "Pareja B", "action.add_point": "Añadir punto", "action.remove_point": "Quitar punto", "action.add_team": "Añadir punto: {team}", "action.remove_team": "Quitar punto: {team}", "match.set_number": "Set {number}", "match.sets": "Sets", "match.games": "Juegos", "match.points": "Puntos", "match.set_history": "Historial de sets", "match.set_result": "Set {number}: {a}–{b}", "match.tiebreak_result": "Tie-break: {a}–{b}", "match.no_history": "Sin sets finalizados", "match.deuce": "Iguales", "match.advantage": "Ventaja", "match.advantage_team": "Ventaja: {team}", "match.advantage_short": "V", "match.golden_point": "Punto de oro", "match.tie_break": "Tie-break", "match.match_tie_break": "Super tie-break", "match.finished": "Partido finalizado", "match.no_active": "Sin partido activo", "match.final_result": "Resultado final", "match.unknown_score": "Marcador no disponible", "sync.ready": "Sincronizado", "sync.stale": "Marcador sin actualizar", "sync.unavailable": "Sin sincronización", "sync.resyncing": "Sincronizando…", "mode.remote_only": "Solo mando · Sin marcador", "mode.synchronized": "Marcador sincronizado", "connection.bluetooth": "Bluetooth", "connection.ble_connected": "Bluetooth conectado", "connection.pair": "Emparejar", "connection.connected": "Conectado", "connection.disconnected": "Desconectado", "connection.pairing": "Emparejando…", "connection.connecting": "Conectando…", "connection.reconnecting": "Reconectando…", "connection.pairing_instructions": "Abre Ajustes > Bluetooth en el iPad", "connection.pairing_success": "Dispositivo emparejado", "connection.pairing_failed": "No se pudo emparejar", "connection.pairing_timeout": "Tiempo de emparejamiento agotado", "connection.error": "Error de conexión", "connection.forget": "Olvidar dispositivo", "connection.forget_confirm": "¿Olvidar este dispositivo?", "connection.forget_ipad": "Olvida también el dispositivo en el iPad", "connection.session_code_title": "Código de sesión", "connection.session_code_hint": "Introduce este código en el iPad", "connection.session_code_enter_hint": "Introduce el código del iPad", "feedback.pending": "Procesando…", "feedback.waiting_confirmation": "Confirma en el iPad", "feedback.waiting_confirmation_detail": "Esperando confirmación en el iPad", "feedback.checking_status": "Comprobando estado…", "feedback.applied": "Marcador actualizado", "feedback.rejected": "No aplicado", "feedback.sent": "Comando enviado", "feedback.not_sent": "No enviado", "feedback.uncertain": "Comprueba el marcador", "feedback.busy": "Espera…", "confirm.cross_boundary": "Esta corrección modifica un juego o set finalizado", "confirm.completed_match": "Esta corrección modifica un partido finalizado", "confirm.other": "Confirma la acción en el iPad", "error.no_eligible_point": "No hay puntos que quitar", "error.not_allowed": "Acción no permitida", "error.stale_revision": "El marcador ha cambiado", "error.invalid_history": "No se puede corregir el historial", "error.persistence_failed": "No se pudo guardar el marcador", "error.wrong_session": "Sesión no válida", "error.wrong_match": "El partido ha cambiado", "error.busy": "Hay otra acción pendiente", "error.no_active_match": "Sin partido activo", "error.remote_disabled": "Mando desactivado en el iPad", "error.ineligible_context": "Abre el marcador en el iPad", "error.match_finished": "El partido ha terminado", "error.match_finalized": "El resultado ya no se puede modificar", "error.confirmation_declined": "Confirmación rechazada en el iPad", "error.confirmation_cancelled": "Confirmación cancelada", "error.confirmation_expired": "Confirmación caducada", "error.invalid_action": "Acción no válida", "error.protocol_mismatch": "Versiones incompatibles", "error.generic": "No se pudo aplicar la acción", "control.dim": "Atenuar", "control.dimmed": "Pantalla atenuada", "control.wake_hint": "Toca para activar la pantalla", "control.asleep": "Pantalla en reposo", "control.locked": "Mando bloqueado", "control.enable": "Habilitar", "control.lock": "Bloquear", "control.unlock": "Desbloquear", "control.hold_to_unlock": "Mantén para desbloquear", "control.armed": "Mando habilitado", "battery.unavailable": "Batería no disponible", "battery.low": "Batería baja", "battery.percent": "{percent}%", "settings.title": "Ajustes", "settings.language": "Idioma", "settings.brightness": "Brillo", "settings.dim_brightness": "Brillo atenuado", "settings.dim_timeout": "Tiempo hasta atenuar", "settings.sleep_timeout": "Tiempo hasta reposo", "settings.connection": "Conexión", "settings.mode": "Modo de control", "settings.mode_synchronized": "Sincronizado", "settings.mode_remote_only": "Solo mando", "settings.mode_hint": "Elige cómo controlar el marcador", "settings.mode_switch_confirm": "¿Cambiar el modo de control?", "settings.mode_switching": "Cambiando modo…", "settings.mode_switch_failed": "No se pudo cambiar el modo", "settings.mode_switch_uncertain": "Comprueba el marcador antes de cambiar", "settings.mode_unavailable": "Modo no disponible", "settings.firmware_version": "Versión de firmware", "settings.about": "Acerca de", "settings.haptics": "Vibración", "settings.save_failed": "No se pudo guardar", "settings.seconds": "{seconds} s", "settings.minutes": "{minutes} min", "settings.percent": "{percent}%", "settings.never": "Nunca", "common.cancel": "Cancelar", "common.confirm": "Confirmar", "common.back": "Atrás", "common.retry": "Reintentar", "common.ok": "Aceptar", "common.unavailable": "No disponible", "startup.loading": "Iniciando…", "startup.failed": "Error de inicio", "startup.hardware_error_code": "Código de error: {code}", "locale.es_ES": "Español", "locale.en": "English", "locale.pt_BR": "Português (Brasil)", "settings.mode_automatic": "Automático", "settings.mode_automatic_hint": "Priorizar sincronización", "settings.mode_effective": "Conexión activa", "settings.mode_sync_hint": "App nativa · Bluetooth LE", "settings.mode_hid_hint": "PWA · Teclado Bluetooth", "connection.native_instructions": "Abre la app nativa en el iPad y conecta el reloj", "connection.discovering_native": "Buscando app nativa…", "connection.native_not_found": "No se encontró la app nativa", "connection.use_remote_only": "Usar solo mando", "connection.verify_pwa": "Abre la PWA y comprueba el marcador", "connection.native_available": "App nativa disponible", "connection.bluetooth_off": "Activa Bluetooth en el iPad", "connection.permission_denied": "Permiso Bluetooth denegado", "connection.authenticating": "Autenticando…", "connection.no_watch_found": "No se encontró el reloj", "connection.select_watch": "Selecciona el reloj", "connection.switch_required": "Cambia el modo en Ajustes", "connection.no_active_connection": "Sin conexión activa"}, "en": {"team.a": "Team A", "team.b": "Team B", "action.add_point": "Add point", "action.remove_point": "Remove point", "action.add_team": "Add point: {team}", "action.remove_team": "Remove point: {team}", "match.set_number": "Set {number}", "match.sets": "Sets", "match.games": "Games", "match.points": "Points", "match.set_history": "Set history", "match.set_result": "Set {number}: {a}–{b}", "match.tiebreak_result": "Tie-break: {a}–{b}", "match.no_history": "No completed sets", "match.deuce": "Deuce", "match.advantage": "Advantage", "match.advantage_team": "Advantage: {team}", "match.advantage_short": "AD", "match.golden_point": "Golden point", "match.tie_break": "Tie-break", "match.match_tie_break": "Match tie-break", "match.finished": "Match finished", "match.no_active": "No active match", "match.final_result": "Final result", "match.unknown_score": "Score unavailable", "sync.ready": "Synchronized", "sync.stale": "Score out of date", "sync.unavailable": "Sync unavailable", "sync.resyncing": "Synchronizing…", "mode.remote_only": "Remote only · No score", "mode.synchronized": "Synchronized scoreboard", "connection.bluetooth": "Bluetooth", "connection.ble_connected": "Bluetooth connected", "connection.pair": "Pair", "connection.connected": "Connected", "connection.disconnected": "Disconnected", "connection.pairing": "Pairing…", "connection.connecting": "Connecting…", "connection.reconnecting": "Reconnecting…", "connection.pairing_instructions": "Open Settings > Bluetooth on the iPad", "connection.pairing_success": "Device paired", "connection.pairing_failed": "Pairing failed", "connection.pairing_timeout": "Pairing timed out", "connection.error": "Connection error", "connection.forget": "Forget device", "connection.forget_confirm": "Forget this device?", "connection.forget_ipad": "Also forget the device on the iPad", "connection.session_code_title": "Session code", "connection.session_code_hint": "Enter this code on the iPad", "connection.session_code_enter_hint": "Enter the code from the iPad", "feedback.pending": "Processing…", "feedback.waiting_confirmation": "Confirm on the iPad", "feedback.waiting_confirmation_detail": "Waiting for confirmation on the iPad", "feedback.checking_status": "Checking status…", "feedback.applied": "Score updated", "feedback.rejected": "Not applied", "feedback.sent": "Command sent", "feedback.not_sent": "Not sent", "feedback.uncertain": "Check the score", "feedback.busy": "Wait…", "confirm.cross_boundary": "This correction changes a completed game or set", "confirm.completed_match": "This correction changes a completed match", "confirm.other": "Confirm the action on the iPad", "error.no_eligible_point": "No point to remove", "error.not_allowed": "Action not allowed", "error.stale_revision": "The score has changed", "error.invalid_history": "Cannot correct match history", "error.persistence_failed": "Could not save the score", "error.wrong_session": "Invalid session", "error.wrong_match": "The match has changed", "error.busy": "Another action is pending", "error.no_active_match": "No active match", "error.remote_disabled": "Remote control disabled on iPad", "error.ineligible_context": "Open the scoreboard on iPad", "error.match_finished": "The match is finished", "error.match_finalized": "The result can no longer be changed", "error.confirmation_declined": "Confirmation declined on iPad", "error.confirmation_cancelled": "Confirmation cancelled", "error.confirmation_expired": "Confirmation expired", "error.invalid_action": "Invalid action", "error.protocol_mismatch": "Incompatible versions", "error.generic": "Could not apply the action", "control.dim": "Dim", "control.dimmed": "Display dimmed", "control.wake_hint": "Tap to wake the display", "control.asleep": "Display asleep", "control.locked": "Controls locked", "control.enable": "Enable", "control.lock": "Lock", "control.unlock": "Unlock", "control.hold_to_unlock": "Hold to unlock", "control.armed": "Controls enabled", "battery.unavailable": "Battery unavailable", "battery.low": "Low battery", "battery.percent": "{percent}%", "settings.title": "Settings", "settings.language": "Language", "settings.brightness": "Brightness", "settings.dim_brightness": "Dim brightness", "settings.dim_timeout": "Dim timeout", "settings.sleep_timeout": "Sleep timeout", "settings.connection": "Connection", "settings.mode": "Control mode", "settings.mode_synchronized": "Synchronized", "settings.mode_remote_only": "Remote only", "settings.mode_hint": "Choose how to control the score", "settings.mode_switch_confirm": "Switch control mode?", "settings.mode_switching": "Switching mode…", "settings.mode_switch_failed": "Could not switch mode", "settings.mode_switch_uncertain": "Check the score before switching", "settings.mode_unavailable": "Mode unavailable", "settings.firmware_version": "Firmware version", "settings.about": "About", "settings.haptics": "Vibration", "settings.save_failed": "Could not save", "settings.seconds": "{seconds} s", "settings.minutes": "{minutes} min", "settings.percent": "{percent}%", "settings.never": "Never", "common.cancel": "Cancel", "common.confirm": "Confirm", "common.back": "Back", "common.retry": "Retry", "common.ok": "OK", "common.unavailable": "Unavailable", "startup.loading": "Starting…", "startup.failed": "Startup failed", "startup.hardware_error_code": "Error code: {code}", "locale.es_ES": "Español", "locale.en": "English", "locale.pt_BR": "Português (Brasil)", "settings.mode_automatic": "Automatic", "settings.mode_automatic_hint": "Prefer synchronization", "settings.mode_effective": "Active connection", "settings.mode_sync_hint": "Native app · Bluetooth LE", "settings.mode_hid_hint": "PWA · Bluetooth keyboard", "connection.native_instructions": "Open the native iPad app and connect the watch", "connection.discovering_native": "Looking for native app…", "connection.native_not_found": "Native app not found", "connection.use_remote_only": "Use remote only", "connection.verify_pwa": "Open the PWA and check the score", "connection.native_available": "Native app available", "connection.bluetooth_off": "Enable Bluetooth on the iPad", "connection.permission_denied": "Bluetooth permission denied", "connection.authenticating": "Authenticating…", "connection.no_watch_found": "Watch not found", "connection.select_watch": "Select the watch", "connection.switch_required": "Change mode in Settings", "connection.no_active_connection": "No active connection"}, "pt": {"team.a": "Dupla A", "team.b": "Dupla B", "action.add_point": "Adicionar ponto", "action.remove_point": "Remover ponto", "action.add_team": "Adicionar ponto: {team}", "action.remove_team": "Remover ponto: {team}", "match.set_number": "Set {number}", "match.sets": "Sets", "match.games": "Games", "match.points": "Pontos", "match.set_history": "Histórico de sets", "match.set_result": "Set {number}: {a}–{b}", "match.tiebreak_result": "Tie-break: {a}–{b}", "match.no_history": "Nenhum set concluído", "match.deuce": "Iguais", "match.advantage": "Vantagem", "match.advantage_team": "Vantagem: {team}", "match.advantage_short": "V", "match.golden_point": "Ponto de ouro", "match.tie_break": "Tie-break", "match.match_tie_break": "Super tie-break", "match.finished": "Partida finalizada", "match.no_active": "Sem partida ativa", "match.final_result": "Resultado final", "match.unknown_score": "Placar indisponível", "sync.ready": "Sincronizado", "sync.stale": "Placar desatualizado", "sync.unavailable": "Sincronização indisponível", "sync.resyncing": "Sincronizando…", "mode.remote_only": "Só controle · Sem placar", "mode.synchronized": "Placar sincronizado", "connection.bluetooth": "Bluetooth", "connection.ble_connected": "Bluetooth conectado", "connection.pair": "Emparelhar", "connection.connected": "Conectado", "connection.disconnected": "Desconectado", "connection.pairing": "Emparelhando…", "connection.connecting": "Conectando…", "connection.reconnecting": "Reconectando…", "connection.pairing_instructions": "Abra Ajustes > Bluetooth no iPad", "connection.pairing_success": "Dispositivo emparelhado", "connection.pairing_failed": "Não foi possível emparelhar", "connection.pairing_timeout": "Tempo de emparelhamento esgotado", "connection.error": "Erro de conexão", "connection.forget": "Esquecer dispositivo", "connection.forget_confirm": "Esquecer este dispositivo?", "connection.forget_ipad": "Esqueça também o dispositivo no iPad", "connection.session_code_title": "Código da sessão", "connection.session_code_hint": "Digite este código no iPad", "connection.session_code_enter_hint": "Digite o código do iPad", "feedback.pending": "Processando…", "feedback.waiting_confirmation": "Confirme no iPad", "feedback.waiting_confirmation_detail": "Aguardando confirmação no iPad", "feedback.checking_status": "Verificando status…", "feedback.applied": "Placar atualizado", "feedback.rejected": "Não aplicado", "feedback.sent": "Comando enviado", "feedback.not_sent": "Não enviado", "feedback.uncertain": "Confira o placar", "feedback.busy": "Aguarde…", "confirm.cross_boundary": "Esta correção altera um game ou set concluído", "confirm.completed_match": "Esta correção altera uma partida finalizada", "confirm.other": "Confirme a ação no iPad", "error.no_eligible_point": "Não há ponto para remover", "error.not_allowed": "Ação não permitida", "error.stale_revision": "O placar mudou", "error.invalid_history": "Não é possível corrigir o histórico", "error.persistence_failed": "Não foi possível salvar o placar", "error.wrong_session": "Sessão inválida", "error.wrong_match": "A partida mudou", "error.busy": "Há outra ação pendente", "error.no_active_match": "Sem partida ativa", "error.remote_disabled": "Controle desativado no iPad", "error.ineligible_context": "Abra o placar no iPad", "error.match_finished": "A partida terminou", "error.match_finalized": "O resultado não pode mais ser alterado", "error.confirmation_declined": "Confirmação recusada no iPad", "error.confirmation_cancelled": "Confirmação cancelada", "error.confirmation_expired": "Confirmação expirada", "error.invalid_action": "Ação inválida", "error.protocol_mismatch": "Versões incompatíveis", "error.generic": "Não foi possível aplicar a ação", "control.dim": "Escurecer", "control.dimmed": "Tela escurecida", "control.wake_hint": "Toque para despertar a tela", "control.asleep": "Tela em repouso", "control.locked": "Controle bloqueado", "control.enable": "Habilitar", "control.lock": "Bloquear", "control.unlock": "Desbloquear", "control.hold_to_unlock": "Segure para desbloquear", "control.armed": "Controle habilitado", "battery.unavailable": "Bateria indisponível", "battery.low": "Bateria fraca", "battery.percent": "{percent}%", "settings.title": "Configurações", "settings.language": "Idioma", "settings.brightness": "Brilho", "settings.dim_brightness": "Brilho reduzido", "settings.dim_timeout": "Tempo até escurecer", "settings.sleep_timeout": "Tempo até repouso", "settings.connection": "Conexão", "settings.mode": "Modo de controle", "settings.mode_synchronized": "Sincronizado", "settings.mode_remote_only": "Só controle", "settings.mode_hint": "Escolha como controlar o placar", "settings.mode_switch_confirm": "Alterar o modo de controle?", "settings.mode_switching": "Alterando modo…", "settings.mode_switch_failed": "Não foi possível alterar o modo", "settings.mode_switch_uncertain": "Confira o placar antes de alterar", "settings.mode_unavailable": "Modo indisponível", "settings.firmware_version": "Versão do firmware", "settings.about": "Sobre", "settings.haptics": "Vibração", "settings.save_failed": "Não foi possível salvar", "settings.seconds": "{seconds} s", "settings.minutes": "{minutes} min", "settings.percent": "{percent}%", "settings.never": "Nunca", "common.cancel": "Cancelar", "common.confirm": "Confirmar", "common.back": "Voltar", "common.retry": "Tentar novamente", "common.ok": "OK", "common.unavailable": "Indisponível", "startup.loading": "Iniciando…", "startup.failed": "Falha na inicialização", "startup.hardware_error_code": "Código de erro: {code}", "locale.es_ES": "Español", "locale.en": "English", "locale.pt_BR": "Português (Brasil)", "settings.mode_automatic": "Automático", "settings.mode_automatic_hint": "Priorizar sincronização", "settings.mode_effective": "Conexão ativa", "settings.mode_sync_hint": "App nativo · Bluetooth LE", "settings.mode_hid_hint": "PWA · Teclado Bluetooth", "connection.native_instructions": "Abra o app nativo no iPad e conecte o relógio", "connection.discovering_native": "Buscando app nativo…", "connection.native_not_found": "App nativo não encontrado", "connection.use_remote_only": "Usar só controle", "connection.verify_pwa": "Abra a PWA e confira o placar", "connection.native_available": "App nativo disponível", "connection.bluetooth_off": "Ative o Bluetooth no iPad", "connection.permission_denied": "Permissão Bluetooth negada", "connection.authenticating": "Autenticando…", "connection.no_watch_found": "Relógio não encontrado", "connection.select_watch": "Selecione o relógio", "connection.switch_required": "Altere o modo em Configurações", "connection.no_active_connection": "Sem conexão ativa"}};
+
+      const EXTRA = { es: {}, en: {}, pt: {} }; // v1.4: every key now in the supplied catalogs
+      const LOCALE_ID = { es: 'es-ES', en: 'en', pt: 'pt-BR' };
+      const NEVER_SLEEP = false; // PRD §5.5: sleep may be disabled only if power testing and product approve
+      const IC = {
+        sync: 'M4 12a8 8 0 0 1 13.7-5.6M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6M4 20v-5h5',
+        bt: 'M7 7l10 10-5 5V2l5 5L7 17',
+        spin: 'M12 3a9 9 0 1 0 9 9',
+        off: 'M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 4-2.4M19 12.6a10 10 0 0 0-2.6-1.8M12 20h.01',
+        alert: 'M12 8v5M12 16.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
+        lock: 'M6 11h12v9.5H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+        moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5',
+        gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+        check: 'M5 12.5l4.5 4.5L19 7',
+        x: 'M6 6l12 12M18 6L6 18',
+        plus: 'M12 4.5v15M4.5 12h15',
+        minus: 'M4.5 12h15',
+        chev: 'M9 6l6 6-6 6',
+        back: 'M15 6l-6 6 6 6',
+        undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+        up: 'M12 19V5M6 11l6-6 6 6',
+        globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9',
+        sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',
+        timer: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
+        vib: 'M8 4h8v16H8zM4 8v8M20 8v8',
+        info: 'M12 11v6M12 7.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
+        list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+        racket: 'M12 2.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M12 15.5V21M9.5 21h5M10 7h.01M14 7h.01M12 9h.01M10 11h.01M14 11h.01',
+        court: 'M4 5h16v14H4zM4 12h16M12 5v14',
+        chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+        link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+        key: 'M14 10a4 4 0 1 0-3.5 4L12 15.5h2v2h2v2h3v-3l-5.2-5.2A4 4 0 0 0 14 10',
+        tablet: 'M6 3h12v18H6zM11 18h2',
+        keys: 'M3 7h18v10H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10'
+      };
+      const TEAM = [
+        { letter: 'A', fill: '#7C3AED', on: '#FFFFFF', tint: '#EDE9FE', r: '14px' },
+        { letter: 'B', fill: '#B45309', on: '#FFFFFF', tint: '#FEF3C7', r: '7px' }
+      ];
+      const CONN = {
+        synced: { icon: 'sync', color: '#2DD4BF', key: 'sync.ready' },
+        resync: { icon: 'spin', color: '#FFB020', key: 'sync.resyncing' },
+        bt: { icon: 'bt', color: '#C9CFD8', key: 'connection.bluetooth' },
+        connecting: { icon: 'spin', color: '#FFB020', key: 'connection.connecting' },
+        reconnecting: { icon: 'spin', color: '#FFB020', key: 'connection.reconnecting' },
+        disconnected: { icon: 'off', color: '#FF6B5E', key: 'connection.disconnected' }
+      };
+      const ALL = ['ADD_POINT_A', 'REMOVE_POINT_A', 'ADD_POINT_B', 'REMOVE_POINT_B'];
+      const NACK = { NOT_ALLOWED: 'error.not_allowed', NO_ELIGIBLE_POINT: 'error.no_eligible_point', CONFIRMATION_DECLINED: 'error.confirmation_declined', CONFIRMATION_EXPIRED: 'error.confirmation_expired', STALE_REVISION: 'error.stale_revision', MATCH_FINALIZED: 'error.match_finalized' };
+      const CONFIRM = { CROSS_BOUNDARY_CORRECTION: 'confirm.cross_boundary', COMPLETED_MATCH_CORRECTION: 'confirm.completed_match', OTHER: 'confirm.other' };
+      const H1 = [{ setNumber: 1, kind: 'STANDARD', games: [6, 4], tieBreakPoints: null, winner: 'A' }];
+      const BASE = { pts: ['15', '30'], g: [3, 2], s: [1, 0], setNo: 2, hist: H1 };
+      const FX = {
+        lock: Object.assign({}, BASE, { disarmed: true }),
+        initial: { pts: ['0', '0'], g: [0, 0], s: [0, 0], setNo: 1, hist: [], allowed: ['ADD_POINT_A', 'ADD_POINT_B'] },
+        p1530: Object.assign({}, BASE),
+        names: Object.assign({}, BASE, { names: ['Ana Martínez / Lucía Gómez', 'Bea / Sara'] }),
+        deuce: Object.assign({}, BASE, { pts: ['40', '40'], sit: 'DEUCE' }),
+        adv: Object.assign({}, BASE, { pts: ['AD', '40'], sit: 'ADVANTAGE', advTeam: 0 }),
+        golden: { pts: ['40', '40'], g: [4, 4], s: [0, 1], setNo: 2, sit: 'GOLDEN_POINT' },
+        tiebreak: { pts: ['10', '11'], g: [6, 6], s: [1, 1], setNo: 3, sit: 'TIE_BREAK', tbType: 'SET' },
+        mtb: { pts: ['7', '5'], g: [0, 0], s: [1, 1], setNo: 3, sit: 'TIE_BREAK', tbType: 'MATCH' },
+        pending: Object.assign({}, BASE, { pending: 'A+', toast: 'pending' }),
+        accepted: Object.assign({}, BASE, { pts: ['30', '30'], toast: 'applied', flash: 0 }),
+        correction: Object.assign({}, BASE, { pts: ['30', '15'], toast: 'applied', flash: 1 }),
+        waiting: Object.assign({}, BASE, { pts: ['0', '0'], g: [4, 2], pending: 'B-', waiting: { team: 1, reason: 'CROSS_BOUNDARY_CORRECTION' } }),
+        declined: Object.assign({}, BASE, { pts: ['0', '0'], g: [4, 2], toast: 'nack', nack: 'CONFIRMATION_DECLINED' }),
+        rejected: Object.assign({}, BASE, { toast: 'nack', nack: 'NOT_ALLOWED' }),
+        checking: Object.assign({}, BASE, { pending: 'A+', toast: 'checking', conn: 'resync' }),
+        uncertain: Object.assign({}, BASE, { toast: 'uncertain', disarmed: true }),
+        transition: Object.assign({}, BASE, { pts: ['0', '0'], g: [4, 2], trans: { team: 0, score: '4 – 2' } }),
+        stale: Object.assign({}, BASE, { conn: 'reconnecting', stale: true, pts: ['—', '—'], g: ['—', '—'], s: ['—', '—'], disarmed: true }),
+        nomatch: { kind: 'nomatch' },
+        lowbat: Object.assign({}, BASE, { bat: 8, toast: 'lowbat' }),
+        nobattery: Object.assign({}, BASE, { bat: null }),
+        finished: { kind: 'finished', hist: [{ setNumber: 1, kind: 'STANDARD', games: [6, 4], tieBreakPoints: null, winner: 'A' }, { setNumber: 2, kind: 'STANDARD', games: [3, 6], tieBreakPoints: null, winner: 'B' }, { setNumber: 3, kind: 'STANDARD', games: [7, 6], tieBreakPoints: [7, 5], winner: 'A' }], allowed: ['REMOVE_POINT_A', 'REMOVE_POINT_B'] },
+        history: { kind: 'history', hist: [{ setNumber: 1, kind: 'STANDARD', games: [6, 4], tieBreakPoints: null, winner: 'A' }, { setNumber: 2, kind: 'STANDARD', games: [6, 7], tieBreakPoints: [5, 7], winner: 'B' }, { setNumber: 3, kind: 'MATCH_TIE_BREAK', games: null, tieBreakPoints: [10, 8], winner: 'A' }] },
+        dimmed: Object.assign({}, BASE, { dim: 'dim' }),
+        asleep: Object.assign({}, BASE, { dim: 'off', disarmed: true }),
+        remote: { mode: 'remote', conn: 'bt' },
+        remoteLocked: { mode: 'remote', conn: 'bt', disarmed: true },
+        remoteSent: { mode: 'remote', conn: 'bt', toast: 'sent', press: 'B+' },
+        remoteBusy: { mode: 'remote', conn: 'bt', toast: 'busy', pending: 'A+' },
+        remoteNotSent: { mode: 'remote', conn: 'bt', toast: 'notSent', disarmed: true },
+        remoteOff: { mode: 'remote', conn: 'disconnected', disabled: true },
+        remoteDimmed: { mode: 'remote', conn: 'bt', dim: 'dim' },
+        startup: { kind: 'startup', status: false },
+        hwfail: { kind: 'hwfail', status: false },
+        pair: { kind: 'pair', conn: 'disconnected' },
+        pairing: { kind: 'pairing', conn: 'connecting' },
+        paired: { kind: 'paired', conn: 'bt' },
+        pairfail: { kind: 'pairfail', conn: 'disconnected' },
+        pairtimeout: { kind: 'pairtimeout', conn: 'disconnected' },
+        session: { kind: 'session', conn: 'connecting' },
+        reconnect: { kind: 'reconnect', conn: 'reconnecting' },
+        lost: { kind: 'lost', conn: 'disconnected' },
+        settings: { kind: 'settings' },
+        language: { kind: 'language' },
+        connset: { kind: 'connset' },
+        forget: { kind: 'connset', dialog: 'forget' },
+        historyStale: { kind: 'history', histStale: true, conn: 'reconnecting' },
+        mode: { kind: 'mode', pref: 'sync' },
+        modeAutoSync: { kind: 'mode', pref: 'auto' },
+        modeAutoHid: { kind: 'mode', pref: 'auto', mode: 'remote', conn: 'bt' },
+        modeAutoNone: { kind: 'mode', pref: 'auto', eff: 'none', conn: 'disconnected' },
+        modeRemote: { kind: 'mode', pref: 'remote', mode: 'remote', conn: 'bt' },
+        modeLateNative: { kind: 'mode', pref: 'auto', mode: 'remote', conn: 'bt', lateNative: true },
+        modeConfirmAuto: { kind: 'mode', pref: 'sync', dialog: 'mode', dialogTarget: 'auto' },
+        settingsAuto: { kind: 'settings', pref: 'auto', mode: 'remote', conn: 'bt' },
+        connsetLateNative: { kind: 'connset', pref: 'auto', mode: 'remote', conn: 'bt', lateNative: true },
+        discovering: { kind: 'discovering', eff: 'none', conn: 'connecting' },
+        nativeSetup: { kind: 'nativeSetup', pref: 'sync', eff: 'none', conn: 'disconnected' },
+        nativeAuth: { kind: 'nativeAuth', eff: 'none', conn: 'connecting' },
+        nativeNotFound: { kind: 'nativeNotFound', eff: 'none', conn: 'disconnected' },
+        verifyPwa: { kind: 'verifyPwa', mode: 'remote', conn: 'bt' },
+        noRoute: { kind: 'noRoute', eff: 'none', conn: 'disconnected' },
+        nativeMismatch: { kind: 'nativeMismatch', eff: 'none', conn: 'disconnected' },
+        nativeAuthFailed: { kind: 'nativeAuthFailed', eff: 'none', conn: 'disconnected' },
+        modeConfirm: { kind: 'mode', pref: 'sync', dialog: 'mode', dialogTarget: 'remote' },
+        modeUncertain: { kind: 'mode', dialog: 'modeUncertain' },
+        modeHidOnly: { kind: 'mode', pref: 'remote', mode: 'remote', conn: 'bt', hidOnly: true },
+        switching: { kind: 'switching', conn: 'connecting', target: 'remote' },
+        switchFailed: { kind: 'switchFailed', conn: 'disconnected' },
+        saveFailed: { kind: 'saveFailed', mode: 'remote', conn: 'bt' },
+        saveFailedSaving: { kind: 'saveFailed', mode: 'remote', conn: 'bt', saving: true },
+        saveFailedContext: { kind: 'saveFailed', mode: 'remote', conn: 'reconnecting', ctxLost: true },
+        settingsRemote: { kind: 'settings', mode: 'remote', conn: 'bt' },
+        brightness: { kind: 'brightness' },
+        dimBrightness: { kind: 'dimBrightness' },
+        dimTimeout: { kind: 'dimTimeout' },
+        sleepTimeout: { kind: 'sleepTimeout' },
+        settingsSaveErr: { kind: 'brightness', cfg: { bri: 80, dimBri: 15, dimT: 60, sleepT: 300 }, toast: 'saveErr' },
+        about: { kind: 'about' },
+        modeBusy: { kind: 'mode', toast: 'busyErr' }
+      };
+      function scoreOf(ev, golden) {
+        let p = [0, 0], g = [0, 0], sets = [0, 0], tb = false, setNo = 1, done = false, gameCount = 0, last = null;
+        const hist = [];
+        for (let i = 0; i < ev.length; i++) {
+          if (done) continue;
+          const w = ev[i], l = 1 - w;
+          let won = false;
+          if (tb) { p[w]++; won = p[w] >= 7 && p[w] - p[l] >= 2; }
+          else if (golden && p[w] === 3 && p[l] === 3) { won = true; }
+          else { p[w]++; won = p[w] >= 4 && p[w] - p[l] >= 2; }
+          if (won) {
+            const tbPts = tb ? p.slice() : null;
+            g[w]++; gameCount++; p = [0, 0]; tb = false;
+            if ((g[w] >= 6 && g[w] - g[l] >= 2) || g[w] === 7) {
+              hist.push({ setNumber: setNo, kind: 'STANDARD', games: g.slice(), tieBreakPoints: tbPts, winner: w ? 'B' : 'A' });
+              sets[w]++; last = { team: w, score: g[0] + ' – ' + g[1] };
+              g = [0, 0];
+              if (sets[w] === 2) done = true; else setNo++;
+            } else {
+              last = { team: w, score: g[0] + ' – ' + g[1] };
+              if (g[0] === 6 && g[1] === 6) tb = true;
+            }
+          }
+        }
+        const N = ['0', '15', '30', '40'];
+        let pts, sit = 'REGULAR', advTeam = null;
+        if (tb) { pts = [String(p[0]), String(p[1])]; sit = 'TIE_BREAK'; }
+        else if (p[0] >= 3 && p[1] >= 3) {
+          if (p[0] === p[1]) { pts = ['40', '40']; sit = golden ? 'GOLDEN_POINT' : 'DEUCE'; }
+          else { advTeam = p[0] > p[1] ? 0 : 1; pts = advTeam ? ['40', 'AD'] : ['AD', '40']; sit = 'ADVANTAGE'; }
+        } else pts = [N[Math.min(p[0], 3)], N[Math.min(p[1], 3)]];
+        const allowed = [];
+        if (!done) allowed.push('ADD_POINT_A', 'ADD_POINT_B');
+        if (ev.indexOf(0) >= 0) allowed.push('REMOVE_POINT_A');
+        if (ev.indexOf(1) >= 0) allowed.push('REMOVE_POINT_B');
+        return { pts, g, sets, setNo, sit, advTeam, tbType: tb ? 'SET' : null, done, hist, gameCount, last, allowed };
+      }
+      class Component extends DCLogic {
+        constructor(props) {
+          super(props);
+          this.state = { lang: null, screen: 'main', pref: 'auto', effNone: false, nativePresent: true, hidBond: true, lateNative: false, dialogTarget: null, pendingPref: null, cfg: { bri: 60, dimBri: 15, dimT: 60, sleepT: 300 }, saving: false, mode: 'sync', conn: 'synced', bat: 82, events: [0, 0, 0, 0, 1, 1, 0, 1, 1, 0], names: false, golden: false, rejectNext: false, dropAck: false, needConfirm: false, matchActive: true, armed: false, pending: null, waiting: null, toast: null, nack: null, dialog: null, trans: null, flash: null, hold: false, dim: null };
+          this.timers = [];
+        }
+        componentWillUnmount() { this.timers.forEach(clearTimeout); clearTimeout(this.holdT); }
+        later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+        clearSoon(ms) { const tok = Math.random(); this.tok = tok; this.later(() => { if (this.tok === tok) this.setState({ toast: null, flash: null, trans: null }); }, ms || 1600); }
+        disarm(extra) { this.setState(Object.assign({ armed: false, hold: false }, extra || {})); }
+        press(i, op) {
+          const st = this.state;
+          if (st.screen !== 'main' || !st.armed || st.dim) return;
+          if (st.pending) { this.setState({ toast: 'busy' }); this.clearSoon(1000); return; }
+          if (st.mode === 'remote') {
+            if (st.conn === 'disconnected') return;
+            this.setState({ pending: { team: i, op }, toast: null });
+            this.later(() => { this.setState({ pending: null, toast: 'sent' }); this.clearSoon(1800); }, 160);
+            return;
+          }
+          if (st.conn !== 'synced' || !st.matchActive) return;
+          this.send(i, op);
+        }
+        send(i, op) {
+          const st = this.state;
+          this.setState({ pending: { team: i, op }, toast: 'pending', screen: 'main' });
+          if (st.dropAck) {
+            this.later(() => this.setState({ toast: 'checking', conn: 'resync' }), 2000);
+            this.later(() => { this.disarm({ pending: null, dropAck: false, toast: 'uncertain', conn: 'synced' }); this.clearSoon(2600); }, 4500);
+            return;
+          }
+          if (op === '-' && st.needConfirm) { this.later(() => this.setState({ toast: null, waiting: { team: i, reason: 'CROSS_BOUNDARY_CORRECTION' }, needConfirm: false }), 350); return; }
+          this.later(() => this.commit(i, op), 450);
+        }
+        commit(i, op) {
+          const st = this.state;
+          if (st.rejectNext) { this.setState({ pending: null, waiting: null, rejectNext: false, toast: 'nack', nack: 'NOT_ALLOWED' }); this.clearSoon(1800); return; }
+          const before = scoreOf(st.events, st.golden);
+          const ev = st.events.slice();
+          if (op === '+') ev.push(i);
+          else { const k = ev.lastIndexOf(i); if (k < 0) { this.setState({ pending: null, waiting: null, toast: 'nack', nack: 'NO_ELIGIBLE_POINT' }); this.clearSoon(1800); return; } ev.splice(k, 1); }
+          const after = scoreOf(ev, st.golden);
+          const trans = op === '+' && after.gameCount > before.gameCount && !after.done ? after.last : null;
+          this.setState({ events: ev, pending: null, waiting: null, toast: 'applied', flash: i, trans });
+          this.clearSoon(1500);
+        }
+        resolve(reason) { this.setState({ pending: null, waiting: null, toast: 'nack', nack: reason }); this.clearSoon(1800); }
+        startHold() { this.holdAt = Date.now(); this.setState({ hold: true }); }
+        releaseHold() { const ok = this.state.hold && Date.now() - (this.holdAt || 0) >= 900; this.holdAt = 0; if (ok) { this.setState({ hold: false, armed: true, toast: 'armed' }); this.clearSoon(1200); } else this.setState({ hold: false }); }
+        cancelHold() { this.holdAt = 0; if (this.state.hold) this.setState({ hold: false }); }
+        scenario(name) {
+          const A = (n) => Array(n).fill(0), B = (n) => Array(n).fill(1);
+          let ev = [];
+          if (name === 'deuce') ev = [0, 1, 0, 1, 0, 1];
+          if (name === 'tb') { for (let k = 0; k < 12; k++) ev = ev.concat(k % 2 ? B(4) : A(4)); ev = ev.concat([0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]); }
+          if (name === 'end') ev = A(47);
+          this.setState({ events: ev, screen: 'main', matchActive: true, toast: null, dialog: null, pending: null, waiting: null });
+        }
+        liveVM() {
+          const st = this.state;
+          const pend = st.pending ? (st.pending.team ? 'B' : 'A') + st.pending.op : null;
+          const base = { mode: st.mode, conn: st.conn, bat: st.bat, pending: pend, waiting: st.waiting, toast: st.toast, nack: st.nack, dialog: st.dialog, trans: st.trans, flash: st.flash, hold: st.hold, disarmed: !st.armed, dim: st.dim, cfg: st.cfg, saving: st.saving, pref: st.pref, eff: st.effNone ? 'none' : st.mode, lateNative: st.lateNative && st.mode === 'remote', dialogTarget: st.dialogTarget, names: st.names ? ['Ana Martínez / Lucía Gómez', 'Bea / Sara'] : null };
+          const sc = scoreOf(st.events, st.golden);
+          if (st.screen !== 'main') return Object.assign(base, { kind: st.screen, hist: sc.hist });
+          if (st.mode === 'remote') return Object.assign(base, { kind: 'main', disabled: st.conn === 'disconnected' });
+          if (st.conn !== 'synced' && st.conn !== 'resync') return Object.assign(base, { kind: 'main', stale: true, pts: ['—', '—'], g: ['—', '—'], s: ['—', '—'] });
+          if (!st.matchActive) return Object.assign(base, { kind: 'nomatch' });
+          if (sc.done) return Object.assign(base, { kind: 'finished', hist: sc.hist, allowed: sc.allowed });
+          return Object.assign(base, { kind: 'main', pts: sc.pts, g: sc.g, s: sc.sets, setNo: sc.setNo, sit: sc.sit, advTeam: sc.advTeam, tbType: sc.tbType, allowed: sc.allowed, hist: sc.hist });
+        }
+        go(screen) { return () => this.setState({ screen }); }
+        renderVals() {
+          const live = !this.props.fixture;
+          const lang = this.state.lang || this.props.lang || 'es';
+          const t = (key, vars) => {
+            let v = (CAT[lang] && CAT[lang][key]) || (EXTRA[lang] && EXTRA[lang][key]) || CAT.es[key] || EXTRA.es[key] || '';
+            if (vars) Object.keys(vars).forEach((k) => { v = v.split('{' + k + '}').join(String(vars[k])); });
+            return v;
+          };
+          const noop = () => {};
+          const vm = Object.assign({ kind: 'main', mode: 'sync', conn: 'synced', bat: 82, pts: ['0', '0'], g: [0, 0], s: [0, 0], setNo: 1, sit: 'REGULAR', status: true, allowed: ALL, hist: [] }, live ? this.liveVM() : (FX[this.props.fixture] || FX.p1530));
+          const L = (fn) => (live ? fn : noop);
+          const names = [0, 1].map((i) => (vm.names && vm.names[i]) || t(i ? 'team.b' : 'team.a'));
+          const remote = vm.mode === 'remote';
+          const C = CONN[vm.conn] || CONN.synced;
+          const conn = { icon: IC[C.icon], color: C.color, label: t(C.key) };
+          const batKnown = vm.bat !== null && vm.bat !== undefined;
+          const bat = batKnown ? { pct: t('battery.percent', { percent: vm.bat }), w: Math.max(10, vm.bat), color: vm.bat <= 15 ? '#FF6B5E' : '#AEB6C2' } : { pct: '—', w: 0, color: '#8B93A1' };
+          const usable = !vm.disabled && !vm.stale;
+          const armedNow = usable && !vm.disarmed;
+          const busy = !!vm.pending;
+          const allowed = remote ? ALL : (vm.allowed || ALL);
+          const ptsText = (v) => (v === 'AD' ? t('match.advantage_short') : v);
+          const teams = [0, 1].map((i) => {
+            const T = TEAM[i], X = i ? 'B' : 'A';
+            const pP = vm.pending === X + '+' || vm.press === X + '+', mP = vm.pending === X + '-';
+            const plusOn = armedNow && allowed.indexOf('ADD_POINT_' + X) >= 0, minusOn = armedNow && allowed.indexOf('REMOVE_POINT_' + X) >= 0;
+            const dim = (on, me) => !on ? (armedNow || !usable ? 0.4 : 0.5) : (busy && !me ? 0.45 : 1);
+            return {
+              letter: T.letter, name: names[i], color: T.fill, on: T.on, badgeR: T.r,
+              edge: vm.flash === i ? T.tint : T.fill,
+              s: vm.s[i], g: vm.g[i], sumInk: vm.stale ? '#5C6573' : '#F2F4F7',
+              pts: ptsText(vm.pts[i]), ptsInk: vm.stale ? '#5C6573' : '#F2F4F7', flash: vm.flash === i ? T.tint : 'transparent',
+              plusDis: !plusOn, minusDis: !minusOn, plusOp: dim(plusOn, pP), minusOp: dim(minusOn, mP),
+              plusBg: !plusOn ? '#161B22' : (pP ? T.tint : T.fill), plusBorder: !plusOn ? '#2A303A' : (pP ? T.tint : T.fill), plusInk: !plusOn ? '#5C6573' : (pP ? T.fill : T.on),
+              plusIcon: vm.pending === X + '+' ? IC.spin : IC.plus, plusScale: pP ? 0.96 : 1,
+              minusBg: mP ? T.tint : '#161B22', minusBorder: mP ? T.tint : (minusOn ? '#3A424F' : '#22272F'), minusInk: mP ? T.fill : (minusOn ? '#E6EAF0' : '#5C6573'),
+              minusIcon: mP ? IC.spin : IC.minus, minusScale: mP ? 0.96 : 1,
+              onPlus: L(() => this.press(i, '+')), onMinus: L(() => this.press(i, '-')),
+              plusLabel: t('action.add_team', { team: names[i] }), minusLabel: t('action.remove_team', { team: names[i] })
+            };
+          });
+          const ctl = remote ? { minusW: 128, plusFlex: '1', scoreDisplay: 'none' } : { minusW: 84, plusFlex: 'none', scoreDisplay: 'flex' };
+          const setLabel = t('match.set_number', { number: vm.setNo });
+          let SP;
+          if (remote) SP = vm.conn === 'disconnected' ? [t('connection.disconnected'), '#FFB0A8', '#3A120E'] : [t('mode.remote_only'), '#C9CFD8', '#1E242D'];
+          else if (vm.stale) SP = [t('sync.stale'), '#FFB0A8', '#3A120E'];
+          else SP = {
+            DEUCE: [t('match.deuce'), '#F2F4F7', '#1E242D'],
+            GOLDEN_POINT: [t('match.golden_point'), '#05070A', '#F2F4F7'],
+            ADVANTAGE: [t('match.advantage_team', { team: names[vm.advTeam || 0] }), '#FFFFFF', TEAM[vm.advTeam || 0].fill],
+            TIE_BREAK: [(vm.tbType === 'MATCH' ? t('match.match_tie_break') : t('match.tie_break')) + ' · ' + setLabel, '#F2F4F7', '#1E242D']
+          }[vm.sit] || [setLabel, '#AEB6C2', 'transparent'];
+          const strip = { text: SP[0], color: SP[1], bg: SP[2] };
+          const TT = { pending: ['info', 'spin', t('feedback.pending')], applied: ['ok', 'check', t('feedback.applied')], nack: ['err', 'x', t(NACK[vm.nack] || 'error.generic')], sent: ['info', 'up', t('feedback.sent')], notSent: ['err', 'x', t('feedback.not_sent')], uncertain: ['warn', 'alert', t('feedback.uncertain')], checking: ['info', 'spin', t('feedback.checking_status')], busy: ['info', 'timer', t('feedback.busy')], busyErr: ['err', 'timer', t('error.busy')], lowbat: ['err', 'alert', t('battery.low')], armed: ['ok', 'check', t('control.armed')], saveErr: ['err', 'alert', t('settings.save_failed')] }[vm.toast];
+          const TONE = { ok: ['#0D3B35', '#7FF0E0'], info: ['#1E242D', '#E6EAF0'], err: ['#45140F', '#FFB0A8'], warn: ['#3D2A05', '#FFC95C'] };
+          const toast = TT ? { bg: TONE[TT[0]][0], ink: TONE[TT[0]][1], icon: IC[TT[1]], text: TT[2] } : {};
+          const tr = vm.trans;
+          const trans = tr ? { edge: TEAM[tr.team].fill, ink: TEAM[tr.team].tint, title: names[tr.team], score: tr.score, sub: t('match.games') } : {};
+          const wt = vm.waiting;
+          const wait = wt ? { edge: TEAM[wt.team].fill, title: t('feedback.waiting_confirmation'), reason: t(CONFIRM[wt.reason] || 'confirm.other'), action: t('action.remove_team', { team: names[wt.team] }) } : {};
+          const PREF = { auto: ['settings.mode_automatic', 'settings.mode_automatic_hint'], sync: ['settings.mode_synchronized', 'settings.mode_sync_hint'], remote: ['settings.mode_remote_only', 'settings.mode_hid_hint'] };
+          const modeName = (m) => t((PREF[m] || PREF.sync)[0]);
+          const pref = vm.pref || (remote ? 'remote' : 'sync');
+          const eff = vm.eff || (remote ? 'remote' : 'sync');
+          const other = remote ? 'sync' : 'remote';
+          const finish = (effMode) => { const st = this.state; const p = st.pendingPref; if (p && st.failNextSave) { this.setState({ screen: 'saveFailed', saveTarget: p, saveEff: effMode, failNextSave: false, mode: effMode, conn: effMode === 'sync' ? 'synced' : 'bt' }); return; } this.disarm({ mode: effMode, conn: effMode === 'sync' ? 'synced' : 'bt', screen: 'main', effNone: false, pref: p || st.pref, pendingPref: null }); };
+          const discover = () => { this.disarm({ screen: 'discovering', effNone: true, conn: 'connecting', dialog: null }); this.later(() => { if (this.state.screen !== 'discovering') return; if (this.state.nativePresent) { this.setState({ screen: 'nativeAuth' }); this.later(() => { if (this.state.screen === 'nativeAuth') finish('sync'); }, 1300); } else this.setState({ screen: 'nativeNotFound', conn: 'disconnected' }); }, 2200); };
+          const startRoute = (p) => { if (p === 'auto') return discover(); if (p === 'sync') { if (this.state.nativePresent) { this.setState({ screen: 'nativeAuth', effNone: true, conn: 'connecting' }); this.later(() => { if (this.state.screen === 'nativeAuth') finish('sync'); }, 1300); } else this.setState({ screen: 'nativeSetup', effNone: true, conn: 'disconnected' }); return; } this.setState({ screen: this.state.hidBond ? 'verifyPwa' : 'pair', effNone: true, conn: this.state.hidBond ? 'bt' : 'disconnected' }); };
+          const useRemote = L(() => this.setState({ screen: this.state.hidBond ? 'verifyPwa' : 'pair', conn: this.state.hidBond ? 'bt' : 'disconnected' }));
+          const acceptHid = L(() => finish('remote'));
+          const switchTo = L(() => { const target = this.state.dialogTarget || other; this.disarm({ dialog: null, screen: 'switching', pending: null, waiting: null, pendingPref: target, switchTarget: target }); this.later(() => { if (this.state.failNextSwitch) { this.setState({ screen: 'switchFailed', failNextSwitch: false, pendingPref: null }); return; } if (target === 'sync' && !this.state.nativePresent) { this.setState({ screen: 'switchFailed', pendingPref: null }); return; } startRoute(target); }, 1200); });
+          const retrySave = L(() => { if (this.state.saving) return; this.setState({ saving: true }); this.later(() => { if (this.state.failSaveAgain) { this.setState({ saving: false, failSaveAgain: false }); return; } const p = this.state.saveTarget || 'remote'; const e = this.state.saveEff || (p === 'sync' ? 'sync' : 'remote'); this.setState({ saving: false, pref: p, mode: e, conn: e === 'sync' ? 'synced' : 'bt', screen: 'main', saveTarget: null, saveEff: null, pendingPref: null, effNone: false }); }, 1100); });
+          const DLG = {
+            forget: { title: t('connection.forget_confirm'), sub: t('connection.forget_ipad'), confirm: t('connection.forget'), confirmBg: '#FF6B5E', confirmInk: '#1A0503', onConfirm: L(() => this.disarm({ dialog: null, conn: 'disconnected', screen: 'pair' })) },
+            mode: { title: t('settings.mode_switch_confirm'), body: modeName(vm.dialogTarget || other), sub: t((PREF[vm.dialogTarget || other] || PREF.sync)[1]), confirm: t('common.confirm'), confirmBg: '#F2F4F7', confirmInk: '#05070A', onConfirm: switchTo },
+            modeUncertain: { title: t('settings.mode_switch_uncertain'), body: '', confirm: t('common.confirm'), confirmBg: '#FFB020', confirmInk: '#1A1203', onConfirm: switchTo }
+          };
+          const dialog = vm.dialog ? Object.assign({ onCancel: L(() => this.setState({ dialog: null })) }, DLG[vm.dialog]) : {}; dialog.hasBody = !!dialog.body; dialog.hasSub = !!dialog.sub;
+          const k = vm.kind;
+          const back = L(() => this.setState({ screen: k === 'settings' ? 'main' : 'settings' }));
+          const DEV = 'Padel Remote-3F2A';
+          const M = {
+            startup: { icon: 'racket', color: '#F2F4F7', ring: '#1E242D', title: 'Padel Remote', body: t('startup.loading'), bar: true },
+            hwfail: { icon: 'chip', color: '#FF6B5E', ring: '#FF6B5E', halo: '#2A0D0A', title: t('startup.failed'), body: t('startup.hardware_error_code', { code: 'E-TP01' }), primary: t('common.retry'), p: 'startup' },
+            pair: { icon: 'bt', color: '#C9CFD8', ring: '#2A303A', title: t('connection.pair'), body: t('connection.pairing_instructions'), code: DEV, codeSize: 26, primary: t('connection.pair'), p: 'pairing' },
+            pairing: { icon: 'bt', color: '#C9CFD8', ring: '#1E242D', ringTop: '#FFB020', title: t('connection.pairing'), body: t('connection.pairing_instructions'), code: DEV, codeSize: 26, secondary: t('common.cancel'), q: 'pair' },
+            paired: { icon: 'check', color: '#2DD4BF', ring: '#2DD4BF', halo: '#062420', title: t('connection.pairing_success'), code: DEV, codeSize: 26, primary: t('common.ok'), p: 'verifyPwa' },
+            pairfail: { icon: 'x', color: '#FF6B5E', ring: '#FF6B5E', halo: '#2A0D0A', title: t('connection.pairing_failed'), body: t('connection.forget_ipad'), primary: t('common.retry'), p: 'pairing', secondary: t('common.cancel'), q: 'pair' },
+            pairtimeout: { icon: 'timer', color: '#FFB020', ring: '#FFB020', halo: '#2A1D04', title: t('connection.pairing_timeout'), primary: t('common.retry'), p: 'pairing', secondary: t('common.cancel'), q: 'pair' },
+            session: { icon: 'key', color: '#C9CFD8', ring: '#1E242D', ringTop: '#FFB020', title: t('connection.session_code_title'), code: '482 913', codeSize: 60, body: t('connection.session_code_hint'), secondary: t('common.cancel'), q: 'settings' },
+            reconnect: { icon: 'bt', color: '#FFB020', ring: '#1E242D', ringTop: '#FFB020', title: t('connection.reconnecting'), body: t('control.locked'), secondary: t('settings.title'), q: 'settings' },
+            lost: { icon: 'off', color: '#FF6B5E', ring: '#FF6B5E', halo: '#2A0D0A', title: t('connection.error'), body: t('control.locked'), primary: t('common.retry'), p: 'reconnect', secondary: t('settings.title'), q: 'settings' },
+            switching: { icon: 'sync', color: '#C9CFD8', ring: '#1E242D', ringTop: '#F2F4F7', title: t('settings.mode_switching'), body: modeName(vm.target || this.state.switchTarget || other) },
+            saveFailed: vm.ctxLost ? { icon: 'x', color: '#FF6B5E', ring: '#FF6B5E', halo: '#2A0D0A', title: t('settings.save_failed'), body: t('connection.reconnecting'), primary: t('common.retry'), primaryDis: true } : vm.saving ? { icon: 'sync', color: '#C9CFD8', ring: '#1E242D', ringTop: '#F2F4F7', title: t('settings.save_failed'), body: t('control.locked'), primary: t('common.retry'), primaryDis: true } : { icon: 'x', color: '#FF6B5E', ring: '#FF6B5E', halo: '#2A0D0A', title: t('settings.save_failed'), body: t('control.locked'), primary: t('common.retry'), onP: retrySave },
+            discovering: { icon: 'tablet', color: '#C9CFD8', ring: '#1E242D', ringTop: '#FFB020', title: t('connection.discovering_native'), body: t('connection.native_instructions'), secondary: t('common.cancel'), q: 'noRoute' },
+            nativeSetup: { icon: 'tablet', color: '#C9CFD8', ring: '#2A303A', title: t('connection.native_instructions'), code: DEV, codeSize: 26, secondary: t('settings.title'), q: 'settings' },
+            nativeAuth: { icon: 'key', color: '#C9CFD8', ring: '#1E242D', ringTop: '#2DD4BF', title: t('connection.authenticating'), code: DEV, codeSize: 26, body: t('control.locked'), secondary: t('common.cancel'), q: 'noRoute' },
+            nativeNotFound: { icon: 'tablet', color: '#FFB020', ring: '#FFB020', halo: '#2A1D04', title: t('connection.native_not_found'), body: t('connection.native_instructions'), primary: t('connection.use_remote_only'), onP: useRemote, secondary: t('common.retry'), onQ: L(discover) },
+            verifyPwa: { icon: 'keys', color: '#C9CFD8', ring: '#2A303A', title: t('connection.verify_pwa'), code: DEV, codeSize: 26, body: t('connection.ble_connected'), primary: t('common.confirm'), onP: acceptHid, secondary: t('common.cancel'), q: 'noRoute' },
+            noRoute: { icon: 'off', color: '#FF6B5E', ring: '#FF6B5E', halo: '#2A0D0A', title: t('connection.no_active_connection'), body: t('control.locked'), primary: t('common.retry'), onP: L(() => startRoute(this.state.pref)), secondary: t('settings.title'), q: 'settings' },
+            nativeMismatch: { icon: 'x', color: '#FF6B5E', ring: '#FF6B5E', halo: '#2A0D0A', title: t('error.protocol_mismatch'), body: t('control.locked'), primary: t('common.retry'), onP: L(discover), secondary: t('settings.title'), q: 'settings' },
+            nativeAuthFailed: { icon: 'key', color: '#FF6B5E', ring: '#FF6B5E', halo: '#2A0D0A', title: t('connection.error'), body: t('error.wrong_session'), primary: t('common.retry'), onP: L(discover), secondary: t('settings.title'), q: 'settings' },
+            switchFailed: { icon: 'x', color: '#FF6B5E', ring: '#FF6B5E', halo: '#2A0D0A', title: t('settings.mode_switch_failed'), body: t('control.locked'), primary: t('common.retry'), p: 'mode', secondary: t('common.cancel'), q: 'settings' },
+            nomatch: { icon: 'court', color: '#AEB6C2', ring: '#2A303A', title: t('match.no_active'), body: t('error.ineligible_context'), secondary: t('settings.title'), q: 'settings' }
+          }[k];
+          const msg = M ? {
+            icon: IC[M.icon], color: M.color, ring: M.ring, ringTop: M.ringTop || M.ring, halo: M.halo || 'transparent', title: M.title,
+            hasCode: !!M.code, code: M.code || '', codeSize: M.codeSize || 60, codeLine: (M.codeSize || 60) + 6,
+            hasBody: !!M.body, body: M.body || '', hasBar: !!M.bar, hasSteps: false, steps: [],
+            hasHold: false, hold: '', hasPrimary: !!M.primary, primary: M.primary || '', onPrimary: M.primaryDis ? noop : (M.onP || L(this.go(M.p))), primaryDis: !!M.primaryDis, primaryBg: M.primaryDis ? '#1E242D' : '#F2F4F7', primaryInk: M.primaryDis ? '#5C6573' : '#05070A',
+            hasSecondary: !!M.secondary, secondary: M.secondary || '', onSecondary: M.onQ || L(this.go(M.q))
+          } : {};
+          let fin = {};
+          if (k === 'finished') {
+            const fa = vm.allowed || [];
+            fin = {
+              title: t('match.final_result'),
+              rows: [0, 1].map((i) => ({ letter: TEAM[i].letter, color: TEAM[i].fill, on: TEAM[i].on, badgeR: TEAM[i].r, name: names[i], edge: vm.hist.filter((h) => h.winner === (i ? 'B' : 'A')).length >= 2 ? TEAM[i].fill : '#1E242D',
+                cells: vm.hist.map((h) => { const gm = h.games || h.tieBreakPoints; const won = h.winner === (i ? 'B' : 'A'); return { v: String(gm[i]), sup: h.games && h.tieBreakPoints && !won ? String(h.tieBreakPoints[i]) : '', ink: won ? '#F2F4F7' : '#5C6573' }; }) })),
+              fixes: [0, 1].filter((i) => fa.indexOf(i ? 'REMOVE_POINT_B' : 'REMOVE_POINT_A') >= 0).map((i) => ({ name: names[i], aria: t('action.remove_team', { team: names[i] }), on: L(() => { if (this.state.armed && !this.state.pending) this.send(i, '-'); }) }))
+            };
+          }
+          const row = (o) => Object.assign({ h: 52, radius: 14, bg: 'transparent', border: '0', ink: '#F2F4F7', iconInk: '#AEB6C2', size: 20, hasIcon: true, hasRadio: false, hasSub: false, sub: '', value: '', hasChev: true, dis: false, on: noop, radioRing: '#3A424F', radioDot: 'transparent' }, o);
+          const cfg = Object.assign({ bri: 60, dimBri: 15, dimT: 60, sleepT: 300 }, vm.cfg || {});
+          const dur = (sec) => (sec === 0 ? t('settings.never') : sec < 60 ? t('settings.seconds', { seconds: sec }) : t('settings.minutes', { minutes: sec / 60 }));
+          const localeName = (id) => t('locale.' + { es: 'es_ES', en: 'en', pt: 'pt_BR' }[id]);
+          let list = {};
+          if (k === 'settings') {
+            const rows = [];
+            if (!remote) rows.push(row({ icon: IC.list, label: t('match.set_history'), on: L(this.go('history')) }));
+            rows.push(
+              row({ icon: IC.link, label: t('settings.connection'), value: t(C.key), on: L(this.go('connset')) }),
+              row({ icon: IC.sync, label: t('settings.mode'), value: modeName(pref), on: L(this.go('mode')) }),
+              row({ icon: IC.globe, label: t('settings.language'), value: localeName(lang), on: L(this.go('language')) }),
+              row({ icon: IC.sun, label: t('settings.brightness'), value: t('settings.percent', { percent: cfg.bri }), on: L(this.go('brightness')) }),
+              row({ icon: IC.moon, label: t('settings.dim_brightness'), value: t('settings.percent', { percent: cfg.dimBri }), on: L(this.go('dimBrightness')) }),
+              row({ icon: IC.timer, label: t('settings.dim_timeout'), value: dur(cfg.dimT), on: L(this.go('dimTimeout')) }),
+              row({ icon: IC.timer, label: t('settings.sleep_timeout'), value: dur(cfg.sleepT), on: L(this.go('sleepTimeout')) }),
+              row({ icon: IC.vib, label: t('settings.haptics'), value: t('common.unavailable'), ink: '#5C6573', iconInk: '#3A424F', hasChev: false, dis: true }),
+              row({ icon: IC.lock, label: t('control.lock'), hasChev: false, on: L(() => this.disarm({ screen: 'main' })) }),
+              row({ icon: IC.info, label: t('settings.about'), value: 'v0.1.0', on: L(this.go('about')) })
+            );
+            list = { title: t('settings.title'), gap: 2, rows };
+          }
+          if (k === 'language') list = { title: t('settings.language'), gap: 8, rows: ['es', 'en', 'pt'].map((id) => row({ h: 76, radius: 20, bg: id === lang ? '#1C1530' : '#0C0F14', border: id === lang ? '2px solid #F2F4F7' : '1.5px solid #1E242D', hasIcon: false, hasRadio: true, radioRing: id === lang ? '#F2F4F7' : '#3A424F', radioDot: id === lang ? '#F2F4F7' : 'transparent', label: localeName(id), size: 22, hasSub: true, sub: LOCALE_ID[id], hasChev: false, on: L(() => this.disarm({ lang: id })) })) };
+          if (k === 'mode') {
+            const hidOnly = !!vm.hidOnly;
+            const effMap = { sync: [t('settings.mode_synchronized'), '#2DD4BF'], remote: [t('settings.mode_remote_only'), '#C9CFD8'], none: [t('connection.no_active_connection'), '#FF6B5E'] };
+            const card = [{ labelInk: '#AEB6C2', label: t('settings.mode_effective'), value: effMap[eff][0], ink: effMap[eff][1], line: vm.lateNative ? '#1A1F27' : 'transparent' }];
+            if (vm.lateNative) card.push({ label: t('connection.native_available'), labelInk: '#FFC95C', value: '', ink: '#FFB020', line: 'transparent' });
+            list = { title: t('settings.mode'), gap: 8, hasCard: true, card, hasNote: false, rows: ['auto', 'sync', 'remote'].map((m) => {
+              const sel = m === pref, off = hidOnly && m !== 'remote';
+              return row({ h: 70, radius: 20, bg: sel ? '#1C1530' : '#0C0F14', border: sel ? '2px solid #F2F4F7' : '1.5px solid #1E242D', hasIcon: false, hasRadio: true, radioRing: off ? '#2A303A' : (sel ? '#F2F4F7' : '#3A424F'), radioDot: sel ? '#F2F4F7' : 'transparent', label: t(PREF[m][0]), size: 22, hasSub: true, sub: off ? t('settings.mode_unavailable') : t(PREF[m][1]), ink: off ? '#5C6573' : '#F2F4F7', dis: off, hasChev: false, on: L(() => { if (sel || off) return; if (this.state.pending || this.state.waiting) { this.setState({ toast: 'busyErr' }); this.clearSoon(1600); return; } this.setState({ dialog: this.state.uncertainPending ? 'modeUncertain' : 'mode', dialogTarget: m }); }) });
+            }) };
+          }
+          if (k === 'connset') list = { title: t('settings.connection'), gap: 10, hasCard: true, card: [
+            { labelInk: '#AEB6C2', label: t('connection.bluetooth'), value: t('connection.connected'), ink: '#2DD4BF', line: '#1A1F27' },
+            { labelInk: '#AEB6C2', label: remote ? t('mode.remote_only') : t('mode.synchronized'), value: remote ? t('sync.unavailable') : t(C.key), ink: remote ? '#8B93A1' : C.color, line: vm.lateNative ? '#1A1F27' : 'transparent' }
+          ].concat(vm.lateNative ? [{ labelInk: '#FFC95C', label: t('connection.native_available'), value: t('connection.switch_required'), ink: '#FFB020', line: 'transparent' }] : []), rows: [
+            row({ h: 60, radius: 20, border: '1.5px solid #2A303A', icon: IC.bt, iconInk: '#C9CFD8', label: t('connection.pair'), on: L(this.go('pair')) }),
+            row({ h: 60, radius: 20, border: '1.5px solid #4A1D18', icon: IC.x, iconInk: '#FF6B5E', ink: '#FFB0A8', label: t('connection.forget'), hasChev: false, on: L(() => this.setState({ dialog: 'forget' })) })
+          ] };
+          if (k === 'history') {
+            const hs = vm.histStale ? [] : (vm.hist || []);
+            list = { title: t('match.set_history'), gap: 8, hasNote: hs.length === 0, note: vm.histStale ? t('sync.stale') : t('match.no_history'), rows: hs.map((h) => {
+              const w = h.winner === 'A' ? 0 : 1;
+              const label = h.kind === 'MATCH_TIE_BREAK' ? t('match.match_tie_break') : t('match.set_result', { number: h.setNumber, a: h.games[0], b: h.games[1] });
+              const sub = h.tieBreakPoints ? t('match.tiebreak_result', { a: h.tieBreakPoints[0], b: h.tieBreakPoints[1] }) : '';
+              return row({ h: sub ? 70 : 58, radius: 18, bg: '#0C0F14', border: '1.5px solid ' + TEAM[w].fill, hasIcon: false, label, size: 21, hasSub: !!sub, sub, value: names[w], hasChev: false });
+            }) };
+          }
+          const OPT = { brightness: ['settings.brightness', 'bri', [30, 45, 60, 80, 100]], dimBrightness: ['settings.dim_brightness', 'dimBri', [5, 10, 15, 25, 40]], dimTimeout: ['settings.dim_timeout', 'dimT', [15, 30, 60, 120]], sleepTimeout: ['settings.sleep_timeout', 'sleepT', [120, 300, 600, 900, 0]] }[k];
+          if (OPT) {
+            const [tk, field, vals] = OPT;
+            const pct = field === 'bri' || field === 'dimBri';
+            const blocked = (v) => (field === 'bri' && v <= cfg.dimBri) || (field === 'dimBri' && v >= cfg.bri) || (field === 'dimT' && cfg.sleepT && v >= cfg.sleepT) || (field === 'sleepT' && (v === 0 ? !NEVER_SLEEP : v <= cfg.dimT));
+            list = { title: t(tk), gap: 6, rows: vals.map((v) => {
+              const sel = cfg[field] === v, off = !sel && blocked(v);
+              const label = pct ? t('settings.percent', { percent: v }) : dur(v);
+              return row({ h: 60, radius: 18, bg: sel ? '#1C1530' : '#0C0F14', border: sel ? '2px solid #F2F4F7' : '1.5px solid #1E242D', hasIcon: false, hasRadio: true, radioRing: off ? '#2A303A' : (sel ? '#F2F4F7' : '#3A424F'), radioDot: sel ? '#F2F4F7' : 'transparent', label, size: 22, hasSub: v === 0 && off, sub: t('common.unavailable'), ink: off ? '#5C6573' : '#F2F4F7', dis: off, hasChev: false, on: L(() => { if (sel || off) return; const next = Object.assign({}, this.state.cfg, { [field]: v }); if (this.state.failSettingsSave) { this.setState({ cfg: next, toast: 'saveErr', failSettingsSave: false }); this.clearSoon(2400); return; } this.setState({ cfg: next }); }) });
+            }) };
+          }
+          if (k === 'about') list = { title: t('settings.about'), gap: 2, rows: [
+            row({ icon: IC.info, label: t('settings.firmware_version'), value: 'v0.1.0', hasChev: false }),
+            row({ icon: IC.bt, label: t('connection.bluetooth'), value: 'Padel Remote-3F2A', hasChev: false })
+          ] };
+          const isList = !!list.rows;
+          const framed = !!this.props.framed || !!this.props.sim;
+          const shell = framed ? { pad: '40px', bg: '#0B0C0E', casePad: '22px', caseR: '80px', caseBg: '#1C1F24', caseBorder: '2px solid #33373E' } : { pad: '0', bg: 'transparent', casePad: '0', caseR: '0', caseBg: 'transparent', caseBorder: '0' };
+          const st = this.state;
+          const chip = (label, sel, on) => ({ label, on, bg: sel ? '#F2F4F7' : '#181B20', ink: sel ? '#05070A' : '#D5DAE1', border: sel ? '#F2F4F7' : '#2E333B' });
+          const w8 = !!st.waiting;
+          const panel = !this.props.sim ? [] : [
+            { label: 'Transport (explicit, disarms)', items: [chip('Synchronized', st.mode === 'sync', () => this.disarm({ mode: 'sync', conn: 'synced', screen: 'main', pending: null, waiting: null })), chip('Remote only (BLE HID)', st.mode === 'remote', () => this.disarm({ mode: 'remote', conn: 'bt', screen: 'main', pending: null, waiting: null }))] },
+            { label: 'Link', items: (st.mode === 'sync' ? ['synced', 'reconnecting', 'disconnected'] : ['bt', 'disconnected']).map((c) => chip({ synced: 'Synchronized', reconnecting: 'Reconnecting', disconnected: 'Disconnected', bt: 'Bluetooth' }[c], st.conn === c, () => this.disarm({ conn: c, pending: null, waiting: null, screen: c === 'disconnected' && st.mode === 'sync' ? 'lost' : 'main' }))) },
+            { label: 'iPad authority', items: [chip('+A on iPad', false, () => this.setState({ events: st.events.concat([0]) })), chip('+B on iPad', false, () => this.setState({ events: st.events.concat([1]) })), chip('NACK next', st.rejectNext, () => this.setState({ rejectNext: !st.rejectNext })), chip('Lose next ACK', st.dropAck, () => this.setState({ dropAck: !st.dropAck })), chip('Golden point', st.golden, () => this.setState({ golden: !st.golden })), chip('Team names', st.names, () => this.setState({ names: !st.names })), chip('Match active', st.matchActive, () => this.setState({ matchActive: !st.matchActive }))] },
+            { label: 'iPad confirmation', items: [chip('Next − needs confirm', st.needConfirm, () => this.setState({ needConfirm: !st.needConfirm }))].concat(w8 ? [chip('Approve', false, () => this.commit(st.waiting.team, '-')), chip('Decline', false, () => this.resolve('CONFIRMATION_DECLINED')), chip('Expire', false, () => this.resolve('CONFIRMATION_EXPIRED'))] : []) },
+            { label: 'Scenarios', items: [chip('0–0', false, () => this.scenario('reset')), chip('40–40', false, () => this.scenario('deuce')), chip('Tie-break', false, () => this.scenario('tb')), chip('Match point', false, () => this.scenario('end'))] },
+            { label: 'Display & device', items: [chip('Dim (60 s idle)', st.dim === 'dim', () => this.setState({ dim: 'dim', screen: 'main' })), chip('Sleep (300 s idle)', st.dim === 'off', () => this.disarm({ dim: 'off', screen: 'main' })), chip('Pairing', st.screen === 'pair', this.go('pair')), chip('Session code', st.screen === 'session', this.go('session')), chip('Battery 8%', st.bat !== null && st.bat < 15, () => this.setState({ bat: st.bat !== null && st.bat < 15 ? 82 : 8, toast: st.bat !== null && st.bat < 15 ? null : 'lowbat' })), chip('Fail next mode switch', !!st.failNextSwitch, () => this.setState({ failNextSwitch: !st.failNextSwitch })), chip('Cold boot · Automatic', st.screen === 'discovering', L(() => { this.setState({ pref: 'auto' }); discover(); })), chip('Native app present', !!st.nativePresent, () => this.setState({ nativePresent: !st.nativePresent })), chip('HID bond present', !!st.hidBond, () => this.setState({ hidBond: !st.hidBond })), chip('Native app arrives late', !!st.lateNative, () => this.setState({ lateNative: !st.lateNative })), chip('Fail next mode save', !!st.failNextSave, () => this.setState({ failNextSave: !st.failNextSave })), chip('Fail next Retry too', !!st.failSaveAgain, () => this.setState({ failSaveAgain: !st.failSaveAgain })), chip('Fail next settings save', !!st.failSettingsSave, () => this.setState({ failSettingsSave: !st.failSettingsSave })), chip('Mark last command uncertain', !!st.uncertainPending, () => this.setState({ uncertainPending: !st.uncertainPending })), chip('Battery n/a', st.bat === null, () => this.setState({ bat: st.bat === null ? 82 : null }))] },
+            { label: 'Language (disarms)', items: ['es', 'en', 'pt'].map((id) => chip(localeName(id), lang === id, () => this.disarm({ lang: id }))) }
+          ];
+          return {
+            s: { sets: t('match.sets'), games: t('match.games'), settings: t('settings.title'), finished: t('match.finished'), back: t('common.back'), cancel: t('common.cancel'), hold: t('control.hold_to_unlock'), wake: t('control.wake_hint'), wakeHint: t('control.wake_hint'), dim: t('control.dim') },
+            ic: IC, conn, bat, teams, ctl, strip, framed, sim: !!this.props.sim, shell, panel,
+            showStatus: vm.status !== false && !isList, showSummary: !remote,
+            armed: !vm.disarmed || !usable, disarmed: !!vm.disarmed && usable,
+            isMain: k === 'main', isMsg: !!M, isFinished: k === 'finished', isList, list, msg, fin,
+            hasToast: !!TT, toast, toastTop: isList ? 436 : 46, hasTrans: !!tr, trans, hasDialog: !!vm.dialog, dialog, hasWait: !!wt, wait,
+            hold: { w: vm.hold ? 100 : 0, tr: vm.hold ? 'width 900ms linear' : 'width 150ms ease-out' },
+            hasDim: !!vm.dim, dimHint: vm.dim === 'dim', dimBg: vm.dim === 'off' ? '#000000' : 'rgba(0, 0, 0, 0.72)',
+            onWake: L(() => this.setState(this.state.dim === 'off' ? { dim: null, armed: false } : { dim: null })),
+            onDim: L(() => this.setState({ dim: 'dim' })), onSettings: L(() => this.disarm({ screen: 'settings' })), onBack: back,
+            onHoldStart: L(() => this.startHold()), onHoldRelease: L(() => this.releaseHold()), onHoldCancel: L(() => this.cancelHold())
+          };
+        }
+      }
+    </script>
+  </body>
+</html>
