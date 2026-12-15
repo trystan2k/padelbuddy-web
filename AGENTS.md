@@ -42,7 +42,7 @@ Whatever task you are told to implement, Linear project issue first, to identify
 
 ## Project Management
 
-This project uses Linear for issue tracking and project management. GitHub is used for source control and Actions. It also has Copilot review enabled, so whenever a pull request is created, it have Copilot review requested.
+This project uses Linear for issue tracking and project management. GitHub is used for source control and Actions. Copilot review is optional: never request it when creating a PR. After the PR is created, ask the user whether to request it; request only on a yes, otherwise do nothing.
 
 ## Conventions
 
