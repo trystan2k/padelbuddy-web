@@ -1,5 +1,7 @@
 # Padel Watch Remote — local simulator and emulator prerequisites
 
+Pinned versions and build results: [toolchain-handoff.md](toolchain-handoff.md).
+
 The watch is an **ESP32-S3 device**, not an Apple Watch or Wear OS device. **Install the desktop LVGL/SDL2 toolchain first.** No watchOS/iOS Simulator, Android Studio, ESP-IDF, BLE radio, signing or watch hardware is needed to run the desktop watch simulator.
 
 This checkout has specs/assets, not the product watch simulator or firmware build. You can view the [watch fixture screenshots](design/ui-spec.md#8-screen-states), run an upstream LVGL smoke test after installing prerequisites, and run the existing iPad app separately. Product commands below are planned, not runnable from `watch/` today. `design/reference/Watch.dc.html` references a missing `support.js`; use the checked-in PNGs as the dependable preview.

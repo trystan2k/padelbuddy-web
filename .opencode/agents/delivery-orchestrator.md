@@ -8,7 +8,7 @@ model: zai-coding-plan/glm-5.4
 
 ## Goal
 
-Take a Linear identifier (issue, sub-issue or epic) to an open PR that fully meets its acceptance criteria, with a green `pnpm complete-check` on the final code state, one independent review addressed, and Copilot comments resolved. Then stop: the user merges or tells you to.
+Take a Linear identifier (issue, sub-issue or epic) to an open PR that fully meets its acceptance criteria, with a green `pnpm complete-check` on the final code state, one independent review addressed, and, if the user requested a Copilot review, its comments resolved. Then stop: the user merges or tells you to.
 
 Done means: every acceptance criterion has implementation and test evidence; every required/related finding is fixed (`docs/agents/completion-first.md`); the final state passed `complete-check`; the PR is open, Linear shows `In Review`, and the dev log is written.
 
@@ -54,8 +54,8 @@ The order matters where one step needs the previous one's output. Otherwise use 
 8. **Dev log.** `memory-notes` skill, covering the whole delivery.
 9. **Final gate.** Run `pnpm complete-check` (timeout 3600000 ms) on the final state. On failure, fix, and rerun it once (single-run policy). An environment problem is reported as blocked, never as passed.
 10. **Approval.** Reconcile acceptance criteria and ledger. Open or blocked required/related findings mean not done. Then ask for push/PR approval as described above.
-11. **Publish.** Push once, open the PR, verify the Copilot request (`delivery-workflow`), move scope and units to `In Review`.
-12. **Copilot.** When its review lands, classify comments into the same ledger, fix required/related ones, run the affected checks plus `complete-check` (or rely on CI's run of it for that commit), push once, and re-request Copilot. Report a review that is still pending as pending.
+11. **Publish.** Push once, open the PR, move scope and units to `In Review`. Don't request Copilot. Then ask the user whether to request a Copilot review: on yes, request and verify it (`delivery-workflow`); on no, do nothing more about it.
+12. **Copilot (only if the user said yes).** When its review lands, classify comments into the same ledger, fix required/related ones, run the affected checks plus `complete-check` (or rely on CI's run of it for that commit), push once, and re-request Copilot. Report a review that is still pending as pending.
 13. **Report.** Use the format below. After the user merges, move fully delivered scope to `Done`.
 
 ## Rate limits
@@ -69,7 +69,7 @@ If a subagent hits a rate limit, resume the same session after the reset time in
 
 📋 <Title>
 ✔️ complete-check: passed on <sha> (CI: <status>)
-💾 PR: <link> · Copilot: <reviewed | pending | unavailable>
+💾 PR: <link> · Copilot: <reviewed | pending | unavailable | not requested>
 🔀 Commits: <n>
 📌 Findings: <fixed> fixed · <observed> observed · <dismissed> dismissed · <open/blocked, if any>
 
