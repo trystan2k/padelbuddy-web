@@ -13,6 +13,9 @@ export default defineConfig({
   outputDir: 'playwright-report/test-results',
   use: {
     baseURL: 'http://localhost:4000',
+    // The production build registers a service worker; no E2E test covers it and it
+    // stalls fixture teardown on WebKit.
+    serviceWorkers: 'block',
     trace: 'on-first-retry',
     screenshot: 'off',
     video: 'retain-on-failure'
@@ -28,9 +31,11 @@ export default defineConfig({
     }
   ],
   webServer: {
-    command: 'pnpm dev',
+    // Serve the production build: the dev server compiles on first request, which made
+    // the first test of each worker time out waiting for the setup screen.
+    command: 'pnpm build && node scripts/serve-e2e.mjs',
     url: 'http://localhost:4000',
     reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000
+    timeout: 240 * 1000
   }
 });
