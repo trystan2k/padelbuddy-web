@@ -595,14 +595,17 @@ describe('ActiveMatchScreen', () => {
       expect(readDisplayedScore(screen, 'team-2')).toBe('15');
     });
 
-    expect(mockSpeechAnnounce).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        eventType: 'point-scored',
-        team1Score: '0',
-        team2Score: '15',
-        servingTeam: 'team-2'
-      })
-    );
+    // Announcement is emitted from an effect after the score renders, so poll for it.
+    await vi.waitFor(() => {
+      expect(mockSpeechAnnounce).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          eventType: 'point-scored',
+          team1Score: '0',
+          team2Score: '15',
+          servingTeam: 'team-2'
+        })
+      );
+    });
   });
 
   test('does not highlight team panels when the serving indicator is disabled', async () => {
