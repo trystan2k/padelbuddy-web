@@ -89,18 +89,18 @@ flowchart LR
 
 ## 5. User experience and flows
 
-### 5.1 Remote mode in the scoring screen (both distributions)
+### 5.1 Remote mode in the scoring screen
 
-- A clearly labelled control enables or disables remote mode for the current match. It starts **off** for every new match and after every reload.
-- When it is on, show a persistent, visible indicator on the scoring screen. In the PWA, show the key mapping (A, Q, B, W) and pairing instructions. In the native app, show the connected watch and session state.
+- **PWA (PBW-117 decision):** no enable control and no per-match opt-in. The existing Remote Controller path stays available; the user configures keys in the existing configuration screen. **Native sync:** a clearly labelled control enables or disables remote mode for the current match; it starts **off** for every new match and after every reload.
+- Native sync, when on: show the connected watch and session state persistently. PWA: no indicator (the app cannot know which keyboard sent a key).
 - Remote actions update the score exactly as touch does (same animation and feedback rules as the existing app).
 - Invalid remote actions follow the app's existing domain error UX. Rejections never change state.
-- Leaving the scoring screen, changing match, app backgrounding, page hide/unload or document focus loss turns remote mode **off**. Returning requires an explicit enable again.
+- PWA: capture applies only on the eligible scoring screen; repeat, IME, modified shortcuts, text fields, open dialogs and hidden/unfocused document never score (no enable step, nothing to re-enable). Native sync: leaving the screen, changing match, backgrounding, page hide/unload or focus loss turns remote mode **off**; returning requires an explicit enable again.
 
 ### 5.2 PWA: keyboard (HID) setup — no in-app Bluetooth
 
 1. The player pairs the watch (`Padel Remote-XXXX`) in **iPad Settings › Bluetooth**; the watch shows its own instructions.
-2. The player opens the PWA, opens or resumes the match, checks the teams and enables remote mode.
+2. The player opens the PWA, opens or resumes the match, checks the teams, and (once) maps the watch keys in the Remote Controller configuration if they differ from the defaults A/Q/B/W.
 3. The watch asks the player to confirm that the PWA and the score are in front. The iPad does nothing for this step.
 4. Keys A / Q / B / W (unmodified) map to add A / remove A / add B / remove B on the eligible scoring screen only.
 
@@ -172,7 +172,7 @@ Behaviour rules:
 | REACT-03 | MVP      | Remote mode and configuration (revised PBW-117)             | PWA: no per-match opt-in; reuse the existing Remote Controller configuration screen so the user maps the watch keys (default A/Q/B/W by event.code); touch and media buttons unchanged. Native sync (GATT): explicit opt-in, off on reload/match change; only one transport may dispatch; instructions never claim to identify the watch. |
 | REACT-04 | MVP      | Filter context and focus                                    | Ignore key repeat, IME composition, modified shortcuts (Ctrl/Meta/Alt/Shift + key), text editing, dialogs and ineligible contexts; no action outside an active or explicitly correctable finished match.                                                                                                                                  |
 | REACT-05 | MVP      | One intention per press                                     | Each valid key-down acts once; holding adds nothing; the next distinct press is accepted; no debounce that silently drops valid points.                                                                                                                                                                                                   |
-| REACT-06 | MVP      | Safe lifecycle                                              | Capture disabled on screen leave, match change, unload, visibility/focus loss; explicit re-enable; no duplicate listeners (including React StrictMode).                                                                                                                                                                                   |
+| REACT-06 | MVP      | Safe lifecycle                                              | PWA: ignore events outside the eligible scoring screen, while a dialog is open or the document is hidden/unfocused; no duplicate listeners (including React StrictMode). Native sync: capture disabled on screen leave, match change, unload, visibility/focus loss; explicit re-enable.                                                  |
 | REACT-07 | MVP      | Manual operation always available                           | Existing buttons work with the watch off or disconnected; manual changes reach the watch in synchronized mode.                                                                                                                                                                                                                            |
 | REACT-08 | MVP      | Offline preparation, both distributions                     | Prepare app and match online if needed; then with Wi-Fi/data off and Bluetooth on: cold launch, manual scoring, PWA HID commands and native GATT sync work, and the result is durable. If login/backend needs Internet, log the blocker as a separate task.                                                                               |
 | REACT-09 | MVP      | Feedback on iPad                                            | Accepted commands update the score normally; invalid ones change nothing and follow existing domain error UX.                                                                                                                                                                                                                             |

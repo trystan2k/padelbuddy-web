@@ -16,11 +16,11 @@ Frames in `docs/design/padelbuddyweb.pen` (page 1, y = 6720): `Setup Screen – 
 
 The watch sends A / Q / B / W (frozen HID v2, `watch/contracts/hid-v2.json`, by `event.code`). The user maps them in the existing screen by pressing each watch button while a row is "Listening…", or by typing the letters. Remapping is done on the iPad; the watch contract and firmware do not change. No UI redesign is needed.
 
-| Item                                        | Result                                                                                |
-| ------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Reuse capture + four rows                   | Yes                                                                                   |
-| Opt-in per match, status chip, guard toasts | Dropped (not in current app); PRD REACT-03 and slice 06 acceptance must be reconciled |
-| Fixed A/Q/B/W                               | Dropped; configurable via the modal                                                   |
+| Item                                        | Result                                                                           |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| Reuse capture + four rows                   | Yes                                                                              |
+| Opt-in per match, status chip, guard toasts | Dropped (not in current app); PRD, ARCHITECTURE and slice 06 revised accordingly |
+| Fixed A/Q/B/W                               | Dropped; configurable via the modal                                              |
 
 Gaps and the minimal adaptation (PBW-134):
 
