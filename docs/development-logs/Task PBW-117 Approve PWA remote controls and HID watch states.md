@@ -20,32 +20,29 @@ permalink: padelbuddy-web/development-logs/task-pbw-117-approve-pwa-remote-contr
 
 ## Implementation Summary
 
-- Added 21 Pencil frames (7 states × es/en/pt) to `docs/design/padelbuddyweb.pen`, copied from `Game Screen` and `Game Screen – Side Change Modal`. Only additions: a status chip in the top bar and a popover.
-- States: Off, Panel Off (setup steps), Panel On (A/Q/B/W key map), On indicator, Turned off by dialog, Turned off on focus loss, Unavailable (no eligible match).
-- Wrote `watch/docs/design/pwa-remote-handoff.md`: decisions, frame list, guard matrix, accessibility/non-color table, three-locale copy deltas, watch fixture review, open points.
-- Reviewed watch HID fixtures (score-free, stacked layout retained) and checked catalog parity (149 keys, placeholders match) by script.
-- Plan: `docs/plan/Plan PBW-117 Approve PWA remote controls and HID watch states.md`.
+- First draft added 21 Pencil frames (fixed A/Q/B/W opt-in popover). Review showed the app already has a configurable Remote Controller modal; product chose to use it (source of truth = current app). The 21 frames were deleted.
+- Added 4 Pencil frames documenting the current modal (en/es/pt + Listening) at y = 6720.
+- Rewrote `watch/docs/design/pwa-remote-handoff.md`: current-app analysis, reuse for the watch, gaps, watch HID fixture review, open points.
+- Created PBW-134 for the minimal code adaptation (code-based bindings, repeat/IME/dialog guards, immediate keyboard add, regression tests).
 
 ## Files Changed
 
 - Design: `docs/design/padelbuddyweb.pen`
-- Docs: `watch/docs/design/pwa-remote-handoff.md`, `docs/plan/Plan PBW-117 …md`, this log
+- Docs: `watch/docs/design/pwa-remote-handoff.md`, plan, this log
 
 ## Key Decisions
 
-- Name "Watch remote" instead of PRD "Remote control": Setup already has the default legacy "Remote Controller"; distinct name avoids confusion (needs product confirmation).
-- Chip in top bar opens a popover; touch scoring never disabled; always starts Off.
-- No native/GATT copy in PWA frames (slice 13).
+- Option B: no per-match opt-in; keys configurable through the existing modal; minimal, backward-compatible code changes in PBW-134.
+- PBW-119 and PRD REACT-03 assume opt-in/off-by-default; to be reconciled.
 
 ## Validation Performed
 
-- Layout checked with bounds/problems on all new frames (only pre-existing clipping inherited from source frames) and screenshots of the main states in all three locales.
+- Pencil frames checked with screenshots; code behavior verified by reading `src/components/SetupScreen/RemoteConfigurationModal.tsx` and `src/lib/input/*`.
 - Watch catalogs: key parity and placeholder parity script. Watch PNG samples reviewed in es/en/pt.
 - `pnpm complete-check`: see PR.
 
 ## Risks and Follow-ups
 
-- Product approval of the frames and the naming decision is pending (HITL).
-- Text-field/IME/modifier/repeat are silent filters (no frame needed).
-- VoiceOver behavior is specified, not verified on device (slice 06/11).
+- AC reinterpretation (no opt-in/status/guard frames) needs user confirmation.
+- PBW-134 (code), reconcile PBW-119 and PRD wording.
 - Hardware results: NOT RUN.
