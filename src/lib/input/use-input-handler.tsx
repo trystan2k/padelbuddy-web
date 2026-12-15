@@ -4,17 +4,19 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import type { MatchAction, MatchTeamId } from '@/core/match/types';
 
-import { getActionFromKey, type RemoteControllerBindings } from './keyboard-aliases';
+import {
+  getActionFromKey,
+  type RemoteControllerBindingCodes,
+  type RemoteControllerBindings
+} from './keyboard-aliases';
 import { type UseWakeLockReturn, useWakeLock } from './wake-lock';
-
-const defaultBufferedAddWindowMs = 600;
 
 interface UseInputHandlerOptions {
   actions: MatchAction[];
   bindings?: RemoteControllerBindings | null;
+  codes?: RemoteControllerBindingCodes | null;
   enabled?: boolean;
   useWakeLock?: boolean;
-  bufferedAddWindowMs?: number;
 }
 
 interface UseInputHandlerCallbacks {
@@ -42,24 +44,18 @@ export function useInputHandler(
 ): UseInputHandlerReturn {
   const {
     bindings = null,
+    codes = null,
     enabled = true,
-    useWakeLock: useWakeLockEnabled = false,
-    bufferedAddWindowMs = defaultBufferedAddWindowMs
+    useWakeLock: useWakeLockEnabled = false
   } = options;
 
   const callbacksRef = useRef(callbacks);
   const bindingsRef = useRef(bindings);
-  const actionsRef = useRef(options.actions);
-  const enabledRef = useRef(enabled);
-  const pendingAddTimersRef = useRef<Record<MatchTeamId, ReturnType<typeof setTimeout> | null>>({
-    'team-1': null,
-    'team-2': null
-  });
+  const codesRef = useRef(codes);
 
   callbacksRef.current = callbacks;
   bindingsRef.current = bindings;
-  actionsRef.current = options.actions;
-  enabledRef.current = enabled;
+  codesRef.current = codes;
 
   const onWakeLockError = useCallback((error: Error) => {
     callbacksRef.current.onError?.(error);
@@ -89,15 +85,8 @@ export function useInputHandler(
   }, []);
 
   const undoForTeam = useCallback(async (teamId: MatchTeamId) => {
-    // MatchAction is currently ScorePointAction only; guard is future-proof if new action types are added
-    const hasScoringAction = actionsRef.current.some(
-      (action) => action.type === 'score-point' && action.teamId === teamId
-    );
-
-    if (!hasScoringAction) {
-      return;
-    }
-
+    // No snapshot guard: the session queue no-ops a revert with nothing to undo, and a snapshot
+    // check here would be stale while earlier keyboard scores are still persisting.
     try {
       await callbacksRef.current.onUndoForTeam(teamId);
     } catch (err) {
@@ -106,63 +95,22 @@ export function useInputHandler(
     }
   }, []);
 
-  const cancelPendingAdd = useCallback((teamId: MatchTeamId): boolean => {
-    const timer = pendingAddTimersRef.current[teamId];
-
-    if (timer === null) {
-      return false;
-    }
-
-    clearTimeout(timer);
-    pendingAddTimersRef.current[teamId] = null;
-    return true;
-  }, []);
-
-  const cancelAllPendingAdds = useCallback((): boolean => {
-    const cancelledTeam1 = cancelPendingAdd('team-1');
-    const cancelledTeam2 = cancelPendingAdd('team-2');
-
-    return cancelledTeam1 || cancelledTeam2;
-  }, [cancelPendingAdd]);
-
-  const queueBufferedAdd = useCallback(
-    (teamId: MatchTeamId) => {
-      if (pendingAddTimersRef.current[teamId]) {
-        cancelPendingAdd(teamId);
-        void undoForTeam(teamId);
-        return;
-      }
-
-      pendingAddTimersRef.current[teamId] = setTimeout(() => {
-        pendingAddTimersRef.current[teamId] = null;
-
-        if (!enabledRef.current) {
-          return;
-        }
-
-        void scorePoint(teamId);
-      }, bufferedAddWindowMs);
-    },
-    [bufferedAddWindowMs, cancelPendingAdd, scorePoint, undoForTeam]
-  );
-
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (!enabled) {
         return;
       }
 
-      if (event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-      }
-
-      if (isEditableTarget(event.target)) {
-        return;
-      }
-
-      const action = getActionFromKey(event.key, bindingsRef.current);
+      const action = getActionFromKey(event.key, bindingsRef.current, {
+        code: event.code,
+        codes: codesRef.current
+      });
 
       if (action === 'unknown') {
+        return;
+      }
+
+      if (shouldIgnoreKeyboardEvent(event)) {
         return;
       }
 
@@ -170,31 +118,25 @@ export function useInputHandler(
 
       switch (action) {
         case 'add-team-1':
-          queueBufferedAdd('team-1');
+          void scorePoint('team-1');
           break;
         case 'add-team-2':
-          queueBufferedAdd('team-2');
+          void scorePoint('team-2');
           break;
         case 'revert-team-1':
-          cancelPendingAdd('team-1');
           void undoForTeam('team-1');
           break;
         case 'revert-team-2':
-          cancelPendingAdd('team-2');
           void undoForTeam('team-2');
           break;
         case 'undo':
-          // Undo cancels buffered adds first so a queued remote score cannot still commit
-          // after the user asks to reverse the latest action.
-          if (!cancelAllPendingAdds()) {
-            void undo();
-          }
+          void undo();
           break;
         default:
           break;
       }
     },
-    [cancelAllPendingAdds, cancelPendingAdd, enabled, queueBufferedAdd, undo, undoForTeam]
+    [enabled, scorePoint, undo, undoForTeam]
   );
 
   const onTeam1Score = useCallback(() => {
@@ -222,10 +164,7 @@ export function useInputHandler(
   }, [enabled, undo]);
 
   useEffect(() => {
-    // enabledRef is already current from the render body (synchronous assignment above).
-    // cancelAllPendingAdds() is the important cleanup here.
     if (!enabled) {
-      cancelAllPendingAdds();
       return undefined;
     }
 
@@ -234,13 +173,7 @@ export function useInputHandler(
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [cancelAllPendingAdds, enabled, onKeyDown]);
-
-  useEffect(() => {
-    return () => {
-      cancelAllPendingAdds();
-    };
-  }, [cancelAllPendingAdds]);
+  }, [enabled, onKeyDown]);
 
   return {
     scorePoint,
@@ -259,10 +192,41 @@ export function useInputHandler(
   };
 }
 
+function shouldIgnoreKeyboardEvent(event: KeyboardEvent): boolean {
+  if (event.repeat || event.isComposing) {
+    return true;
+  }
+
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+    return true;
+  }
+
+  if (isEditableTarget(event.target)) {
+    return true;
+  }
+
+  if (document.hidden || !document.hasFocus()) {
+    return true;
+  }
+
+  // Toasts are non-modal dialogs (`aria-modal="false"`) and must not block scoring.
+  return (
+    document.querySelector(
+      '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"], [aria-modal="true"]'
+    ) !== null
+  );
+}
+
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
 
-  return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+  return (
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'SELECT' ||
+    target.getAttribute('role') === 'textbox' ||
+    target.isContentEditable
+  );
 }

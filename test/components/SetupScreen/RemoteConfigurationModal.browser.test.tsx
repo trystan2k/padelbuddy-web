@@ -38,6 +38,14 @@ function getModal() {
   return document.querySelector<HTMLElement>('[data-testid="remote-configuration-modal"]');
 }
 
+function getButton(testId: string) {
+  return document.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+}
+
+function getSaveButton() {
+  return document.querySelector<HTMLButtonElement>('[data-testid="remote-save"]');
+}
+
 function queryInModal(selector: string): NodeListOf<HTMLElement> {
   return document.querySelectorAll(selector);
 }
@@ -349,6 +357,195 @@ describe('RemoteConfigurationModal', () => {
       expect(buttonTexts.some((text) => text?.includes('Save'))).toBe(true);
       expect(buttonTexts.some((text) => text?.includes('Clear'))).toBe(true);
       expect(buttonTexts.some((text) => text?.includes('Reset Defaults'))).toBe(true);
+    });
+  });
+
+  describe('watch keys preset', () => {
+    test('footer button keeps its visible label as name and describes the keys', async () => {
+      await openAndVerify();
+
+      const button = getButton('remote-use-watch-keys');
+      expect(button?.textContent).toContain('Use watch keys');
+      expect(button?.hasAttribute('aria-label')).toBe(false);
+      const hintId = button?.getAttribute('aria-describedby');
+      expect(hintId).toBeTruthy();
+      expect(document.getElementById(hintId ?? '')?.textContent).toBe('A, Q, B and W');
+    });
+
+    test('applies A/Q/B/W to the draft and saves them with their codes', async () => {
+      await openAndVerify();
+      await vi.waitFor(() => {
+        expect(getButton('remote-use-watch-keys')?.disabled).toBe(false);
+      });
+
+      getButton('remote-use-watch-keys')!.click();
+
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('A');
+        expect(getButton('remote-binding-revert-team-1')?.textContent).toContain('Q');
+        expect(getButton('remote-binding-add-team-2')?.textContent).toContain('B');
+        expect(getButton('remote-binding-revert-team-2')?.textContent).toContain('W');
+      });
+      expect(mockSaveRemoteControllerConfig).not.toHaveBeenCalled();
+
+      getSaveButton()!.click();
+
+      await vi.waitFor(() => {
+        expect(mockSaveRemoteControllerConfig).toHaveBeenCalledWith(
+          expect.objectContaining({
+            keyboardBindings: {
+              'add-team-1': 'a',
+              'revert-team-1': 'q',
+              'add-team-2': 'b',
+              'revert-team-2': 'w'
+            },
+            keyboardCodes: {
+              'add-team-1': 'KeyA',
+              'revert-team-1': 'KeyQ',
+              'add-team-2': 'KeyB',
+              'revert-team-2': 'KeyW'
+            }
+          })
+        );
+      });
+    });
+
+    test('replaces existing bindings', async () => {
+      mockLoadRemoteControllerConfig.mockResolvedValue(
+        createKeyboardMappingConfig(createRemoteControllerBindings())
+      );
+      await openAndVerify();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('← Left');
+      });
+
+      getButton('remote-use-watch-keys')!.click();
+
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).not.toContain('Left');
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('A');
+        expect(getButton('remote-binding-revert-team-1')?.textContent).not.toContain('Backspace');
+      });
+    });
+
+    test('cancels listening mode', async () => {
+      await openAndVerify();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.disabled).toBe(false);
+      });
+
+      getButton('remote-binding-add-team-1')!.click();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('Listening');
+      });
+
+      getButton('remote-use-watch-keys')!.click();
+
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).not.toContain('Listening');
+      });
+    });
+
+    test('Cancel discards the preset', async () => {
+      await openAndVerify();
+      await vi.waitFor(() => {
+        expect(getButton('remote-use-watch-keys')?.disabled).toBe(false);
+      });
+
+      getButton('remote-use-watch-keys')!.click();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('A');
+      });
+
+      Array.from(document.querySelectorAll('button'))
+        .find((btn) => btn.textContent?.includes('Cancel'))!
+        .click();
+
+      expect(mockSaveRemoteControllerConfig).not.toHaveBeenCalled();
+    });
+
+    test('Clear and Reset Defaults drop the codes', async () => {
+      await openAndVerify();
+      await vi.waitFor(() => {
+        expect(getButton('remote-use-watch-keys')?.disabled).toBe(false);
+      });
+
+      getButton('remote-use-watch-keys')!.click();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('A');
+      });
+
+      Array.from(document.querySelectorAll('button'))
+        .find((btn) => btn.textContent?.includes('Clear'))!
+        .click();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('Not set');
+      });
+
+      getSaveButton()!.click();
+      await vi.waitFor(() => {
+        expect(mockSaveRemoteControllerConfig).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            keyboardCodes: expect.objectContaining({ 'add-team-1': null })
+          })
+        );
+      });
+    });
+
+    test('Reset Defaults restores defaults and clears codes', async () => {
+      await openAndVerify();
+      await vi.waitFor(() => {
+        expect(getButton('remote-use-watch-keys')?.disabled).toBe(false);
+      });
+
+      getButton('remote-use-watch-keys')!.click();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('A');
+      });
+
+      Array.from(document.querySelectorAll('button'))
+        .find((btn) => btn.textContent?.includes('Reset Defaults'))!
+        .click();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('← Left');
+      });
+
+      getSaveButton()!.click();
+      await vi.waitFor(() => {
+        expect(mockSaveRemoteControllerConfig).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            keyboardBindings: createRemoteControllerBindings(),
+            keyboardCodes: expect.objectContaining({ 'add-team-1': null })
+          })
+        );
+      });
+    });
+
+    test('capture stores the key code next to the key', async () => {
+      await openAndVerify();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.disabled).toBe(false);
+      });
+
+      getButton('remote-binding-add-team-1')!.click();
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).toContain('Listening');
+      });
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', bubbles: true }));
+      await vi.waitFor(() => {
+        expect(getButton('remote-binding-add-team-1')?.textContent).not.toContain('Listening');
+      });
+
+      getSaveButton()!.click();
+      await vi.waitFor(() => {
+        expect(mockSaveRemoteControllerConfig).toHaveBeenCalledWith(
+          expect.objectContaining({
+            keyboardBindings: expect.objectContaining({ 'add-team-1': 'a' }),
+            keyboardCodes: expect.objectContaining({ 'add-team-1': 'KeyA' })
+          })
+        );
+      });
     });
   });
 });

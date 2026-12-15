@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { createRemoteControllerBindings } from '@/lib/input/keyboard-aliases';
+import {
+  createRemoteControllerBindings,
+  createWatchKeyBindings
+} from '@/lib/input/keyboard-aliases';
 import { createRemoteControllerStorage } from '@/lib/input/remote-controller-storage';
 import type { RemoteControllerConfig } from '@/lib/input/remote-controller-config';
 import { sharedIndexedDbObjectStoreNames } from '@/lib/persistence/indexed-db';
@@ -38,6 +41,75 @@ describe('remote-controller-storage', () => {
       })
     );
     expect(loaded!.updatedAt).toBeTruthy();
+  });
+
+  test('round trips key codes alongside bindings', async () => {
+    const fakeIndexedDb = createFakeIndexedDb();
+    vi.stubGlobal('indexedDB', fakeIndexedDb.factory);
+
+    const storage = createRemoteControllerStorage({ databaseName: 'test-remote-db' });
+    const { bindings, codes } = createWatchKeyBindings();
+
+    await storage.saveRemoteControllerConfig({
+      mode: 'keyboard-mapping',
+      keyboardBindings: bindings,
+      keyboardCodes: codes,
+      updatedAt: new Date().toISOString()
+    });
+
+    const loaded = await storage.loadRemoteControllerConfig();
+    expect(loaded?.keyboardBindings).toEqual(bindings);
+    expect(loaded?.keyboardCodes).toEqual(codes);
+  });
+
+  test('loads old configs without codes and leaves keyboardCodes undefined', async () => {
+    const fakeIndexedDb = createFakeIndexedDb();
+    vi.stubGlobal('indexedDB', fakeIndexedDb.factory);
+
+    const storage = createRemoteControllerStorage({ databaseName: 'test-remote-db' });
+    const bindings = createRemoteControllerBindings({ 'add-team-1': 'q' });
+
+    await storage.saveRemoteControllerConfig({
+      mode: 'keyboard-mapping',
+      keyboardBindings: bindings,
+      updatedAt: new Date().toISOString()
+    });
+
+    const loaded = await storage.loadRemoteControllerConfig();
+    expect(loaded?.keyboardBindings).toEqual(bindings);
+    expect(loaded?.keyboardCodes).toBeUndefined();
+  });
+
+  test('sanitizes invalid and orphaned codes on save', async () => {
+    const fakeIndexedDb = createFakeIndexedDb();
+    vi.stubGlobal('indexedDB', fakeIndexedDb.factory);
+
+    const storage = createRemoteControllerStorage({ databaseName: 'test-remote-db' });
+
+    await storage.saveRemoteControllerConfig({
+      mode: 'keyboard-mapping',
+      keyboardBindings: {
+        'add-team-1': 'a',
+        'revert-team-1': null,
+        'add-team-2': 'b',
+        'revert-team-2': null
+      },
+      keyboardCodes: {
+        'add-team-1': 'KeyA',
+        'revert-team-1': 'KeyQ',
+        'add-team-2': 42 as unknown as string,
+        'revert-team-2': null
+      },
+      updatedAt: new Date().toISOString()
+    });
+
+    const loaded = await storage.loadRemoteControllerConfig();
+    expect(loaded?.keyboardCodes).toEqual({
+      'add-team-1': 'KeyA',
+      'revert-team-1': null,
+      'add-team-2': null,
+      'revert-team-2': null
+    });
   });
 
   test('clears remote controller config', async () => {

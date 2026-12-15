@@ -10286,11 +10286,11 @@
             {
               "type": "frame",
               "id": "k4pX1",
-              "x": 192,
-              "y": 40,
+              "x": 132,
+              "y": 102,
               "name": "remoteConfigurationModal",
               "layoutPosition": "absolute",
-              "width": 640,
+              "width": 760,
               "effect": {
                 "type": "shadow",
                 "shadowType": "outer",
@@ -10942,6 +10942,35 @@
                               "fontSize": 17,
                               "fontWeight": "700",
                               "content": "Reset Defaults"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "hDuZr",
+                          "name": "button Use watch keys",
+                          "height": 44,
+                          "stroke": "$line-soft",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "fill": "$bg-panel",
+                          "cornerRadius": 14,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Q7P73",
+                              "name": "buttonLabel",
+                              "fill": "$ink-strong",
+                              "fontFamily": "Outfit",
+                              "fontSize": 17,
+                              "fontWeight": "700",
+                              "content": "Use watch keys"
                             }
                           ]
                         }
@@ -12190,11 +12219,11 @@
             {
               "type": "frame",
               "id": "wihTo",
-              "x": 192,
-              "y": 40,
+              "x": 132,
+              "y": 102,
               "name": "remoteConfigurationModal",
               "layoutPosition": "absolute",
-              "width": 640,
+              "width": 760,
               "effect": {
                 "type": "shadow",
                 "shadowType": "outer",
@@ -12845,6 +12874,35 @@
                               "fontSize": 17,
                               "fontWeight": "700",
                               "content": "Reset Defaults"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "h6I36",
+                          "name": "button Use watch keys",
+                          "height": 44,
+                          "stroke": "$line-soft",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "fill": "$bg-panel",
+                          "cornerRadius": 14,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "NJlDc",
+                              "name": "buttonLabel",
+                              "fill": "$ink-strong",
+                              "fontFamily": "Outfit",
+                              "fontSize": 17,
+                              "fontWeight": "700",
+                              "content": "Use watch keys"
                             }
                           ]
                         }
@@ -14093,11 +14151,11 @@
             {
               "type": "frame",
               "id": "Z267zK",
-              "x": 192,
-              "y": 40,
+              "x": 132,
+              "y": 102,
               "name": "remoteConfigurationModal",
               "layoutPosition": "absolute",
-              "width": 640,
+              "width": 760,
               "effect": {
                 "type": "shadow",
                 "shadowType": "outer",
@@ -14749,6 +14807,35 @@
                               "fontSize": 17,
                               "fontWeight": "700",
                               "content": "Restablecer"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "D4D185",
+                          "name": "button Usar reloj",
+                          "height": 44,
+                          "stroke": "$line-soft",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "fill": "$bg-panel",
+                          "cornerRadius": 14,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "m8MWD",
+                              "name": "buttonLabel",
+                              "fill": "$ink-strong",
+                              "fontFamily": "Outfit",
+                              "fontSize": 17,
+                              "fontWeight": "700",
+                              "content": "Usar reloj"
                             }
                           ]
                         }
@@ -15997,11 +16084,11 @@
             {
               "type": "frame",
               "id": "ydhiO",
-              "x": 192,
-              "y": 40,
+              "x": 132,
+              "y": 102,
               "name": "remoteConfigurationModal",
               "layoutPosition": "absolute",
-              "width": 640,
+              "width": 760,
               "effect": {
                 "type": "shadow",
                 "shadowType": "outer",
@@ -16653,6 +16740,35 @@
                               "fontSize": 17,
                               "fontWeight": "700",
                               "content": "Restabelecer"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "uFj5L",
+                          "name": "button Usar relógio",
+                          "height": 44,
+                          "stroke": "$line-soft",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "fill": "$bg-panel",
+                          "cornerRadius": 14,
+                          "padding": [
+                            0,
+                            20
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "UQ8nT",
+                              "name": "buttonLabel",
+                              "fill": "$ink-strong",
+                              "fontFamily": "Outfit",
+                              "fontSize": 17,
+                              "fontWeight": "700",
+                              "content": "Usar relógio"
                             }
                           ]
                         }

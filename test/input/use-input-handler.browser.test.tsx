@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { useInputHandler } from '@/lib/input/use-input-handler';
-import type { RemoteControllerBindings } from '@/lib/input/keyboard-aliases';
+import type {
+  RemoteControllerBindingCodes,
+  RemoteControllerBindings
+} from '@/lib/input/keyboard-aliases';
 import type { MatchAction, MatchTeamId } from '@/core/match/types';
 
 const EMPTY_ACTIONS: MatchAction[] = [];
@@ -21,8 +24,8 @@ function removeLastTeamAction(actions: MatchAction[], teamId: MatchTeamId): Matc
 function InputHandlerHarness({
   enabled = true,
   bindings = null,
+  codes = null,
   initialActions = EMPTY_ACTIONS,
-  bufferedAddWindowMs = 600,
   onAdd = vi.fn<(teamId: MatchTeamId) => void>(),
   onUndo = vi.fn<() => void>(),
   onUndoForTeam = vi.fn<(teamId: MatchTeamId) => void>(),
@@ -31,8 +34,8 @@ function InputHandlerHarness({
 }: {
   enabled?: boolean;
   bindings?: RemoteControllerBindings | null;
+  codes?: RemoteControllerBindingCodes | null;
   initialActions?: MatchAction[];
-  bufferedAddWindowMs?: number;
   onAdd?: (teamId: MatchTeamId) => void;
   onUndo?: () => void;
   onUndoForTeam?: (teamId: MatchTeamId) => void;
@@ -44,8 +47,8 @@ function InputHandlerHarness({
     {
       actions,
       bindings,
-      enabled,
-      bufferedAddWindowMs
+      codes,
+      enabled
     },
     {
       onAdd: async (teamId) => {
@@ -88,6 +91,8 @@ function InputHandlerHarness({
 describe('use-input-handler browser', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The test iframe is not guaranteed to hold OS focus; the handler ignores unfocused documents.
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -95,24 +100,16 @@ describe('use-input-handler browser', () => {
     vi.restoreAllMocks();
   });
 
-  test('commits a mapped add after the buffered window', async () => {
-    vi.useFakeTimers();
-
+  test('commits a mapped add immediately', async () => {
     const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
     await render(<InputHandlerHarness onAdd={onAdd} />);
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
 
-    expect(onAdd).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(600);
-
     expect(onAdd).toHaveBeenCalledWith('team-1');
   });
 
   test('supports custom mapped adds for team 2', async () => {
-    vi.useFakeTimers();
-
     const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
     await render(
       <InputHandlerHarness
@@ -127,34 +124,24 @@ describe('use-input-handler browser', () => {
     );
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w' }));
-    await vi.advanceTimersByTimeAsync(600);
 
     expect(onAdd).toHaveBeenCalledWith('team-2');
   });
 
-  test('double pressing the same add key reverts that team instead of scoring', async () => {
-    vi.useFakeTimers();
-
+  test('quick double press of an add key scores two points', async () => {
     const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
     const onUndoForTeam = vi.fn<(teamId: MatchTeamId) => void>();
-    const initialActions: MatchAction[] = [{ type: 'score-point', teamId: 'team-1' }];
 
     const screen = await render(
-      <InputHandlerHarness
-        initialActions={initialActions}
-        onAdd={onAdd}
-        onUndoForTeam={onUndoForTeam}
-      />
+      <InputHandlerHarness onAdd={onAdd} onUndoForTeam={onUndoForTeam} />
     );
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    await vi.advanceTimersByTimeAsync(150);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    await vi.advanceTimersByTimeAsync(650);
 
-    expect(onAdd).not.toHaveBeenCalled();
-    expect(onUndoForTeam).toHaveBeenCalledWith('team-1');
-    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('0');
+    expect(onAdd).toHaveBeenCalledTimes(2);
+    expect(onUndoForTeam).not.toHaveBeenCalled();
+    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('2');
   });
 
   test('explicit revert mapping removes the last team-specific action even when another team scored later', async () => {
@@ -184,7 +171,7 @@ describe('use-input-handler browser', () => {
     await expect.element(screen.getByTestId('latest-team')).toHaveTextContent('team-2');
   });
 
-  test('explicit revert mapping does nothing when that team has no scoring action', async () => {
+  test('explicit revert mapping forwards the intent and leaves state unchanged when that team has no scoring action', async () => {
     const onUndoForTeam = vi.fn<(teamId: MatchTeamId) => void>();
     const bindings: RemoteControllerBindings = {
       'add-team-1': 'q',
@@ -203,7 +190,8 @@ describe('use-input-handler browser', () => {
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z' }));
 
-    expect(onUndoForTeam).not.toHaveBeenCalled();
+    // The hook always forwards the intent; the session queue no-ops it when nothing can be undone.
+    expect(onUndoForTeam).toHaveBeenCalledWith('team-1');
     await expect.element(screen.getByTestId('action-count')).toHaveTextContent('1');
   });
 
@@ -330,8 +318,6 @@ describe('use-input-handler browser', () => {
   });
 
   test('treats non-HTMLElement targets as non-editable', async () => {
-    vi.useFakeTimers();
-
     let handler: ((event: KeyboardEvent) => void) | null = null;
     const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
 
@@ -360,12 +346,10 @@ describe('use-input-handler browser', () => {
       target: textNode
     } as unknown as KeyboardEvent);
 
-    await vi.advanceTimersByTimeAsync(600);
-
     expect(onAdd).toHaveBeenCalledWith('team-1');
   });
 
-  test('touch handlers remain immediate and do not use the buffer', async () => {
+  test('touch handlers remain immediate', async () => {
     const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
     const screen = await render(<InputHandlerHarness onAdd={onAdd} />);
 
@@ -423,109 +407,11 @@ describe('use-input-handler browser', () => {
     await expect.element(screen.getByTestId('action-count')).toHaveTextContent('0');
   });
 
-  test('cancels a pending buffered add when the handler becomes disabled', async () => {
-    vi.useFakeTimers();
-
-    const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
-
-    function ToggleEnabledHarness() {
-      const [enabled, setEnabled] = useState(true);
-      const state = useInputHandler(
-        {
-          actions: [],
-          enabled
-        },
-        {
-          onAdd,
-          onUndo: async () => undefined,
-          onUndoForTeam: async () => undefined
-        }
-      );
-
-      return (
-        <button type="button" data-testid="disable-handler" onClick={() => setEnabled(false)}>
-          {state.wakeLockState.isActive ? 'active' : 'inactive'}
-        </button>
-      );
-    }
-
-    const screen = await render(<ToggleEnabledHarness />);
-
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    await screen.getByTestId('disable-handler').click();
-    await vi.advanceTimersByTimeAsync(650);
-
-    expect(onAdd).not.toHaveBeenCalled();
-  });
-
-  test('enabled ref guard prevents a buffered add from committing after disable', async () => {
-    vi.useFakeTimers();
-
-    const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
-    const clearTimeoutSpy = vi
-      .spyOn(globalThis, 'clearTimeout')
-      .mockImplementation(() => undefined);
-
-    function ToggleEnabledHarness() {
-      const [enabled, setEnabled] = useState(true);
-      const state = useInputHandler(
-        {
-          actions: [],
-          enabled
-        },
-        {
-          onAdd,
-          onUndo: async () => undefined,
-          onUndoForTeam: async () => undefined
-        }
-      );
-
-      return (
-        <button type="button" data-testid="disable-handler" onClick={() => setEnabled(false)}>
-          {state.wakeLockState.isActive ? 'active' : 'inactive'}
-        </button>
-      );
-    }
-
-    const screen = await render(<ToggleEnabledHarness />);
-
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    await screen.getByTestId('disable-handler').click();
-    await vi.advanceTimersByTimeAsync(650);
-
-    expect(clearTimeoutSpy).toHaveBeenCalled();
-    expect(onAdd).not.toHaveBeenCalled();
-  });
-
-  test('double-press with no prior team action cancels the add without calling undo', async () => {
-    // When actions = [] and user double-presses team-1's add key:
-    // First press queues buffered add, second press cancels timer and calls undoForTeam,
-    // but undoForTeam bails because hasScoringAction is false.
-    // Net result: no score, no undo — both presses silently discarded.
-    vi.useFakeTimers();
-
-    const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
-    const onUndoForTeam = vi.fn<(teamId: MatchTeamId) => void>();
-
-    await render(<InputHandlerHarness onAdd={onAdd} onUndoForTeam={onUndoForTeam} />);
-
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    await vi.advanceTimersByTimeAsync(100);
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    await vi.advanceTimersByTimeAsync(650);
-
-    expect(onAdd).not.toHaveBeenCalled();
-    expect(onUndoForTeam).not.toHaveBeenCalled();
-  });
-
   test('ignores mapped keyboard input when the handler is disabled', async () => {
-    vi.useFakeTimers();
-
     const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
     await render(<InputHandlerHarness enabled={false} onAdd={onAdd} />);
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
-    await vi.advanceTimersByTimeAsync(650);
 
     expect(onAdd).not.toHaveBeenCalled();
   });
@@ -566,24 +452,141 @@ describe('use-input-handler browser', () => {
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z' }));
 
-    expect(onUndoForTeam).not.toHaveBeenCalled();
+    expect(onUndoForTeam).toHaveBeenCalledWith('team-1');
     await expect.element(screen.getByTestId('action-count')).toHaveTextContent('0');
   });
 
-  test('global undo cancels a pending buffered add before it is committed', async () => {
-    vi.useFakeTimers();
-
+  test('global undo key calls undo without any pending buffer', async () => {
     const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
     const onUndo = vi.fn<() => void>();
 
     await render(<InputHandlerHarness onAdd={onAdd} onUndo={onUndo} />);
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await vi.advanceTimersByTimeAsync(650);
 
     expect(onAdd).not.toHaveBeenCalled();
-    expect(onUndo).not.toHaveBeenCalled();
+    expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  describe('code matching', () => {
+    const watchBindings: RemoteControllerBindings = {
+      'add-team-1': 'a',
+      'revert-team-1': 'q',
+      'add-team-2': 'b',
+      'revert-team-2': 'w'
+    };
+    const watchCodes: RemoteControllerBindingCodes = {
+      'add-team-1': 'KeyA',
+      'revert-team-1': 'KeyQ',
+      'add-team-2': 'KeyB',
+      'revert-team-2': 'KeyW'
+    };
+
+    test('matches by code even when the layout produces another key', async () => {
+      const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
+      await render(
+        <InputHandlerHarness onAdd={onAdd} bindings={watchBindings} codes={watchCodes} />
+      );
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ф', code: 'KeyB' }));
+
+      expect(onAdd).toHaveBeenCalledWith('team-2');
+    });
+
+    test('falls back to key when the stored binding has no code', async () => {
+      const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
+      await render(<InputHandlerHarness onAdd={onAdd} bindings={watchBindings} />);
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', code: 'KeyN' }));
+
+      expect(onAdd).toHaveBeenCalledWith('team-2');
+    });
+  });
+
+  describe('guards', () => {
+    test.each([
+      ['auto-repeat', { repeat: true }],
+      ['IME composition', { isComposing: true }],
+      ['ctrl modifier', { ctrlKey: true }],
+      ['meta modifier', { metaKey: true }],
+      ['alt modifier', { altKey: true }],
+      ['shift modifier', { shiftKey: true }]
+    ])('ignores %s', async (_label, init) => {
+      const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
+      await render(<InputHandlerHarness onAdd={onAdd} />);
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', ...init }));
+
+      expect(onAdd).not.toHaveBeenCalled();
+    });
+
+    test.each(['select', 'textarea', 'input'])('ignores events from a %s', async (tag) => {
+      const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
+      await render(<InputHandlerHarness onAdd={onAdd} />);
+
+      const element = document.createElement(tag);
+      document.body.append(element);
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      element.remove();
+
+      expect(onAdd).not.toHaveBeenCalled();
+    });
+
+    test('ignores events from role=textbox and contenteditable elements', async () => {
+      const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
+      await render(<InputHandlerHarness onAdd={onAdd} />);
+
+      const textbox = document.createElement('div');
+      textbox.setAttribute('role', 'textbox');
+      document.body.append(textbox);
+      textbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      textbox.remove();
+
+      expect(onAdd).not.toHaveBeenCalled();
+    });
+
+    test('ignores keys while a dialog is open and resumes after it closes', async () => {
+      const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
+      await render(<InputHandlerHarness onAdd={onAdd} />);
+
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      document.body.append(dialog);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      expect(onAdd).not.toHaveBeenCalled();
+
+      dialog.remove();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      expect(onAdd).toHaveBeenCalledTimes(1);
+    });
+
+    test('still scores while a non-modal toast dialog is visible', async () => {
+      const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
+      await render(<InputHandlerHarness onAdd={onAdd} />);
+
+      const toast = document.createElement('div');
+      toast.setAttribute('role', 'dialog');
+      toast.setAttribute('aria-modal', 'false');
+      document.body.append(toast);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      toast.remove();
+
+      expect(onAdd).toHaveBeenCalledTimes(1);
+    });
+
+    test('ignores keys when the document is hidden or unfocused', async () => {
+      const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
+      await render(<InputHandlerHarness onAdd={onAdd} />);
+
+      const hiddenSpy = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      hiddenSpy.mockRestore();
+
+      vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+
+      expect(onAdd).not.toHaveBeenCalled();
+    });
   });
 
   test('reports callback errors through onError', async () => {
@@ -592,8 +595,7 @@ describe('use-input-handler browser', () => {
     function ErrorHarness() {
       const state = useInputHandler(
         {
-          actions: [],
-          bufferedAddWindowMs: 10
+          actions: []
         },
         {
           onAdd: async () => {

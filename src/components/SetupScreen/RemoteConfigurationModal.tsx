@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { useTranslation } from 'react-i18next';
 
@@ -6,9 +6,11 @@ import { Button } from '@/components/ui/Button/Button';
 import { useToast } from '@/components/ui/Toast/useToast';
 import { SkipBackIcon, SkipForwardIcon } from '@/components/ui/Icons';
 import {
-  assignRemoteControllerBinding,
+  assignRemoteControllerKeyBinding,
+  createEmptyRemoteControllerBindingCodes,
   createEmptyRemoteControllerBindings,
   createRemoteControllerBindings,
+  createWatchKeyBindings,
   getKeyboardBindingDisplayLabel,
   type ConfigurableKeyboardAction
 } from '@/lib/input/keyboard-aliases';
@@ -140,6 +142,7 @@ export function RemoteConfigurationModal({
   const [listeningAction, setListeningAction] = useState<ConfigurableKeyboardAction | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const closeGuardRef = useRef(false);
+  const watchKeysHintId = useId();
 
   useEffect(() => {
     if (isOpen) {
@@ -208,14 +211,13 @@ export function RemoteConfigurationModal({
           return currentConfig;
         }
 
-        return {
-          ...currentConfig,
-          keyboardBindings: assignRemoteControllerBinding(
-            currentConfig.keyboardBindings,
-            listeningAction,
-            event.key
-          )
-        };
+        const { bindings, codes } = assignRemoteControllerKeyBinding(
+          { bindings: currentConfig.keyboardBindings, codes: currentConfig.keyboardCodes ?? null },
+          listeningAction,
+          { key: event.key, code: event.code }
+        );
+
+        return { ...currentConfig, keyboardBindings: bindings, keyboardCodes: codes };
       });
       setListeningAction(null);
     };
@@ -282,7 +284,8 @@ export function RemoteConfigurationModal({
 
       return {
         ...currentConfig,
-        keyboardBindings: createEmptyRemoteControllerBindings()
+        keyboardBindings: createEmptyRemoteControllerBindings(),
+        keyboardCodes: createEmptyRemoteControllerBindingCodes()
       };
     });
   }, [draftConfig]);
@@ -302,11 +305,31 @@ export function RemoteConfigurationModal({
 
       return {
         ...currentConfig,
-        keyboardBindings: createRemoteControllerBindings()
+        keyboardBindings: createRemoteControllerBindings(),
+        keyboardCodes: createEmptyRemoteControllerBindingCodes()
       };
     });
     addSuccessToast(t('setup.remoteConfig.feedback.resetSuccess'));
   }, [draftConfig, addSuccessToast, t]);
+
+  const handleUseWatchKeys = useCallback(() => {
+    if (!draftConfig) {
+      return;
+    }
+
+    // Cancel any in-progress key listening to prevent stray keydown capture
+    setListeningAction(null);
+
+    const { bindings, codes } = createWatchKeyBindings();
+
+    setDraftConfig((currentConfig) => {
+      if (!currentConfig) {
+        return currentConfig;
+      }
+
+      return { ...currentConfig, keyboardBindings: bindings, keyboardCodes: codes };
+    });
+  }, [draftConfig]);
 
   const handleBackdropRender = useCallback(
     (props: React.HTMLAttributes<HTMLDivElement>) => <div {...props} className={styles.overlay} />,
@@ -430,6 +453,20 @@ export function RemoteConfigurationModal({
             <Button variant="outline" size="sm" accent="secondary" onClick={handleResetDefaults}>
               {t('setup.remoteConfig.actions.resetDefaults')}
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              accent="secondary"
+              onClick={handleUseWatchKeys}
+              disabled={!draftConfig}
+              aria-describedby={watchKeysHintId}
+              data-testid="remote-use-watch-keys"
+            >
+              {t('setup.remoteConfig.actions.useWatchKeys')}
+            </Button>
+            <span id={watchKeysHintId} className={styles.visuallyHidden}>
+              {t('setup.remoteConfig.actions.useWatchKeysAria')}
+            </span>
           </div>
           <div className={styles.footerGroup}>
             <Button variant="outline" size="sm" accent="secondary" onClick={requestClose}>
@@ -441,6 +478,7 @@ export function RemoteConfigurationModal({
               accent="success"
               onClick={handleSave}
               disabled={isSaving || !draftConfig}
+              data-testid="remote-save"
             >
               {t('setup.remoteConfig.actions.save')}
             </Button>
@@ -460,6 +498,8 @@ export function RemoteConfigurationModal({
       handleSave,
       handleClear,
       handleResetDefaults,
+      handleUseWatchKeys,
+      watchKeysHintId,
       isSaving
     ]
   );

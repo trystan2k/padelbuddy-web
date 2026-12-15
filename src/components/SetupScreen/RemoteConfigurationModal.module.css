@@ -4,7 +4,7 @@
 
 .container {
   composes: modalcontainer from '../../styles/shared-setup-modal.module.css';
-  width: min(calc(100vw - var(--base-space-32)), 40rem);
+  width: min(calc(100vw - var(--base-space-32)), 47.5rem);
   min-width: 20rem;
   max-height: min(90vh, 43rem);
 }
@@ -170,4 +170,8 @@
     min-width: auto;
     justify-content: center;
   }
+}
+
+.visuallyHidden {
+  composes: sharedsronly from '../../styles/shared-a11y.module.css';
 }

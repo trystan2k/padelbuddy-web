@@ -275,7 +275,9 @@ export default {
         cancel: 'Cancel',
         save: 'Save',
         clear: 'Clear',
-        resetDefaults: 'Reset Defaults'
+        resetDefaults: 'Reset Defaults',
+        useWatchKeys: 'Use watch keys',
+        useWatchKeysAria: 'A, Q, B and W'
       },
       feedback: {
         loadError: 'Could not load the remote controller configuration.',
