@@ -47,5 +47,5 @@ Reviewed `watch/docs/design/ui-spec.md` §8 and PNG fixtures `remoteLocked`, `re
 
 ## 5. Open points
 
-1. Reconcile PRD/ARCHITECTURE and slice 06 (PBW-119) wording that assumes opt-in, off-by-default and fixed A/Q/B/W.
+1. Done: PRD.md, PRD_iPad.md (REACT-03 and related), ARCHITECTURE.md (ADR-008), implementation-plan.md (slices 04, 06) and PBW-119 revised to the no-opt-in decision. Native sync (slice 13) keeps its own opt-in.
 2. Decide whether to add a "Watch keys" preset button (not in scope).

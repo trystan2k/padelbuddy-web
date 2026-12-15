@@ -13,9 +13,11 @@
 A wrist watch (ESP32-S3, 410 × 502 touch display) lets padel players record points without walking to the iPad. The iPad runs the **existing React application, which stays the only scoring authority**. Your job is the iPad side:
 
 1. **Remote mode in the existing React app.**
-   - An opt-in mode per match that accepts the watch's four commands: add or remove a point for Team A or Team B.
-   - Commands go through the **same use cases as the on-screen buttons**.
-   - Team-specific point removal is a new domain capability (§6.4).
+
+- A remote mode that accepts the watch's four commands (PWA: the existing Remote Controller path with user-configurable keys, no per-match opt-in; native sync opt-in decided in slice 13): add or remove a point for Team A or Team B.
+  - Commands go through the **same use cases as the on-screen buttons**.
+  - Team-specific point removal is a new domain capability (§6.4).
+
 2. **PWA distribution (remote-only).** The watch acts as a Bluetooth keyboard (BLE HID). The PWA maps four keys to the four actions. There is no score feedback to the watch.
 3. **Native distribution (synchronized).**
    - The same React app is packaged with Capacitor for iPadOS.
@@ -80,7 +82,7 @@ flowchart LR
 - **Add point:** the same use case as the on-screen “+” for that team.
 - **Remove point (team-specific):** remove the **most recent eligible scoring event of that team**, not the latest event overall and not “subtract 15”. Keep the order and identity of every other event. This may reopen a finished game or set (or a finished match if the app allows corrections). If it is not possible, reject without any change. Never substitute global Undo.
   - Example: 0–0 → A scores → 15–0 → B scores → 15–15 → remove A → 0–15. A second remove A is rejected with no change.
-- **Remote mode (opt-in):** enabled explicitly per match and per document/app session, shown visibly, never restored automatically after a reload or match change, and turned off when leaving the scoring screen. When it is off, neither keyboard keys nor GATT commands change the match.
+- **Remote mode:** PWA: the existing always-on Remote Controller path; keys configured in its screen (watch default A/Q/B/W by `event.code`); one press = one action; ignores repeat, IME, modified shortcuts, text fields, open dialogs and hidden/unfocused document; media-button behavior unchanged (PBW-134). Native sync: explicit enable per match, shown visibly, off on reload/match change/leaving the screen (slice 13).
 - **Manual scoring always works**, with or without a watch, connected or not (REACT-07).
 - **Eligible context:** an active match (or an explicitly correctable finished match) on the scoring screen, with no unrelated dialog open. Settings, edit screens, other dialogs, no match or the wrong match never accept remote scoring.
 - **Honesty:** in the PWA the app cannot know which keyboard sent a key. Never show a fake “watch connected” indicator in the PWA. In the native app “connected” means an authenticated session; it is not proof that a command was applied (only ACK is).
@@ -163,18 +165,18 @@ Behaviour rules:
 
 ### 6.1 React integration
 
-| ID       | Priority | Requirement                                                 | Acceptance criteria                                                                                                                                                                                                                                         |
-| -------- | -------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| REACT-01 | P0       | Discover integration points; prove keyboard capture on iPad | With a physical Bluetooth keyboard on the active screen, A/B/Q/W trigger test actions; record iPadOS, Safari, browser vs installed PWA, results and conflicts. If it fails, block the HID decision.                                                         |
-| REACT-02 | MVP      | Reuse existing engine and use cases                         | A remote command and the matching touch give the same result for point, game, set, tie-break and match completion; no second engine.                                                                                                                        |
-| REACT-03 | MVP      | Opt-in remote mode, visible indication                      | Starts disabled on new match and reload; user can enable/disable; when off, neither HID nor GATT commands change the match; only one transport may dispatch; pairing instructions and key mapping shown without claiming to identify the watch.             |
-| REACT-04 | MVP      | Filter context and focus                                    | Ignore key repeat, IME composition, modified shortcuts (Ctrl/Meta/Alt/Shift + key), text editing, dialogs and ineligible contexts; no action outside an active or explicitly correctable finished match.                                                    |
-| REACT-05 | MVP      | One intention per press                                     | Each valid key-down acts once; holding adds nothing; the next distinct press is accepted; no debounce that silently drops valid points.                                                                                                                     |
-| REACT-06 | MVP      | Safe lifecycle                                              | Capture disabled on screen leave, match change, unload, visibility/focus loss; explicit re-enable; no duplicate listeners (including React StrictMode).                                                                                                     |
-| REACT-07 | MVP      | Manual operation always available                           | Existing buttons work with the watch off or disconnected; manual changes reach the watch in synchronized mode.                                                                                                                                              |
-| REACT-08 | MVP      | Offline preparation, both distributions                     | Prepare app and match online if needed; then with Wi-Fi/data off and Bluetooth on: cold launch, manual scoring, PWA HID commands and native GATT sync work, and the result is durable. If login/backend needs Internet, log the blocker as a separate task. |
-| REACT-09 | MVP      | Feedback on iPad                                            | Accepted commands update the score normally; invalid ones change nothing and follow existing domain error UX.                                                                                                                                               |
-| REACT-10 | SYNC-MVP | Capacitor distribution                                      | Same React engine, state and UI as the PWA; native adapter uses CoreBluetooth via a supported plugin or native bridge; in-app Bluetooth connection, permission, authentication and opt-in; no HID scoring route while GATT is authorized.                   |
+| ID       | Priority | Requirement                                                 | Acceptance criteria                                                                                                                                                                                                                                                                                                                       |
+| -------- | -------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REACT-01 | P0       | Discover integration points; prove keyboard capture on iPad | With a physical Bluetooth keyboard on the active screen, A/B/Q/W trigger test actions; record iPadOS, Safari, browser vs installed PWA, results and conflicts. If it fails, block the HID decision.                                                                                                                                       |
+| REACT-02 | MVP      | Reuse existing engine and use cases                         | A remote command and the matching touch give the same result for point, game, set, tie-break and match completion; no second engine.                                                                                                                                                                                                      |
+| REACT-03 | MVP      | Remote mode and configuration (revised PBW-117)             | PWA: no per-match opt-in; reuse the existing Remote Controller configuration screen so the user maps the watch keys (default A/Q/B/W by event.code); touch and media buttons unchanged. Native sync (GATT): explicit opt-in, off on reload/match change; only one transport may dispatch; instructions never claim to identify the watch. |
+| REACT-04 | MVP      | Filter context and focus                                    | Ignore key repeat, IME composition, modified shortcuts (Ctrl/Meta/Alt/Shift + key), text editing, dialogs and ineligible contexts; no action outside an active or explicitly correctable finished match.                                                                                                                                  |
+| REACT-05 | MVP      | One intention per press                                     | Each valid key-down acts once; holding adds nothing; the next distinct press is accepted; no debounce that silently drops valid points.                                                                                                                                                                                                   |
+| REACT-06 | MVP      | Safe lifecycle                                              | Capture disabled on screen leave, match change, unload, visibility/focus loss; explicit re-enable; no duplicate listeners (including React StrictMode).                                                                                                                                                                                   |
+| REACT-07 | MVP      | Manual operation always available                           | Existing buttons work with the watch off or disconnected; manual changes reach the watch in synchronized mode.                                                                                                                                                                                                                            |
+| REACT-08 | MVP      | Offline preparation, both distributions                     | Prepare app and match online if needed; then with Wi-Fi/data off and Bluetooth on: cold launch, manual scoring, PWA HID commands and native GATT sync work, and the result is durable. If login/backend needs Internet, log the blocker as a separate task.                                                                               |
+| REACT-09 | MVP      | Feedback on iPad                                            | Accepted commands update the score normally; invalid ones change nothing and follow existing domain error UX.                                                                                                                                                                                                                             |
+| REACT-10 | SYNC-MVP | Capacitor distribution                                      | Same React engine, state and UI as the PWA; native adapter uses CoreBluetooth via a supported plugin or native bridge; in-app Bluetooth connection, permission, authentication and opt-in; no HID scoring route while GATT is authorized.                                                                                                 |
 
 ### 6.2 Native synchronization (authority side)
 
@@ -254,7 +256,7 @@ handle(action, currentMatch, optionalExpectedRevision):
 
 - No modifiers, no auto-repeat. Legacy `U` (global Undo) is **not** mapped.
 - Map by `event.code`. Fall back to `event.key` only with evidence from real keyboard layouts and a contract update.
-- HID carries no match ID or revision: the opt-in and context guards are the only protection.
+- HID carries no match ID or revision: context guards (repeat, IME, dialogs, focus/visibility) and user-chosen keys are the only protection.
 - Install the window listener only in an eligible context and remove it on cleanup.
 
 Illustrative guard (adapt to real lifecycle):
@@ -449,20 +451,20 @@ You will also need copy for the PWA remote-mode toggle, its indicator and the ke
 
 ## 11. Mandatory edge cases and tests
 
-| Scenario                                                                            | Expected                                                                         |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Typing in a text field, conventional keyboard use                                   | Only eligible keys in active remote mode act; no hardware-origin claim           |
-| iPad sleep, app switch, dialog, focus loss                                          | Remote mode off; explicit re-enable; check score                                 |
-| Reload / match change                                                               | Remote mode off; no restored opt-in; old-match messages never applied            |
-| Remove A after B scored                                                             | Latest eligible A event removed; B kept                                          |
-| Remove at 0 in the current game                                                     | Consult history; may reopen a finished game; never reject just because of 0      |
-| Replay or persistence failure                                                       | Atomic rejection; history intact                                                 |
-| Duplicate command / lost ACK / stale revision                                       | Deduplicate or reject; status query returns the ledger result; no blind retry    |
-| Confirmation open > 2 s; approve / decline / cancel / expire; manual edit meanwhile | Watch keeps waiting; exactly one terminal outcome; stale proposal rejected       |
-| Fragmented snapshot; duplicate/malformed/missing chunk                              | No partial state, no duplicate action; bounded recovery                          |
-| Bluetooth off, permission denied, stale service cache                               | Explicit localized state; recovery path; session invalid → authorization revoked |
-| PWA and native both open                                                            | Only one route may score; handoff hint; operator verifies the match              |
-| Cold launch offline (Wi-Fi/data off)                                                | Both distributions work as prepared; durable result                              |
+| Scenario                                                                            | Expected                                                                                                             |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Typing in a text field, conventional keyboard use                                   | Only eligible keys in active remote mode act; no hardware-origin claim                                               |
+| iPad sleep, app switch, dialog, focus loss                                          | Remote mode off; explicit re-enable; check score                                                                     |
+| Reload / match change (native sync)                                                 | Remote mode off; no restored opt-in; old-match messages never applied. PWA: configured keys stay; guards still apply |
+| Remove A after B scored                                                             | Latest eligible A event removed; B kept                                                                              |
+| Remove at 0 in the current game                                                     | Consult history; may reopen a finished game; never reject just because of 0                                          |
+| Replay or persistence failure                                                       | Atomic rejection; history intact                                                                                     |
+| Duplicate command / lost ACK / stale revision                                       | Deduplicate or reject; status query returns the ledger result; no blind retry                                        |
+| Confirmation open > 2 s; approve / decline / cancel / expire; manual edit meanwhile | Watch keeps waiting; exactly one terminal outcome; stale proposal rejected                                           |
+| Fragmented snapshot; duplicate/malformed/missing chunk                              | No partial state, no duplicate action; bounded recovery                                                              |
+| Bluetooth off, permission denied, stale service cache                               | Explicit localized state; recovery path; session invalid → authorization revoked                                     |
+| PWA and native both open                                                            | Only one route may score; handoff hint; operator verifies the match                                                  |
+| Cold launch offline (Wi-Fi/data off)                                                | Both distributions work as prepared; durable result                                                                  |
 
 Tests from the main matrix owned or co-owned by the iPad side:
 

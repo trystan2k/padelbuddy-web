@@ -43,6 +43,6 @@ permalink: padelbuddy-web/development-logs/task-pbw-117-approve-pwa-remote-contr
 
 ## Risks and Follow-ups
 
-- AC reinterpretation (no opt-in/status/guard frames) needs user confirmation.
-- PBW-134 (code), reconcile PBW-119 and PRD wording.
+- AC reinterpretation confirmed by product; PRD, plan and PBW-119 revised.
+- PBW-134 (code).
 - Hardware results: NOT RUN.
