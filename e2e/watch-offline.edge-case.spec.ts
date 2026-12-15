@@ -19,13 +19,16 @@ async function waitForPreparedServiceWorker(page: Page) {
     await navigator.serviceWorker.ready;
   });
 
+  // A page that loaded before the worker activated is not controlled; reload to be sure.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
   // The service worker must control the page and have precached the whole build.
   await expect
     .poll(
       async () =>
         page.evaluate(async () => {
           if (!navigator.serviceWorker.controller) {
-            return false;
+            return 'no-controller';
           }
 
           const manifest: { assets: string[] } = await (
@@ -34,11 +37,16 @@ async function waitForPreparedServiceWorker(page: Page) {
           const expected = ['/index.html', ...manifest.assets];
           const cached = await Promise.all(expected.map((url) => caches.match(url)));
 
-          return cached.every(Boolean);
+          return cached.every(Boolean)
+            ? 'ready'
+            : `missing:${expected
+                .filter((_, i) => !cached[i])
+                .slice(0, 3)
+                .join(',')}`;
         }),
       { timeout: 30_000 }
     )
-    .toBe(true);
+    .toBe('ready');
 }
 
 async function configureWatchKeysAndStartMatch(page: Page) {
@@ -62,18 +70,21 @@ async function configureWatchKeysAndStartMatch(page: Page) {
 
 test.describe('@edge-case @remote-controller Watch keys in a prepared offline PWA', () => {
   test('scores all four watch actions on an offline cold launch and restores state after reload', async ({
-    page,
+    page: _fixturePage,
     context
   }) => {
-    await gotoSetupScreen(page, { resetPersistence: true });
-    await waitForPreparedServiceWorker(page);
-    await configureWatchKeysAndStartMatch(page);
+    // The fixture `page` stays open so its teardown (screenshot, state reset) keeps working.
+    const onlinePage = await context.newPage();
 
-    const matchUrl = page.url();
-    await expect(page.getByTestId('team-panel-team-1')).toBeVisible();
+    await gotoSetupScreen(onlinePage);
+    await waitForPreparedServiceWorker(onlinePage);
+    await configureWatchKeysAndStartMatch(onlinePage);
+
+    const matchUrl = onlinePage.url();
+    await expect(onlinePage.getByTestId('team-panel-team-1')).toBeVisible();
 
     // Cold launch: a fresh page, network gone, straight to the match.
-    await page.close();
+    await onlinePage.close();
     await context.setOffline(true);
 
     const offlinePage = await context.newPage();
@@ -112,7 +123,9 @@ test.describe('@edge-case @remote-controller Watch keys in a prepared offline PW
     // Scoring still works after the reload.
     await offlinePage.keyboard.press('a');
     await expect(offlinePage.getByTestId('team-panel-team-1')).toContainText('30');
+  });
 
+  test.afterEach(async ({ context }) => {
     await context.setOffline(false);
   });
 });
