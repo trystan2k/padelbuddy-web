@@ -48,6 +48,7 @@ This project uses Linear for issue tracking and project management. GitHub is us
 
 - **Branch**: `feature/[linear-issue-id]-[title]` using the full Linear issue identifier, for example `feature/PBW-123-score-engine`
 - **Commit**: `[type]: [description]` (feat/fix/docs/style/refactor/test/chore)
+- **No issue IDs in commits or PR titles**: never put Linear IDs (e.g. `PBW-123`) in commit messages or PR titles (allowed in PR descriptions and branch names). Enforced by commitlint (`subject-no-issue-id`).
 - **Indent**: 2 spaces
 - **Files**: snake_case/kebab-case | **Code**: camelCase
 - **Units**: rpx (prefer), px (only for fixed sizing)
