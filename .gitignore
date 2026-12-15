@@ -29,3 +29,8 @@ videos/**/snapshots/
 videos/**/.thumbnails/
 videos/**/.waveform-cache/
 videos/**/.DS_Store
+
+# Delivery scratch artifacts (the plan and findings ledger are committed; these are not)
+docs/plan/*-bundle.md
+docs/plan/*.diff
+.opencode/state/
