@@ -101,16 +101,16 @@ export function useInputHandler(
         return;
       }
 
-      if (shouldIgnoreKeyboardEvent(event)) {
-        return;
-      }
-
       const action = getActionFromKey(event.key, bindingsRef.current, {
         code: event.code,
         codes: codesRef.current
       });
 
       if (action === 'unknown') {
+        return;
+      }
+
+      if (shouldIgnoreKeyboardEvent(event)) {
         return;
       }
 

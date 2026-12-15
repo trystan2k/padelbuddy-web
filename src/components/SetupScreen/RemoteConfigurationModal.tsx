@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { useTranslation } from 'react-i18next';
 
@@ -142,6 +142,7 @@ export function RemoteConfigurationModal({
   const [listeningAction, setListeningAction] = useState<ConfigurableKeyboardAction | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const closeGuardRef = useRef(false);
+  const watchKeysHintId = useId();
 
   useEffect(() => {
     if (isOpen) {
@@ -458,11 +459,14 @@ export function RemoteConfigurationModal({
               accent="secondary"
               onClick={handleUseWatchKeys}
               disabled={!draftConfig}
-              aria-label={t('setup.remoteConfig.actions.useWatchKeysAria')}
+              aria-describedby={watchKeysHintId}
               data-testid="remote-use-watch-keys"
             >
               {t('setup.remoteConfig.actions.useWatchKeys')}
             </Button>
+            <span id={watchKeysHintId} hidden>
+              {t('setup.remoteConfig.actions.useWatchKeysAria')}
+            </span>
           </div>
           <div className={styles.footerGroup}>
             <Button variant="outline" size="sm" accent="secondary" onClick={requestClose}>
@@ -474,6 +478,7 @@ export function RemoteConfigurationModal({
               accent="success"
               onClick={handleSave}
               disabled={isSaving || !draftConfig}
+              data-testid="remote-save"
             >
               {t('setup.remoteConfig.actions.save')}
             </Button>
@@ -494,6 +499,7 @@ export function RemoteConfigurationModal({
       handleClear,
       handleResetDefaults,
       handleUseWatchKeys,
+      watchKeysHintId,
       isSaving
     ]
   );

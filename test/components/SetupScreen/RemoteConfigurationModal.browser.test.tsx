@@ -43,9 +43,7 @@ function getButton(testId: string) {
 }
 
 function getSaveButton() {
-  return Array.from(document.querySelectorAll('button')).find((btn) =>
-    btn.textContent?.includes('Save')
-  );
+  return document.querySelector<HTMLButtonElement>('[data-testid="remote-save"]');
 }
 
 function queryInModal(selector: string): NodeListOf<HTMLElement> {
@@ -363,12 +361,15 @@ describe('RemoteConfigurationModal', () => {
   });
 
   describe('watch keys preset', () => {
-    test('footer button has an accessible name starting with its visible label', async () => {
+    test('footer button keeps its visible label as name and describes the keys', async () => {
       await openAndVerify();
 
       const button = getButton('remote-use-watch-keys');
       expect(button?.textContent).toContain('Use watch keys');
-      expect(button?.getAttribute('aria-label')).toMatch(/^Use watch keys/);
+      expect(button?.hasAttribute('aria-label')).toBe(false);
+      const hintId = button?.getAttribute('aria-describedby');
+      expect(hintId).toBeTruthy();
+      expect(document.getElementById(hintId ?? '')?.textContent).toBe('A, Q, B and W');
     });
 
     test('applies A/Q/B/W to the draft and saves them with their codes', async () => {
