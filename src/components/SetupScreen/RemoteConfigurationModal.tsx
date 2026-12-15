@@ -464,7 +464,7 @@ export function RemoteConfigurationModal({
             >
               {t('setup.remoteConfig.actions.useWatchKeys')}
             </Button>
-            <span id={watchKeysHintId} hidden>
+            <span id={watchKeysHintId} className={styles.visuallyHidden}>
               {t('setup.remoteConfig.actions.useWatchKeysAria')}
             </span>
           </div>
