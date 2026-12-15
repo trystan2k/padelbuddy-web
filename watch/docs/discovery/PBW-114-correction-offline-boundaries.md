@@ -25,34 +25,38 @@ Covers CORR-01, REACT-08, NFR-06; WP-00/14; T-06/27/28. Evidence: `test/current-
 
 ## 3. Agreed fixtures (input for PBW-118 / T-27, T-28)
 
-| Name                   | History                                            | Expectation under removal                                                                                                         |
-| ---------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `fifteenAll`           | A, B                                               | A− → 0-15; B− → 15-0; other event kept in order                                                                                   |
-| `crossGame`            | team-1 wins game 1 (4 pts), team-2 +1              | A− reopens game 1 at 40-15 equivalent (3-1 points); no event dropped                                                              |
-| `crossSet`             | team-1 wins set 1 (6-0), team-2 +1, best-of-3      | A− reopens set 1; pending set 2 disappears; `actionCount == actions.length`                                                       |
-| `tiebreak`             | 6-6 then 3-3 in tie-break                          | B− keeps tie-break active, 3-2, all other points counted                                                                          |
-| `noEligible`           | only team-2 points                                 | A− is a no-op, nothing persisted                                                                                                  |
-| `finishedArchived`     | best-of-1 won 6-0, `finishedAt` set, archive saved | **Must be rejected** by the new correction path. Today team undo reopens it, clears `finishedAt`, leaves the archive entry stale. |
-| `manualFinish`         | in-progress score, manually finished               | **Must be rejected.** Today team undo silently drops `finishedAt`.                                                                |
-| `afterContinue`        | win → Continue → undo                              | Replays under uncapped setup; setup change is not reverted. Needs explicit rule.                                                  |
-| `persistFail`          | write rejects                                      | Score, history and revision unchanged; retry works                                                                                |
-| `trailingInadmissible` | win + extra points (corrupt record)                | Must be rejected as invalid history (today: silent drop)                                                                          |
+| Name                   | History                                            | Expectation under removal                                                                                                   |
+| ---------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `fifteenAll`           | A, B                                               | A− → 0-15; B− → 15-0; other event kept in order                                                                             |
+| `crossGame`            | team-1 wins game 1 (4 pts), team-2 +1              | A− reopens game 1 at 40-15 equivalent (3-1 points); no event dropped                                                        |
+| `crossSet`             | team-1 wins set 1 (6-0), team-2 +1, best-of-3      | A− reopens set 1; pending set 2 disappears; `actionCount == actions.length`                                                 |
+| `tiebreak`             | 6-6 then 3-3 in tie-break                          | B− keeps tie-break active, 3-2, all other points counted                                                                    |
+| `noEligible`           | only team-2 points                                 | A− is a no-op, nothing persisted                                                                                            |
+| `finishedArchived`     | best-of-1 won 6-0, `finishedAt` set, archive saved | Accepted as manual-undo behavior (see §4). Today team undo reopens it, clears `finishedAt`, leaves the archive entry stale. |
+| `manualFinish`         | in-progress score, manually finished               | Accepted: team undo drops `finishedAt` as today.                                                                            |
+| `afterContinue`        | win → Continue → undo                              | Replays under uncapped setup; setup change is not reverted. Needs explicit rule.                                            |
+| `persistFail`          | write rejects                                      | Score, history and revision unchanged; retry works                                                                          |
+| `trailingInadmissible` | win + extra points (corrupt record)                | Accepted as today (silent drop on replay); no new validation                                                                |
 
-Boundary tests are named `boundary:` in the test file; PBW-118 flips the ones marked as "must be rejected".
+Boundary tests are named `boundary:` in the test file; Per §4 these are accepted manual-undo behavior; the watch path must match them.
 
-## 4. Open decisions for product / reviewer (HITL)
+## 4. Decisions (approved)
 
-1. **Finished and archived matches:** confirm they are never reopened remotely. Today manual team undo can reopen them and leaves a stale archive entry; propose the engine-level guard (reject) in PBW-118, and fix the manual path as separate scope only if approved.
-2. **No confirmation exists:** confirm that ordinary corrections need no confirmation and that PBW-118 should return a rejection, not `AWAITING_CONFIRMATION`, for invalid replay.
-3. **No event ids / revision:** remote commands need a monotonic revision (not `actionCount`). Event ids are not required for removal-by-team; confirm no per-event identity is wanted (no migration).
-4. **After Continue:** accept replay under the uncapped setup, or reject correction once a match was continued.
-5. **Interrupted persistence:** acceptable behavior is reject-and-unchanged (already true in-session). Archive write remains best-effort.
+The watch A−/B− path behaves exactly like today's manual team undo; the web app changes minimally.
+
+1. **Finished/archived:** no new rejection. Team undo reopens finished matches and clears `finishedAt`; archive entries are untouched (known stale-entry boundary, accepted).
+2. **Confirmation:** none; same single-step commit as manual undo. No `AWAITING_CONFIRMATION` for corrections.
+3. **After Continue:** corrections replay under the current (uncapped) setup, as manual undo does.
+4. **Identity:** a monotonic revision for remote commands (Phase 2 contract); no per-event ids, no migration.
+5. **Persistence failure:** reject, state unchanged (already true).
+
+Consequence: the `finishedArchived`, `manualFinish`, `afterContinue`, `continueSuperTiebreak` and `trailingInadmissible` fixtures document accepted manual-undo behavior, not required rejections. Slice 05 (T-27/T-28) tests assert parity with manual undo.
 
 ## 5. Device and hardware status
 
-| Check                                                                                 | Status  |
-| ------------------------------------------------------------------------------------- | ------- |
-| Replay, Continue, finalization/archive, cold-start characterization (jsdom/node unit) | PASS    |
-| Prepared offline cold launch, installed PWA, Wi-Fi/data off, on iPad (T-06)           | NOT RUN |
-| Safari vs installed-PWA storage eviction/persistence on iPadOS 17.7                   | NOT RUN |
-| Native Capacitor offline cold start                                                   | NOT RUN |
+| Check                                                                                          | Status                           |
+| ---------------------------------------------------------------------------------------------- | -------------------------------- |
+| Replay, Continue, finalization/archive, cold-start characterization (node unit)                | PASS                             |
+| Prepared offline cold launch, installed PWA, Wi-Fi off (iPad 6th generation, Wi-Fi only), T-06 | PASS                             |
+| Safari vs installed-PWA storage on the same iPad                                               | PASS                             |
+| Native Capacitor offline cold start                                                            | NOT RUN (expected PASS, pending) |
