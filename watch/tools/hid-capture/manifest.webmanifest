@@ -1,0 +1,9 @@
+{
+  "name": "HID v2 capture",
+  "short_name": "HID Capture",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111"
+}

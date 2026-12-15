@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="HID Capture" />
+    <meta name="theme-color" content="#111111" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>HID v2 capture (PBW-115)</title>
+    <style>
+      body {
+        font:
+          16px/1.4 -apple-system,
+          system-ui,
+          sans-serif;
+        margin: 0;
+        padding: 16px;
+        background: #111;
+        color: #eee;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 8px;
+      }
+      #env,
+      #state {
+        font:
+          13px/1.4 ui-monospace,
+          Menlo,
+          monospace;
+        color: #9cf;
+        white-space: pre-wrap;
+      }
+      #pad {
+        border: 2px dashed #888;
+        border-radius: 8px;
+        padding: 24px;
+        margin: 12px 0;
+        text-align: center;
+      }
+      #pad:focus {
+        outline: 3px solid #4af;
+      }
+      button {
+        font-size: 16px;
+        padding: 10px 14px;
+        margin: 4px 4px 4px 0;
+        border-radius: 8px;
+        border: 1px solid #666;
+        background: #222;
+        color: #eee;
+      }
+      #log {
+        font:
+          12px/1.35 ui-monospace,
+          Menlo,
+          monospace;
+        white-space: pre-wrap;
+        max-height: 40vh;
+        overflow: auto;
+        background: #000;
+        padding: 8px;
+        border-radius: 6px;
+      }
+      textarea {
+        width: 100%;
+        height: 120px;
+        background: #000;
+        color: #eee;
+        font:
+          12px ui-monospace,
+          Menlo,
+          monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>HID v2 capture</h1>
+    <div id="env"></div>
+    <div id="state"></div>
+    <div id="pad" tabindex="0" role="application" aria-label="Key capture area">
+      Tap here, then press A / Q / B / W on the keyboard.
+    </div>
+    <label
+      >Label for next run (layout, mode, note)
+      <input
+        id="note"
+        type="text"
+        style="width: 100%; font-size: 16px"
+        placeholder="e.g. ES layout, Safari, step 3"
+      />
+    </label>
+    <div>
+      <button id="mark">Add marker</button>
+      <button id="clear">Clear</button>
+      <button id="copy">Copy JSON</button>
+      <button id="download">Download JSON</button>
+    </div>
+    <textarea
+      id="ta"
+      readonly
+      placeholder="Trace JSON appears here after Copy/Download fallback"
+    ></textarea>
+    <div id="log"></div>
+
+    <script>
+      (function () {
+        'use strict';
+        var trace = [];
+        var startedAt = new Date().toISOString();
+        var logEl = document.getElementById('log');
+        var noteEl = document.getElementById('note');
+        var pad = document.getElementById('pad');
+
+        function displayMode() {
+          var modes = ['standalone', 'fullscreen', 'minimal-ui', 'browser'];
+          for (var i = 0; i < modes.length; i += 1) {
+            if (window.matchMedia('(display-mode: ' + modes[i] + ')').matches) return modes[i];
+          }
+          return 'unknown';
+        }
+
+        function describeActive() {
+          var el = document.activeElement;
+          if (!el) return null;
+          return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '');
+        }
+
+        function env() {
+          return {
+            userAgent: navigator.userAgent,
+            platform: navigator.platform,
+            language: navigator.language,
+            languages: navigator.languages ? Array.prototype.slice.call(navigator.languages) : [],
+            displayMode: displayMode(),
+            navigatorStandalone:
+              typeof navigator.standalone === 'boolean' ? navigator.standalone : null,
+            viewport: window.innerWidth + 'x' + window.innerHeight,
+            devicePixelRatio: window.devicePixelRatio,
+            startedAt: startedAt
+          };
+        }
+
+        function renderEnv() {
+          var e = env();
+          document.getElementById('env').textContent =
+            'display-mode: ' +
+            e.displayMode +
+            ' (navigator.standalone=' +
+            e.navigatorStandalone +
+            ')\n' +
+            'UA: ' +
+            e.userAgent +
+            '\nlang: ' +
+            e.languages.join(', ');
+        }
+
+        function renderState() {
+          document.getElementById('state').textContent =
+            'hasFocus=' +
+            document.hasFocus() +
+            ' visibility=' +
+            document.visibilityState +
+            ' active=' +
+            describeActive() +
+            ' events=' +
+            trace.length;
+        }
+
+        function push(entry) {
+          entry.t = Math.round(performance.now() * 10) / 10;
+          entry.iso = new Date().toISOString();
+          entry.note = noteEl.value;
+          entry.hasFocus = document.hasFocus();
+          entry.visibilityState = document.visibilityState;
+          entry.activeElement = describeActive();
+          trace.push(entry);
+          logEl.textContent += JSON.stringify(entry) + '\n';
+          logEl.scrollTop = logEl.scrollHeight;
+          renderState();
+        }
+
+        function keyEntry(event) {
+          return {
+            kind: event.type,
+            code: event.code,
+            key: event.key,
+            location: event.location,
+            ctrlKey: event.ctrlKey,
+            metaKey: event.metaKey,
+            altKey: event.altKey,
+            shiftKey: event.shiftKey,
+            repeat: event.repeat,
+            isComposing: event.isComposing,
+            keyCode: event.keyCode,
+            defaultPrevented: event.defaultPrevented
+          };
+        }
+
+        ['keydown', 'keyup'].forEach(function (type) {
+          window.addEventListener(
+            type,
+            function (event) {
+              push(keyEntry(event));
+            },
+            true
+          );
+        });
+        ['compositionstart', 'compositionend'].forEach(function (type) {
+          window.addEventListener(
+            type,
+            function () {
+              push({ kind: type });
+            },
+            true
+          );
+        });
+        window.addEventListener('focus', function () {
+          push({ kind: 'window-focus' });
+        });
+        window.addEventListener('blur', function () {
+          push({ kind: 'window-blur' });
+        });
+        document.addEventListener('visibilitychange', function () {
+          push({ kind: 'visibilitychange' });
+        });
+        window.addEventListener('pagehide', function () {
+          push({ kind: 'pagehide' });
+        });
+        window.addEventListener('pageshow', function () {
+          push({ kind: 'pageshow' });
+        });
+
+        pad.addEventListener('pointerdown', function () {
+          pad.focus();
+        });
+
+        function buildJson() {
+          return JSON.stringify(
+            { tool: 'hid-capture', contract: 'hid-v2', env: env(), trace: trace },
+            null,
+            2
+          );
+        }
+
+        document.getElementById('mark').addEventListener('click', function () {
+          push({ kind: 'marker' });
+        });
+        document.getElementById('clear').addEventListener('click', function () {
+          trace = [];
+          logEl.textContent = '';
+          renderState();
+        });
+        document.getElementById('copy').addEventListener('click', function () {
+          var json = buildJson();
+          document.getElementById('ta').value = json;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(json).catch(function () {
+              document.getElementById('ta').select();
+            });
+          } else {
+            document.getElementById('ta').select();
+          }
+        });
+        document.getElementById('download').addEventListener('click', function () {
+          var blob = new Blob([buildJson()], { type: 'application/json' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'hid-capture-' + startedAt.replace(/[:.]/g, '-') + '.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        });
+
+        // Test hook for automation: window.__hidTrace()
+        window.__hidTrace = buildJson;
+
+        renderEnv();
+        renderState();
+        setInterval(renderState, 1000);
+      })();
+    </script>
+  </body>
+</html>
