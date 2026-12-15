@@ -23,6 +23,7 @@ import { hydrateCurrentMatchStartup } from '@/lib/current-match/startup';
 
 import {
   createTestSetup,
+  repeatAction,
   scorePoints,
   winQuickGame,
   winQuickSet
@@ -153,27 +154,47 @@ describe('PBW-114 retained history that cannot replay', () => {
     expect(result.status).toBe('ok');
   });
 
-  test('boundary: team removal can leave a later retained point inadmissible and it is silently dropped', async () => {
-    // Capped best-of-1: team 1 wins 6-0, Continue (uncapped), play on, then remove an early
-    // team-1 point. Everything shifts left; assert whether any retained event is dropped.
-    const capped = createTestSetup({ format: 'best-of-1' });
-    const history = [...winQuickSet('team-1'), ...scorePoints('team-2')];
+  test('removing any single point from a valid history never strands a later point (all prefixes, both teams)', () => {
+    const setup = createTestSetup();
+    const full = [...fixtures.tiebreak, ...winQuickGame('team-1'), ...fixtures.crossSet];
+
+    for (let length = 1; length <= full.length; length += 1) {
+      for (const teamId of ['team-1', 'team-2'] as const) {
+        const next = undoLastScoringActionForTeam(full.slice(0, length), teamId);
+
+        expect(projectMatch(setup, next).state.actionCount).toBe(next.length);
+      }
+    }
+  });
+
+  test('boundary: Continue reinterprets a deciding super-tiebreak as a standard set on replay', async () => {
+    const setup = createTestSetup({
+      format: 'best-of-3',
+      decidingSetSuperTiebreak: true,
+      superTiebreakTargetPoints: 7
+    });
+    const history = [
+      ...winQuickSet('team-1'),
+      ...winQuickSet('team-2'),
+      ...repeatAction('team-1', 7)
+    ];
+    const before = projectMatch(setup, history);
     const { persistence } = createPersistenceStub();
     const session = createCurrentMatchSession({
       matchId,
-      setup: capped,
+      setup,
       actions: history,
       startedAt,
       finishedAt: startedAt + 1000,
       persistence
     });
 
-    await session.continuePlaying();
-    const snapshot = await session.undoScoreActionForTeam('team-1');
+    const after = await session.continuePlaying();
 
-    // Persisted history length equals the projected action count: nothing was silently lost.
-    expect(snapshot.actions).toHaveLength(history.length - 1);
-    expect(snapshot.projection.state.actionCount).toBe(snapshot.actions.length);
+    expect(before.state.sets[2]).toMatchObject({ mode: 'super-tiebreak', completed: true });
+    expect(after.projection.state.sets[2]).toMatchObject({ mode: 'standard' });
+    expect(after.projection.derived.status).toBe('in-progress');
+    expect(after.projection.state.actionCount).toBe(history.length);
   });
 
   test('no existing confirmation hook: team undo has no confirm step (authority confirmation = none today)', async () => {
@@ -352,6 +373,18 @@ describe('PBW-114 cold start with no preparation', () => {
 
     expect(inProgress.status).toBe('resume-required');
     expect(finished.status).toBe('ready');
+  });
+
+  test('boundary: a manually finished match with an in-progress score resumes as resume-required, not ready', async () => {
+    const result = await hydrateCurrentMatchStartup({
+      persistence: loadStub({
+        actions: fixtures.fifteenAll,
+        setup: createTestSetup(),
+        finishedAt: startedAt + 1
+      })
+    });
+
+    expect(result.status).toBe('resume-required');
   });
 
   test('empty store gives no-match; corrupt payload gives corrupt (no guessed match identity)', async () => {
