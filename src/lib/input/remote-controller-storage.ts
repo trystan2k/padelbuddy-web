@@ -9,7 +9,9 @@ import {
 
 import {
   configurableKeyboardActions,
+  createEmptyRemoteControllerBindingCodes,
   createEmptyRemoteControllerBindings,
+  type RemoteControllerBindingCodes,
   type RemoteControllerBindings,
   normalizeKeyboardBindingKey
 } from './keyboard-aliases';
@@ -35,6 +37,7 @@ const indexedDbMessages: IndexedDbOpenMessages = {
 interface StoredRemoteControllerConfig {
   mode: RemoteControllerConfig['mode'];
   keyboardBindings: RemoteControllerBindings;
+  keyboardCodes?: RemoteControllerBindingCodes;
   updatedAt: string;
 }
 
@@ -58,9 +61,11 @@ export function createRemoteControllerStorage(
   const saveRemoteControllerConfig = async (
     configToSave: RemoteControllerConfig
   ): Promise<void> => {
+    const keyboardBindings = sanitizeRemoteControllerBindings(configToSave.keyboardBindings);
     const record: StoredRemoteControllerConfig = {
       mode: configToSave.mode,
-      keyboardBindings: sanitizeRemoteControllerBindings(configToSave.keyboardBindings),
+      keyboardBindings,
+      ...sanitizeRemoteControllerCodes(configToSave.keyboardCodes, keyboardBindings),
       updatedAt: new Date().toISOString()
     };
 
@@ -110,9 +115,12 @@ export function createRemoteControllerStorage(
 
 function parseStoredRemoteControllerConfig(value: unknown): RemoteControllerConfig | null {
   if (isRemoteControllerConfig(value)) {
+    const keyboardBindings = sanitizeRemoteControllerBindings(value.keyboardBindings);
+
     return {
       mode: value.mode,
-      keyboardBindings: sanitizeRemoteControllerBindings(value.keyboardBindings),
+      keyboardBindings,
+      ...sanitizeRemoteControllerCodes(value.keyboardCodes, keyboardBindings),
       updatedAt: value.updatedAt
     };
   }
@@ -138,6 +146,26 @@ function sanitizeRemoteControllerBindings(
   }
 
   return sanitizedBindings;
+}
+
+function sanitizeRemoteControllerCodes(
+  codes: Partial<RemoteControllerBindingCodes> | undefined,
+  bindings: RemoteControllerBindings
+): Pick<RemoteControllerConfig, 'keyboardCodes'> {
+  const sanitizedCodes = createEmptyRemoteControllerBindingCodes();
+  let hasCode = false;
+
+  for (const action of configurableKeyboardActions) {
+    const value = codes?.[action];
+
+    // A code only makes sense next to the key binding it belongs to.
+    if (typeof value === 'string' && value && bindings[action]) {
+      sanitizedCodes[action] = value;
+      hasCode = true;
+    }
+  }
+
+  return hasCode ? { keyboardCodes: sanitizedCodes } : {};
 }
 
 const remoteControllerStorage = createRemoteControllerStorage();

@@ -9,6 +9,14 @@ export type ConfigurableKeyboardAction = (typeof configurableKeyboardActions)[nu
 export type KeyboardAction = ConfigurableKeyboardAction | 'undo' | 'unknown';
 export type RemoteControllerBindings = Record<ConfigurableKeyboardAction, string | null>;
 
+/** Optional physical `event.code` per action, stored alongside the `key` binding. */
+export type RemoteControllerBindingCodes = Record<ConfigurableKeyboardAction, string | null>;
+
+export interface KeyboardMatchOptions {
+  code?: string;
+  codes?: RemoteControllerBindingCodes | null;
+}
+
 interface KeyboardAliasMap {
   [key: string]: KeyboardAction;
 }
@@ -58,7 +66,8 @@ const keyboardDisplayLabels: Partial<Record<string, string>> = {
 
 export function getActionFromKey(
   key: string,
-  customBindings?: RemoteControllerBindings | null
+  customBindings?: RemoteControllerBindings | null,
+  match: KeyboardMatchOptions = {}
 ): KeyboardAction {
   const normalizedKey = normalizeKeyboardBindingKey(key);
 
@@ -66,7 +75,12 @@ export function getActionFromKey(
     return 'unknown';
   }
 
-  const customAction = getActionFromBindings(normalizedKey, customBindings);
+  const customAction = getActionFromBindings(
+    normalizedKey,
+    customBindings,
+    match.code,
+    match.codes
+  );
 
   if (customAction !== 'unknown') {
     return customAction;
@@ -142,9 +156,80 @@ export function assignRemoteControllerBinding(
   return nextBindings;
 }
 
+export function createEmptyRemoteControllerBindingCodes(): RemoteControllerBindingCodes {
+  return {
+    'add-team-1': null,
+    'revert-team-1': null,
+    'add-team-2': null,
+    'revert-team-2': null
+  };
+}
+
+/**
+ * Preset matching the watch HID contract (`watch/contracts/hid-v2.json`): A/Q/B/W by `event.code`.
+ */
+export function createWatchKeyBindings(): {
+  bindings: RemoteControllerBindings;
+  codes: RemoteControllerBindingCodes;
+} {
+  return {
+    bindings: {
+      'add-team-1': 'a',
+      'revert-team-1': 'q',
+      'add-team-2': 'b',
+      'revert-team-2': 'w'
+    },
+    codes: {
+      'add-team-1': 'KeyA',
+      'revert-team-1': 'KeyQ',
+      'add-team-2': 'KeyB',
+      'revert-team-2': 'KeyW'
+    }
+  };
+}
+
+/**
+ * Assigns a captured `{ key, code }` to an action, clearing any other action that held the same
+ * physical key (same code, or same key when that action has no code).
+ */
+export function assignRemoteControllerKeyBinding(
+  current: { bindings: RemoteControllerBindings; codes?: RemoteControllerBindingCodes | null },
+  action: ConfigurableKeyboardAction,
+  capture: { key: string; code?: string | null }
+): { bindings: RemoteControllerBindings; codes: RemoteControllerBindingCodes } {
+  const bindings = { ...current.bindings };
+  const codes = { ...createEmptyRemoteControllerBindingCodes(), ...current.codes };
+  const normalizedNewKey = normalizeKeyboardBindingKey(capture.key);
+  const newCode = capture.code || null;
+
+  for (const otherAction of configurableKeyboardActions) {
+    if (otherAction === action) {
+      continue;
+    }
+
+    const otherKey = bindings[otherAction];
+    const otherCode = codes[otherAction];
+    const isSameKey = otherCode
+      ? newCode !== null && otherCode === newCode
+      : otherKey !== null && normalizeKeyboardBindingKey(otherKey) === normalizedNewKey;
+
+    if (isSameKey) {
+      bindings[otherAction] = null;
+      codes[otherAction] = null;
+    }
+  }
+
+  bindings[action] = capture.key;
+  codes[action] = newCode;
+
+  return { bindings, codes };
+}
+
 function getActionFromBindings(
   normalizedKey: string,
-  bindings?: RemoteControllerBindings | null
+  bindings?: RemoteControllerBindings | null,
+  code?: string,
+  codes?: RemoteControllerBindingCodes | null
 ): KeyboardAction {
   if (!bindings) {
     return 'unknown';
@@ -152,6 +237,15 @@ function getActionFromBindings(
 
   for (const action of configurableKeyboardActions) {
     const configuredKey = bindings[action];
+    const configuredCode = codes?.[action];
+
+    if (configuredCode) {
+      if (code === configuredCode) {
+        return action;
+      }
+
+      continue;
+    }
 
     if (configuredKey && normalizeKeyboardBindingKey(configuredKey) === normalizedKey) {
       return action;

@@ -1,5 +1,6 @@
 import {
   createEmptyRemoteControllerBindings,
+  type RemoteControllerBindingCodes,
   type RemoteControllerBindings
 } from './keyboard-aliases';
 
@@ -16,6 +17,8 @@ type RemoteControllerMode = 'media-buttons' | 'keyboard-mapping';
 export interface RemoteControllerConfig {
   mode: RemoteControllerMode;
   keyboardBindings: RemoteControllerBindings;
+  /** Optional `event.code` per action; absent in configs saved before PBW-134. */
+  keyboardCodes?: RemoteControllerBindingCodes;
   updatedAt: string;
 }
 
@@ -98,6 +101,13 @@ export function isRemoteControllerConfig(value: unknown): value is RemoteControl
   }
 
   if (!candidate.keyboardBindings || typeof candidate.keyboardBindings !== 'object') {
+    return false;
+  }
+
+  if (
+    candidate.keyboardCodes !== undefined &&
+    (!candidate.keyboardCodes || typeof candidate.keyboardCodes !== 'object')
+  ) {
     return false;
   }
 

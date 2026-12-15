@@ -314,6 +314,7 @@ export function ActiveMatchScreen({
     {
       actions: snapshot.actions,
       bindings: remoteConfig?.keyboardBindings ?? null,
+      codes: remoteConfig?.keyboardCodes ?? null,
       enabled: !isMatchCompleted,
       useWakeLock: true
     },
@@ -339,7 +340,10 @@ export function ActiveMatchScreen({
 
   const shouldIgnoreRemoteKey = useCallback(
     (event: KeyboardEvent): boolean => {
-      const action = getActionFromKey(event.key, remoteConfig?.keyboardBindings ?? null);
+      const action = getActionFromKey(event.key, remoteConfig?.keyboardBindings ?? null, {
+        code: event.code,
+        codes: remoteConfig?.keyboardCodes ?? null
+      });
       return (
         action === 'add-team-1' ||
         action === 'add-team-2' ||
@@ -347,7 +351,7 @@ export function ActiveMatchScreen({
         action === 'revert-team-2'
       );
     },
-    [remoteConfig?.keyboardBindings]
+    [remoteConfig?.keyboardBindings, remoteConfig?.keyboardCodes]
   );
 
   const shouldEnableInactivityTimer = isCompactHeight && !isPortrait;
