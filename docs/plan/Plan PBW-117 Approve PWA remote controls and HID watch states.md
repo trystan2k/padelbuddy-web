@@ -1,0 +1,9 @@
+# Plan PBW-117 — Approve PWA remote controls and HID watch states
+
+HITL design slice, no production code. Product decision during review: current app is the source of truth; reuse the existing Remote Controller configuration screen for the watch (no new opt-in/popover). Code adaptations: PBW-134.
+
+| Acceptance criterion                                                                           | Evidence                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Approve Pencil opt-in, visible status, guarded states, offline handoff against existing frames | Revised by decision: existing config modal reflected in Pencil (`Setup Screen – Remote Configuration Modal` en/es/pt + Listening); opt-in/status/guard frames dropped; handoff §1–2; PBW-134 for the guards. Confirmed by product. |
+| Verify accessible labels, non-color cues, three locales, score-free watch copy                 | Handoff §3–4                                                                                                                                                                                                                       |
+| Retain approved stacked layout                                                                 | Handoff §4; no change to watch or iPad scoring frames                                                                                                                                                                              |
