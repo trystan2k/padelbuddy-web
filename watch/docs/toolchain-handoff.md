@@ -2,6 +2,8 @@
 
 Pins for the host SDL2 simulator and the Waveshare ESP32-S3 firmware toolchains. **Host-only evidence, 2026-12-15. No physical-device validation: every hardware row below is NOT RUN.** Setup steps live in [simulator-setup.md](simulator-setup.md); this file is the record of what was pinned and proven.
 
+`run.sh` enforces every host version in the table below (cmake, ninja, pkgconf, SDL2, Python, Node, clang), the commit SHAs, the vendor lock and the full font hash; a mismatch fails the run (BLOCKED until the pin is reviewed and bumped). Homebrew cannot install old versions, so the host pins are enforced, not installed.
+
 Reproduce everything from clean: `IDF_PATH=<ESP-IDF v5.5.5 checkout> watch/tools/toolchain-smoke/run.sh [WORKDIR]` (needs network). Result on the inspected Mac: **ALL PASS**.
 
 ## Pins
@@ -24,15 +26,15 @@ Reproduce everything from clean: `IDF_PATH=<ESP-IDF v5.5.5 checkout> watch/tools
 
 ## Results
 
-| Check                                                                                       | Result  | Notes                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vendor LVGL demo (`examples/esp-idf/02_lvgl_demo_v9`) builds for ESP32-S3 on ESP-IDF v5.5.5 | PASS    | Clean build, 2060 steps, 0x1444e0 bytes (84% of the 8 MB app partition free). Vendor `sdkconfig.defaults` was written for IDF 5.4.0; v5.5.5 builds it unchanged.          |
-| Isolated HID example (ESP-IDF `esp_hid_device`) builds for ESP32-S3                         | PASS    | Stock example, Bluedroid BLE HID, default 2 MB flash layout, **not the board BSP**. Proves the HID stack builds on this IDF, not that it runs on the board.               |
-| SDL2 host build, LVGL v9.5.0                                                                | PASS    | Ninja, `bin/main` produced. Earlier smoke at LVGL 9.6.0-dev (`lv_port_pc_vscode` `main`) **did not match** the vendor 9.5.0 pin; fixed by the `release/v9.5` port branch. |
-| Font generation reproducible                                                                | PASS    | Two clean runs, same arguments and relative paths, identical sha256 `8a4b2073…25b0d` (28 px, 4 bpp, U+0020–007E, U+00A0–00FF, U+0100–017F).                               |
-| Generated font compiles for host and ESP32-S3                                               | PASS    | `clang` (host) and `xtensa-esp32s3-elf-gcc` against the same LVGL 9.5.0 headers.                                                                                          |
-| Emulator boot and NimBLE `bleprph`                                                          | PASS    | See [simulator-setup.md](simulator-setup.md) §4; not HID, pairing or radio.                                                                                               |
-| Flash, boot, display, touch, PMIC, BLE radio, iPad pairing on the Waveshare board           | NOT RUN | No hardware used. Physical validation belongs to the lab checklist in simulator-setup.md §5.                                                                              |
+| Check                                                                                       | Result  | Notes                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vendor LVGL demo (`examples/esp-idf/02_lvgl_demo_v9`) builds for ESP32-S3 on ESP-IDF v5.5.5 | PASS    | Clean build, 2060 steps, 0x1444e0 bytes (84% of the 8 MB app partition free). Vendor `sdkconfig.defaults` was written for IDF 5.4.0; v5.5.5 builds it unchanged.                              |
+| Isolated HID example (ESP-IDF `esp_hid_device`) builds for ESP32-S3                         | PASS    | Stock example, Bluedroid BLE HID, default 2 MB flash layout, **not the board BSP**. Proves the HID stack builds on this IDF, not that it runs on the board.                                   |
+| SDL2 host build, LVGL v9.5.0                                                                | PASS    | Ninja, `bin/main` produced. Earlier smoke at LVGL 9.6.0-dev (`lv_port_pc_vscode` `main`) **did not match** the vendor 9.5.0 pin; fixed by the `release/v9.5` port branch.                     |
+| Font generation reproducible                                                                | PASS    | Two clean runs, same arguments and relative paths, identical sha256 `8a4b2073d8d3c0593b1bf8e42b8fbd732fe0acfaf2c83e25531fc38fa6c25b0d` (28 px, 4 bpp, U+0020–007E, U+00A0–00FF, U+0100–017F). |
+| Generated font compiles for host and ESP32-S3                                               | PASS    | `clang` (host) and `xtensa-esp32s3-elf-gcc` against the same LVGL 9.5.0 headers.                                                                                                              |
+| Emulator boot and NimBLE `bleprph`                                                          | PASS    | See [simulator-setup.md](simulator-setup.md) §4; not HID, pairing or radio.                                                                                                                   |
+| Flash, boot, display, touch, PMIC, BLE radio, iPad pairing on the Waveshare board           | NOT RUN | No hardware used. Physical validation belongs to the lab checklist in simulator-setup.md §5.                                                                                                  |
 
 ## Gotchas
 

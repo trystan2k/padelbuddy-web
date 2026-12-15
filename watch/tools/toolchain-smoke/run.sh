@@ -12,6 +12,11 @@ LVGL_PORT_REPO="https://github.com/lvgl/lv_port_pc_vscode.git"
 LVGL_PORT_BRANCH="release/v9.5"; LVGL_PORT_COMMIT="618e9c78dbbf48f5a4e0e3039bd43644e18f037e"
 LVGL_TAG="v9.5.0"; LVGL_COMMIT="85aa60d18b3d5e5588d7b247abf90198f07c8a63"
 LV_FONT_CONV="1.5.3"
+FONT_SHA256="8a4b2073d8d3c0593b1bf8e42b8fbd732fe0acfaf2c83e25531fc38fa6c25b0d"
+# Host tool pins, enforced below. Homebrew cannot install old versions, so on a newer
+# machine this fails (BLOCKED) until the pins and handoff are reviewed and bumped.
+HOST_CMAKE="4.5.1"; HOST_NINJA="1.13.2"; HOST_PKGCONF="3.0.11"; HOST_SDL2="2.32.74"
+HOST_PYTHON="3.13.7"; HOST_NODE="24.14.1"; HOST_CLANG="21.0.0"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="${1:-$(mktemp -d)}"
@@ -19,6 +24,16 @@ WORK="${1:-$(mktemp -d)}"
 mkdir -p "$WORK"; WORK="$(cd "$WORK" && pwd)"
 step() { printf '\n== %s\n' "$*"; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
+
+step "Host tool pins"
+want() { [ "$2" = "$3" ] || fail "$1 is $2, pinned $3"; echo "ok $1 $2"; }
+want cmake   "$(cmake --version | sed -n '1s/.* //p')" "$HOST_CMAKE"
+want ninja   "$(ninja --version)" "$HOST_NINJA"
+want pkgconf "$(pkg-config --version)" "$HOST_PKGCONF"
+want sdl2    "$(pkg-config --modversion sdl2)" "$HOST_SDL2"
+want python3 "$(python3 -c 'import platform;print(platform.python_version())')" "$HOST_PYTHON"
+want node    "$(node --version | sed 's/^v//')" "$HOST_NODE"
+want clang   "$(clang --version | sed -n '1s/.*version \([0-9.]*\).*/\1/p')" "$HOST_CLANG"
 
 step "ESP-IDF pin"
 [ "$(git -C "$IDF_PATH" rev-parse HEAD)" = "$IDF_COMMIT" ] || fail "IDF_PATH is not $IDF_TAG ($IDF_COMMIT)"
@@ -43,8 +58,9 @@ cp -R "$IDF_PATH/examples/bluetooth/esp_hid_device" "$WORK/hid_example"
 echo "PASS HID example"
 
 step "3/4 SDL2 host build (lv_port_pc_vscode, LVGL $LVGL_TAG)"
-git clone -q --branch "$LVGL_PORT_BRANCH" --recursive "$LVGL_PORT_REPO" "$WORK/host"
-[ "$(git -C "$WORK/host" rev-parse HEAD)" = "$LVGL_PORT_COMMIT" ] || fail "port repo moved from $LVGL_PORT_COMMIT"
+git clone -q --branch "$LVGL_PORT_BRANCH" "$LVGL_PORT_REPO" "$WORK/host"
+git -C "$WORK/host" checkout -q "$LVGL_PORT_COMMIT"
+git -C "$WORK/host" submodule update -q --init --recursive
 git -C "$WORK/host/lvgl" checkout -q "$LVGL_TAG"
 [ "$(git -C "$WORK/host/lvgl" rev-parse HEAD)" = "$LVGL_COMMIT" ] || fail "LVGL $LVGL_TAG is not $LVGL_COMMIT"
 pkg-config --modversion sdl2
@@ -61,6 +77,7 @@ for d in a b; do
 done
 A="$(shasum -a 256 "$WORK/font/a/pb_font.c" | cut -d' ' -f1)"; B="$(shasum -a 256 "$WORK/font/b/pb_font.c" | cut -d' ' -f1)"
 [ "$A" = "$B" ] || fail "font generation is not reproducible"
+[ "$A" = "$FONT_SHA256" ] || fail "font output $A differs from recorded $FONT_SHA256 (generator or inputs drifted)"
 echo "font sha256 $A"
 INC=(-DLV_CONF_INCLUDE_SIMPLE -I"$WORK/host" -I"$WORK/host/lvgl")
 cc "${INC[@]}" -c "$WORK/font/a/pb_font.c" -o "$WORK/font/host.o"
