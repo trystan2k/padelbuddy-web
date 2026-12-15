@@ -218,8 +218,11 @@ function shouldIgnoreKeyboardEvent(event: KeyboardEvent): boolean {
     return true;
   }
 
+  // Toasts are non-modal dialogs (`aria-modal="false"`) and must not block scoring.
   return (
-    document.querySelector('[role="dialog"], [role="alertdialog"], [aria-modal="true"]') !== null
+    document.querySelector(
+      '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"], [aria-modal="true"]'
+    ) !== null
   );
 }
 

@@ -558,6 +558,20 @@ describe('use-input-handler browser', () => {
       expect(onAdd).toHaveBeenCalledTimes(1);
     });
 
+    test('still scores while a non-modal toast dialog is visible', async () => {
+      const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
+      await render(<InputHandlerHarness onAdd={onAdd} />);
+
+      const toast = document.createElement('div');
+      toast.setAttribute('role', 'dialog');
+      toast.setAttribute('aria-modal', 'false');
+      document.body.append(toast);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      toast.remove();
+
+      expect(onAdd).toHaveBeenCalledTimes(1);
+    });
+
     test('ignores keys when the document is hidden or unfocused', async () => {
       const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
       await render(<InputHandlerHarness onAdd={onAdd} />);

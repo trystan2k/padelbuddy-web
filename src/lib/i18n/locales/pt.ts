@@ -278,7 +278,9 @@ export default {
         cancel: 'Cancelar',
         save: 'Salvar',
         clear: 'Limpar',
-        resetDefaults: 'Restabelecer'
+        resetDefaults: 'Restabelecer',
+        useWatchKeys: 'Usar relógio',
+        useWatchKeysAria: 'Usar teclas do relógio: A, Q, B e W'
       },
       feedback: {
         loadError: 'Não foi possível carregar a configuração do controle remoto.',
