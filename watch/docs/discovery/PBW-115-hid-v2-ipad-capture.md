@@ -62,29 +62,58 @@ Environment: Xcode 27.2, iPad Pro 11-inch (M5) simulator, iOS 26.4.1, macOS 27.0
 
 Simulator was shut down afterwards and the local server stopped. Even when unblocked, these rows are SIMULATOR (Mac keyboard) and cannot substitute for §5.
 
-## 5. Results by requirement
+## 5. Real-iPad results (captured 2026-12-15)
 
-| ID                    | Check                                                                      | Surface                         | Status  | Evidence / note                                          |
-| --------------------- | -------------------------------------------------------------------------- | ------------------------------- | ------- | -------------------------------------------------------- |
-| REACT-01 / NFR-09     | A/Q/B/W keydown/keyup with contract `code`, unmodified                     | Real iPad Safari, BT keyboard   | NOT RUN | Awaiting user capture (§3 B)                             |
-| REACT-01 / NFR-09     | Same                                                                       | Real iPad installed PWA         | NOT RUN | Awaiting user capture (§3 A, B)                          |
-| REACT-01 / NFR-09     | Same                                                                       | Simulator Safari (Mac keyboard) | BLOCKED | Accessibility permission for osascript (§4)              |
-| REACT-01              | Layouts: US / ES / BR / other, `code` stable                               | Real iPad                       | NOT RUN | §3 C                                                     |
-| REACT-01              | Events reach window listener with no focused element                       | Real iPad                       | NOT RUN | §3 D                                                     |
-| REACT-01              | System shortcuts / modifiers / conflicts recorded                          | Real iPad                       | NOT RUN | §3 E                                                     |
-| REACT-05 / T-16       | Repeat events present and ignorable; rapid press = one intention per press | Real iPad                       | NOT RUN | §3 F; mapper rejection covered by unit test              |
-| REACT-05 / T-16       | `repeat`, modifiers, composing rejected by reference mapper                | Node unit (`test/watch`)        | PASS    | `hid-v2-contract.test.ts`                                |
-| T-29                  | IME / composition events ignored                                           | Real iPad                       | NOT RUN | §3 G; mapper rejection covered by unit test (PASS)       |
-| T-01                  | Mapping A+/A−/B+/B− by `code`; `U` and legacy aliases unmapped             | Node unit                       | PASS    | 25 tests: JSON, header sync, reports, rejection, aliases |
-| WATCH-07 / WATCH-08   | One down/up pair per action, neutral release                               | Contract fixture                | PASS    | Reports and release frozen in JSON/header                |
-| WATCH-07 / WATCH-08   | Same on real watch + iPad                                                  | Real iPad + watch               | NOT RUN | Hardware not available; §3 I                             |
-| SIM-04                | Simulator mock HID uses the same fixtures                                  | Simulator target                | NOT RUN | No simulator target yet                                  |
-| NFR-09                | Auto-Lock / background / lock-unlock behavior                              | Real iPad                       | NOT RUN | §3 H                                                     |
-| AC2 (no business ACK) | No ACK / response / revision field in contract                             | Node unit                       | PASS    | `hid-v2-contract.test.ts`                                |
-| Legacy edge case      | `keyboard-aliases` behavior unchanged                                      | Node unit                       | PASS    | `getActionFromKey` assertions                            |
+Environment (from traces): iPad Safari UA `Macintosh; Intel Mac OS X 10_15_7 … Version/17.14` (iPadOS desktop-class UA; **not** usable to detect iPad), `platform MacIntel`, language `en-GB`, viewport 768×921 (Safari) / 768×1004 (installed PWA, `display-mode: standalone`, `navigator.standalone=true`). iPad model, iPadOS version, keyboard model and pairing method were not recorded: **to be added by the operator** (NFR-09 requires them).
+
+File names do not always match the step: the trace `note` field is authoritative.
+
+| File                | Actual content (note)                                |
+| ------------------- | ---------------------------------------------------- |
+| `B-pwa`             | B baseline, PWA                                      |
+| `C-safari`          | B baseline, Safari                                   |
+| `B-safari`, `C-pwa` | "C layout(s)": five presses of `B` only              |
+| `D-pwa`             | D no-focus, PWA                                      |
+| `F-safari`          | D no-focus, Safari                                   |
+| `D-safari`, `F-pwa` | F repeat/rapid, Safari / PWA                         |
+| `G-pwa`             | F repeat plus app-switch/lock lifecycle events (PWA) |
+| `E-safari`, `E-pwa` | E shortcuts                                          |
+| `G-safari`          | "G IME" label; no composition events recorded        |
+| `H-safari`, `H-pwa` | H lifecycle                                          |
+
+### 5.1 Observations
+
+- **Baseline (B/D):** Safari and installed PWA each produced exactly one `keydown` + one `keyup` for A, Q, B, W with `code` `KeyA/KeyQ/KeyB/KeyW`, `key` a/q/b/w, no modifiers, `repeat=false`, `isComposing=false`, `hasFocus=true`, `visible`. Events reach the window listener with `activeElement=body` (no focused control needed).
+- **Layout:** only `en-GB` was recorded and the layout names were not logged. `code` was stable (`KeyB` ×5). Other layouts (ES, PT-BR, AZERTY) are **not evidenced**.
+- **Repeat/rapid (F):** holding a key yields `repeat=true` `keydown` events (Safari 29 of 67, PWA 25 of 58 keydowns) with no matching `keyup`; non-repeat `keydown`s are 9–10 per key for the ten rapid presses. Repeats are cleanly distinguishable by `repeat`, so the contract rule (ignore repeat) holds. Counts of 9 (not 10) for A and W in Safari mean an operator miscount or a missed press: not investigated.
+- **Modifiers (E):** Cmd, Ctrl and Alt each set the matching flag on the following key. **Alt changes `key` but not `code`** (`KeyW` → `∑`, `KeyA` → `å`), which confirms mapping by `code`, not `key`. Under **Cmd** chords the letter `keydown` arrives but its `keyup` does not (Safari `Cmd+B`: 2 keydown, 0 keyup; PWA `Cmd+A`, `Cmd+B`: no keyup): iPadOS swallows keyup in command chords, so the mapper must never wait for keyup and must reject `metaKey`. Whether any chord triggered a system action was not recorded.
+- **Lifecycle (H):** on app switch/lock, `window-blur`, `visibilitychange→hidden`, `hasFocus=false` are logged; after return `window-focus` + `visible` and **A/B/Q/W work again without a tap** in both Safari and PWA. In `G-pwa` `pagehide`/`pageshow` also fire on the PWA while `visibilityState=hidden`. No key events were received while hidden. **Auto-Lock was not identifiable** in the traces (hidden spans of 1.6–7 s in H; 24–26 s in `G-pwa` may be a lock, unlabeled): Auto-Lock timing stays NOT RUN until confirmed.
+- **IME (G):** no composition events, `isComposing=true` or `key==='Process'` were captured (only Latin presses incl. a stray `S`): IME is **NOT RUN**.
+
+### 5.2 Results by requirement
+
+| ID                    | Check                                                                      | Surface                         | Status  | Evidence / note                                                                                     |
+| --------------------- | -------------------------------------------------------------------------- | ------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| REACT-01 / NFR-09     | A/Q/B/W keydown/keyup with contract `code`, unmodified                     | Real iPad Safari, BT keyboard   | PASS    | `C-safari`, `F-safari` (device/keyboard metadata still to be recorded)                              |
+| REACT-01 / NFR-09     | Same                                                                       | Real iPad installed PWA         | PASS    | `B-pwa`, `D-pwa` (`display-mode: standalone`)                                                       |
+| REACT-01 / NFR-09     | Same                                                                       | Simulator Safari (Mac keyboard) | BLOCKED | Accessibility permission for osascript (§4)                                                         |
+| REACT-01              | Layouts: US / ES / BR / other, `code` stable                               | Real iPad                       | NOT RUN | Only `en-GB` evidenced (`code` stable); other layouts not captured                                  |
+| REACT-01              | Events reach window listener with no focused element                       | Real iPad Safari + PWA          | PASS    | `activeElement=body`, `hasFocus=true`                                                               |
+| REACT-01              | System shortcuts / modifiers / conflicts recorded                          | Real iPad Safari + PWA          | PASS    | `E-*`: flags set; Alt alters `key` not `code`; Cmd chords lose `keyup`; system actions not recorded |
+| REACT-05 / T-16       | Repeat events present and ignorable; rapid press = one intention per press | Real iPad Safari + PWA          | PASS    | `D-safari`, `F-pwa`: `repeat=true` flagged; rapid presses are separate non-repeat events            |
+| REACT-05 / T-16       | `repeat`, modifiers, composing rejected by reference mapper                | Node unit (`test/watch`)        | PASS    | `hid-v2-contract.test.ts`                                                                           |
+| T-29                  | IME / composition events ignored                                           | Real iPad                       | NOT RUN | No composition events captured; mapper rejection covered by unit test (PASS)                        |
+| T-01                  | Mapping A+/A−/B+/B− by `code`; `U` and legacy aliases unmapped             | Node unit                       | PASS    | 25 tests: JSON, header sync, reports, rejection, aliases                                            |
+| WATCH-07 / WATCH-08   | One down/up pair per action, neutral release                               | Contract fixture                | PASS    | Reports and release frozen in JSON/header                                                           |
+| WATCH-07 / WATCH-08   | Same on real watch + iPad                                                  | Real iPad + watch               | NOT RUN | Hardware not available; §3 I                                                                        |
+| SIM-04                | Simulator mock HID uses the same fixtures                                  | Simulator target                | NOT RUN | No simulator target yet                                                                             |
+| NFR-09                | Background / app-switch / lock-unlock recovery                             | Real iPad Safari + PWA          | PASS    | `H-*`: focus returns, keys work without a tap                                                       |
+| NFR-09                | Auto-Lock at shortest and default timeout                                  | Real iPad                       | NOT RUN | Not identifiable in traces                                                                          |
+| AC2 (no business ACK) | No ACK / response / revision field in contract                             | Node unit                       | PASS    | `hid-v2-contract.test.ts`                                                                           |
+| Legacy edge case      | `keyboard-aliases` behavior unchanged                                      | Node unit                       | PASS    | `getActionFromKey` assertions                                                                       |
 
 ## 6. Hand-off
 
-- The user must run §3 on the real iPad (Safari and installed PWA) and fill §5; HID decision (REACT-01) stays open until then.
-- If any real layout reports a different `code`, update `hid-v2.json`, the header and the test together.
+- Contract unchanged: `code` mapping confirmed on iPadOS Safari and the installed PWA; no `event.key` fallback needed (Alt alters `key`, never `code`).
+- Open real-device items: record iPad model, iPadOS and keyboard metadata; other layouts; IME; Auto-Lock (shortest and default); watch (§3 I).
 - Optional: grant Accessibility to the terminal host and rerun §4 for SIMULATOR key traces.
