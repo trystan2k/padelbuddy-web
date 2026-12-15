@@ -20,7 +20,7 @@ Covers CORR-01, REACT-08, NFR-06; WP-00/14; T-06/27/28. Evidence: `test/current-
 ## 2. When retained history cannot replay, and what triggers confirmation
 
 1. **Trailing points after a win** are accepted on decode (no admissibility validation) and silently ignored by replay (`actionCount < actions.length`). No error, no signal. Reachable only from a corrupted/hand-edited record because `scorePoint` refuses no-op points.
-2. **Team removal on a valid history never stranded a later point** in the tested histories (every prefix of a tie-break, game and set sequence, both teams: `actionCount == actions.length`). This is evidence, not proof for all histories. Events become inadmissible only in two ways found: corrupt trailing points (item 1) and setup reinterpretation by Continue (super-tiebreak → standard, no event dropped but scores change). PBW-118 should still reject on `actionCount < actions.length` after replay.
+2. **Team removal on a valid history never stranded a later point** in the tested histories (every prefix of a tie-break, game and set sequence, both teams: `actionCount == actions.length`). This is evidence, not proof for all histories. Events become inadmissible only in two ways found: corrupt trailing points (item 1) and setup reinterpretation by Continue (super-tiebreak → standard, no event dropped but scores change). No invalid-history guard is added: the web app has none today and a watch-only guard would require changing shared session code, so the watch path stays identical to manual undo (§4).
 3. **Existing authority confirmation: none for scoring.** The only confirmations in the app are the side-switch prompt (informational) and history delete (`window.confirm`). Team undo, manual undo, finish and Continue commit in one step. So "confirmation triggers" today = never; the design in ARCHITECTURE §7.4 (`AWAITING_CONFIRMATION`) has no existing hook to reuse. **Decision needed from product** (see §4).
 
 ## 3. Agreed fixtures (input for PBW-118 / T-27, T-28)
@@ -48,7 +48,8 @@ The watch A−/B− path behaves exactly like today's manual team undo; the web 
 2. **Confirmation:** none; same single-step commit as manual undo. No `AWAITING_CONFIRMATION` for corrections.
 3. **After Continue:** corrections replay under the current (uncapped) setup, as manual undo does.
 4. **Identity:** a monotonic revision for remote commands (Phase 2 contract); no per-event ids, no migration.
-5. **Persistence failure:** reject, state unchanged (already true).
+5. **Invalid/corrupt history:** no guard on the watch path (the app has none; adding one would change shared web behavior).
+6. **Persistence failure:** reject, state unchanged (already true).
 
 Consequence: the `finishedArchived`, `manualFinish`, `afterContinue`, `continueSuperTiebreak` and `trailingInadmissible` fixtures document accepted manual-undo behavior, not required rejections. Slice 05 (T-27/T-28) tests assert parity with manual undo.
 
