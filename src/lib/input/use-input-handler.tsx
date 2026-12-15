@@ -52,12 +52,10 @@ export function useInputHandler(
   const callbacksRef = useRef(callbacks);
   const bindingsRef = useRef(bindings);
   const codesRef = useRef(codes);
-  const actionsRef = useRef(options.actions);
 
   callbacksRef.current = callbacks;
   bindingsRef.current = bindings;
   codesRef.current = codes;
-  actionsRef.current = options.actions;
 
   const onWakeLockError = useCallback((error: Error) => {
     callbacksRef.current.onError?.(error);
@@ -87,15 +85,8 @@ export function useInputHandler(
   }, []);
 
   const undoForTeam = useCallback(async (teamId: MatchTeamId) => {
-    // MatchAction is currently ScorePointAction only; guard is future-proof if new action types are added
-    const hasScoringAction = actionsRef.current.some(
-      (action) => action.type === 'score-point' && action.teamId === teamId
-    );
-
-    if (!hasScoringAction) {
-      return;
-    }
-
+    // No snapshot guard: the session queue no-ops a revert with nothing to undo, and a snapshot
+    // check here would be stale while earlier keyboard scores are still persisting.
     try {
       await callbacksRef.current.onUndoForTeam(teamId);
     } catch (err) {
@@ -206,7 +197,7 @@ function shouldIgnoreKeyboardEvent(event: KeyboardEvent): boolean {
     return true;
   }
 
-  if (event.ctrlKey || event.metaKey || event.altKey) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
     return true;
   }
 

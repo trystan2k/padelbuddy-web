@@ -171,7 +171,7 @@ describe('use-input-handler browser', () => {
     await expect.element(screen.getByTestId('latest-team')).toHaveTextContent('team-2');
   });
 
-  test('explicit revert mapping does nothing when that team has no scoring action', async () => {
+  test('explicit revert mapping forwards the intent and leaves state unchanged when that team has no scoring action', async () => {
     const onUndoForTeam = vi.fn<(teamId: MatchTeamId) => void>();
     const bindings: RemoteControllerBindings = {
       'add-team-1': 'q',
@@ -190,7 +190,8 @@ describe('use-input-handler browser', () => {
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z' }));
 
-    expect(onUndoForTeam).not.toHaveBeenCalled();
+    // The hook always forwards the intent; the session queue no-ops it when nothing can be undone.
+    expect(onUndoForTeam).toHaveBeenCalledWith('team-1');
     await expect.element(screen.getByTestId('action-count')).toHaveTextContent('1');
   });
 
@@ -451,7 +452,7 @@ describe('use-input-handler browser', () => {
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z' }));
 
-    expect(onUndoForTeam).not.toHaveBeenCalled();
+    expect(onUndoForTeam).toHaveBeenCalledWith('team-1');
     await expect.element(screen.getByTestId('action-count')).toHaveTextContent('0');
   });
 
@@ -508,7 +509,8 @@ describe('use-input-handler browser', () => {
       ['IME composition', { isComposing: true }],
       ['ctrl modifier', { ctrlKey: true }],
       ['meta modifier', { metaKey: true }],
-      ['alt modifier', { altKey: true }]
+      ['alt modifier', { altKey: true }],
+      ['shift modifier', { shiftKey: true }]
     ])('ignores %s', async (_label, init) => {
       const onAdd = vi.fn<(teamId: MatchTeamId) => void>();
       await render(<InputHandlerHarness onAdd={onAdd} />);

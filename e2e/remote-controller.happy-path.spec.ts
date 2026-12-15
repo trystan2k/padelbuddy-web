@@ -75,6 +75,31 @@ test.describe('@happy-path @remote-controller Remote controller', () => {
     await scoreWithWatchKeys(page);
   });
 
+  test('modal footer lays out all actions on one row without overlap', async ({ page }) => {
+    const modal = await openRemoteConfiguration(page);
+
+    const names = [/^clear/i, /^reset/i, /use watch keys/i, /^cancel$/i, /^save$/i];
+    const buttons = names.map((name) => modal.getByRole('button', { name }));
+    await Promise.all(buttons.map((button) => expect(button).toBeVisible()));
+    const measured = await Promise.all(buttons.map((button) => button.boundingBox()));
+    const boxes = measured.map((box) => {
+      expect(box).not.toBeNull();
+      return box!;
+    });
+
+    // Same row: vertical centers within half a button height of each other.
+    const centers = boxes.map((box) => box.y + box.height / 2);
+    for (const center of centers) {
+      expect(Math.abs(center - centers[0]!)).toBeLessThan(boxes[0]!.height / 2);
+    }
+
+    // Left-to-right order with no horizontal overlap.
+    for (let index = 1; index < boxes.length; index += 1) {
+      const previous = boxes[index - 1]!;
+      expect(boxes[index]!.x).toBeGreaterThanOrEqual(previous.x + previous.width - 0.5);
+    }
+  });
+
   test('"Use watch keys" applies the preset and scores in an active match', async ({ page }) => {
     const modal = await openRemoteConfiguration(page);
 

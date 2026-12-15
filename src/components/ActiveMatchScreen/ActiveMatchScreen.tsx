@@ -263,14 +263,6 @@ export function ActiveMatchScreen({
     await scorePoint('team-2');
   }, [isLoading, scorePoint]);
 
-  const handleRevert = useCallback(async () => {
-    if (isLoading) {
-      return;
-    }
-
-    await undoScoreAction();
-  }, [isLoading, undoScoreAction]);
-
   const handleRevertTeam1 = useCallback(async () => {
     if (isLoading) {
       return;
@@ -309,6 +301,34 @@ export function ActiveMatchScreen({
     [isLoading, isMatchCompleted, undoScoreActionForTeam]
   );
 
+  // Keyboard intentions skip the isLoading guard: the session mutation queue serializes them, so
+  // rapid presses are applied in order instead of being dropped while persistence is in flight.
+  const handleKeyboardAdd = useCallback(
+    async (teamId: MatchTeamId) => {
+      if (isMatchCompleted) {
+        return;
+      }
+
+      await scorePoint(teamId);
+    },
+    [isMatchCompleted, scorePoint]
+  );
+
+  const handleKeyboardUndo = useCallback(async () => {
+    await undoScoreAction();
+  }, [undoScoreAction]);
+
+  const handleKeyboardUndoForTeam = useCallback(
+    async (teamId: MatchTeamId) => {
+      if (isMatchCompleted) {
+        return;
+      }
+
+      await undoScoreActionForTeam(teamId);
+    },
+    [isMatchCompleted, undoScoreActionForTeam]
+  );
+
   // Use keyboard input handler (always enabled - works alongside media buttons)
   useInputHandler(
     {
@@ -319,9 +339,9 @@ export function ActiveMatchScreen({
       useWakeLock: true
     },
     {
-      onAdd: handleRemoteAdd,
-      onUndo: handleRevert,
-      onUndoForTeam: handleRemoteUndoForTeam
+      onAdd: handleKeyboardAdd,
+      onUndo: handleKeyboardUndo,
+      onUndoForTeam: handleKeyboardUndoForTeam
     }
   );
 

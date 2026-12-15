@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { ActiveMatchScreen } from '@/components/ActiveMatchScreen/ActiveMatchScreen';
 import teamPanelStyles from '@/components/ActiveMatchScreen/TeamPanel/TeamPanel.module.css';
+import { currentMatchPersistence } from '@/lib/current-match/indexed-db';
 import {
   createEmptyRemoteControllerBindings,
   createRemoteControllerBindings
@@ -1144,6 +1145,76 @@ describe('ActiveMatchScreen', () => {
     await vi.waitFor(() => {
       expect(readDisplayedScore(screen, 'team-1')).toBe('0');
       expect(readDisplayedScore(screen, 'team-2')).toBe('15');
+    });
+  });
+
+  describe('rapid keyboard presses with slow persistence', () => {
+    let saveSpy: MockInstance<typeof currentMatchPersistence.saveCurrentMatch>;
+
+    beforeEach(() => {
+      mockLoadRemoteControllerConfig.mockResolvedValue(
+        createKeyboardMappingConfig(
+          createRemoteControllerBindings({
+            'add-team-1': 'q',
+            'revert-team-1': 'z',
+            'add-team-2': 'w',
+            'revert-team-2': 'x'
+          })
+        )
+      );
+      const actualSave = currentMatchPersistence.saveCurrentMatch.bind(currentMatchPersistence);
+      saveSpy = vi.spyOn(currentMatchPersistence, 'saveCurrentMatch');
+      saveSpy.mockImplementation(async (input) => {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return actualSave(input);
+      });
+    });
+
+    test('a quick double press of an add key scores two points', async () => {
+      const screen = await render(
+        <ActiveMatchScreen
+          matchId="test-match"
+          initialSetup={createTestSetup()}
+          initialActions={[]}
+          startedAt={defaultStartedAt}
+        />
+      );
+
+      await vi.waitFor(() => {
+        expect(mockLoadRemoteControllerConfig).toHaveBeenCalledTimes(1);
+      });
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
+      // Let React re-render with isLoading=true while the first save is still in flight.
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
+
+      await vi.waitFor(() => {
+        expect(readDisplayedScore(screen, 'team-1')).toBe('30');
+      });
+    });
+
+    test('add then revert in quick succession returns to the start', async () => {
+      const screen = await render(
+        <ActiveMatchScreen
+          matchId="test-match"
+          initialSetup={createTestSetup()}
+          initialActions={[]}
+          startedAt={defaultStartedAt}
+        />
+      );
+
+      await vi.waitFor(() => {
+        expect(mockLoadRemoteControllerConfig).toHaveBeenCalledTimes(1);
+      });
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z' }));
+
+      await vi.waitFor(() => {
+        expect(saveSpy).toHaveBeenCalledTimes(2);
+        expect(readDisplayedScore(screen, 'team-1')).toBe('0');
+      });
     });
   });
 
