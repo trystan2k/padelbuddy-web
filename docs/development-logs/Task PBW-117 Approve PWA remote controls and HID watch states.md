@@ -21,7 +21,7 @@ permalink: padelbuddy-web/development-logs/task-pbw-117-approve-pwa-remote-contr
 ## Implementation Summary
 
 - Added 21 Pencil frames (7 states × es/en/pt) to `docs/design/padelbuddyweb.pen`, copied from `Game Screen` and `Game Screen – Side Change Modal`. Only additions: a status chip in the top bar and a popover.
-- States: Off, Panel Off (setup steps), Panel On (A/Q/B/W key map), On indicator, Paused by dialog, Turned off on focus loss, Unavailable (no eligible match).
+- States: Off, Panel Off (setup steps), Panel On (A/Q/B/W key map), On indicator, Turned off by dialog, Turned off on focus loss, Unavailable (no eligible match).
 - Wrote `watch/docs/design/pwa-remote-handoff.md`: decisions, frame list, guard matrix, accessibility/non-color table, three-locale copy deltas, watch fixture review, open points.
 - Reviewed watch HID fixtures (score-free, stacked layout retained) and checked catalog parity (149 keys, placeholders match) by script.
 - Plan: `docs/plan/Plan PBW-117 Approve PWA remote controls and HID watch states.md`.
@@ -46,6 +46,6 @@ permalink: padelbuddy-web/development-logs/task-pbw-117-approve-pwa-remote-contr
 ## Risks and Follow-ups
 
 - Product approval of the frames and the naming decision is pending (HITL).
-- Editing-text guard has no dedicated frame; add with slice 06.
+- Text-field/IME/modifier/repeat are silent filters (no frame needed).
 - VoiceOver behavior is specified, not verified on device (slice 06/11).
 - Hardware results: NOT RUN.
