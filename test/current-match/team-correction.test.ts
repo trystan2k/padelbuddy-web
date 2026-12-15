@@ -23,6 +23,7 @@ import {
   type CurrentMatchSessionSnapshot
 } from '@/lib/current-match/session';
 import { hydrateCurrentMatchStartup } from '@/lib/current-match/startup';
+import { createMatchHistoryRecord } from '@/lib/match-history/persistence';
 
 import {
   createTestSetup,
@@ -31,14 +32,22 @@ import {
   winQuickSet
 } from '../core/match/test-helpers';
 
-const { mockSaveMatchHistory } = vi.hoisted(() => ({
-  mockSaveMatchHistory: vi.fn<(input: unknown) => Promise<unknown>>()
+const { archive, mockSaveMatchHistory, mockDeleteMatchHistory } = vi.hoisted(() => ({
+  archive: new Map<string, unknown>(),
+  mockSaveMatchHistory: vi.fn<(input: unknown) => Promise<unknown>>(),
+  mockDeleteMatchHistory: vi.fn<(matchId: string) => Promise<void>>()
 }));
 
 vi.mock('@/lib/match-history/indexed-db', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/match-history/indexed-db')>();
 
-  return { ...actual, saveMatchHistory: mockSaveMatchHistory };
+  return {
+    ...actual,
+    saveMatchHistory: mockSaveMatchHistory,
+    deleteMatchHistory: mockDeleteMatchHistory,
+    loadMatchHistoryById: async (id: string) => archive.get(id),
+    listMatchHistory: async () => [...archive.values()]
+  };
 });
 
 const matchId = 'pbw-118';
@@ -202,6 +211,88 @@ describe('PBW-118 team correction: replay keeps ordered events across boundaries
     expect(reloaded.finishedAt).toBe(snapshot.finishedAt);
   });
 
+  test.each([
+    {
+      name: 'crossGame A−: game 1 reopens at 40-15, no game won',
+      history: 'crossGame',
+      teamId: 'team-1',
+      activeSetIndex: 1,
+      sets: [
+        {
+          index: 1,
+          completed: false,
+          games: { 'team-1': 0, 'team-2': 0 },
+          game: { points: { 'team-1': 3, 'team-2': 1 } }
+        }
+      ],
+      setsWon: { 'team-1': 0, 'team-2': 0 },
+      display: { kind: 'standard', points: { 'team-1': '40', 'team-2': '15' } }
+    },
+    {
+      name: 'crossGame B−: game 1 stays won, new game is 0-0',
+      history: 'crossGame',
+      teamId: 'team-2',
+      activeSetIndex: 1,
+      sets: [
+        {
+          index: 1,
+          completed: false,
+          games: { 'team-1': 1, 'team-2': 0 },
+          game: { points: { 'team-1': 0, 'team-2': 0 } }
+        }
+      ],
+      setsWon: { 'team-1': 0, 'team-2': 0 },
+      display: { kind: 'standard', points: { 'team-1': '0', 'team-2': '0' } }
+    },
+    {
+      name: 'crossSet A−: set 1 reopens at 5-0 with 40-15, no set 2',
+      history: 'crossSet',
+      teamId: 'team-1',
+      activeSetIndex: 1,
+      sets: [
+        {
+          index: 1,
+          completed: false,
+          games: { 'team-1': 5, 'team-2': 0 },
+          game: { points: { 'team-1': 3, 'team-2': 1 } }
+        }
+      ],
+      setsWon: { 'team-1': 0, 'team-2': 0 },
+      display: { kind: 'standard', points: { 'team-1': '40', 'team-2': '15' } }
+    },
+    {
+      name: 'crossSet B−: set 1 stays won 6-0, set 2 is open at 0-0',
+      history: 'crossSet',
+      teamId: 'team-2',
+      activeSetIndex: 2,
+      sets: [
+        { index: 1, completed: true, winner: 'team-1', games: { 'team-1': 6, 'team-2': 0 } },
+        {
+          index: 2,
+          completed: false,
+          games: { 'team-1': 0, 'team-2': 0 },
+          game: { points: { 'team-1': 0, 'team-2': 0 } }
+        }
+      ],
+      setsWon: { 'team-1': 1, 'team-2': 0 },
+      display: { kind: 'standard', points: { 'team-1': '0', 'team-2': '0' } }
+    }
+  ] as const)('$name (literal projection, before and after reload)', async (expected) => {
+    const store = open({ actions: fixtures[expected.history] });
+
+    const snapshot = await store.session.undoScoreActionForTeam(expected.teamId);
+    const reloaded = await reload(store);
+
+    for (const { state, derived } of [snapshot.projection, reloaded.projection]) {
+      expect(state.sets).toHaveLength(expected.sets.length);
+      expect(state.sets).toMatchObject(expected.sets);
+      expect(derived.activeSetIndex).toBe(expected.activeSetIndex);
+      expect(derived.setsWon).toEqual(expected.setsWon);
+      expect(derived.scoreDisplay).toEqual(expected.display);
+      expect(derived.status).toBe('in-progress');
+    }
+  });
+
   test('tie-break stays a tie-break after A− and B−', async () => {
     const { session } = open({ actions: fixtures.tiebreak });
 
@@ -284,14 +375,24 @@ describe('PBW-118 team correction: failed write', () => {
 
 describe('PBW-118 team correction: finished, archived and post-Continue parity with manual undo', () => {
   beforeEach(() => {
+    archive.clear();
     mockSaveMatchHistory.mockReset();
     mockSaveMatchHistory.mockResolvedValue({});
+    mockDeleteMatchHistory.mockReset();
+    mockDeleteMatchHistory.mockResolvedValue(undefined);
     vi.stubGlobal('indexedDB', {});
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
+
+  function expectArchiveUntouched(archived: unknown) {
+    expect(archive.get(matchId)).toEqual(archived);
+    expect(archive.size).toBe(1);
+    expect(mockSaveMatchHistory).not.toHaveBeenCalled();
+    expect(mockDeleteMatchHistory).not.toHaveBeenCalled();
+  }
 
   async function parity(
     prepare: (input: ReturnType<typeof open>) => Promise<unknown>,
@@ -300,7 +401,15 @@ describe('PBW-118 team correction: finished, archived and post-Continue parity w
   ) {
     const manual = open(input);
     const team = open(input);
+    const archived = createMatchHistoryRecord({
+      matchId,
+      setup: input.setup,
+      actions: input.actions,
+      startedAt,
+      finishedAt: input.finishedAt
+    });
 
+    archive.set(matchId, structuredClone(archived));
     await prepare(manual);
     await prepare(team);
     mockSaveMatchHistory.mockClear();
@@ -308,11 +417,11 @@ describe('PBW-118 team correction: finished, archived and post-Continue parity w
     const manualSnapshot = await manual.session.undoScoreAction();
     const teamSnapshot = await team.session.undoScoreActionForTeam(lastTeam);
 
-    return { manual, team, manualSnapshot, teamSnapshot };
+    return { manual, team, manualSnapshot, teamSnapshot, archived };
   }
 
   test('natural finish: reopens like manual undo, finishedAt cleared, archive untouched', async () => {
-    const { manual, team, manualSnapshot, teamSnapshot } = await parity(
+    const { manual, team, manualSnapshot, teamSnapshot, archived } = await parity(
       async () => undefined,
       { setup: bestOfOne(), actions: winQuickSet('team-1'), finishedAt },
       'team-1'
@@ -324,12 +433,12 @@ describe('PBW-118 team correction: finished, archived and post-Continue parity w
     expect(teamSnapshot.finishedAt).toBeUndefined();
     expect(team.stored()).toEqual(manual.stored());
     expect(team.stored()?.finishedAt).toBeUndefined();
-    expect(mockSaveMatchHistory).not.toHaveBeenCalled();
+    expectArchiveUntouched(archived);
     expect(await reload(team)).toEqual(teamSnapshot);
   });
 
   test('manually finished in-progress match: finishedAt cleared, same as manual undo', async () => {
-    const { manual, team, teamSnapshot, manualSnapshot } = await parity(
+    const { manual, team, teamSnapshot, manualSnapshot, archived } = await parity(
       async () => undefined,
       { setup: createTestSetup(), actions: fixtures.fifteenAll, finishedAt },
       'team-2'
@@ -339,11 +448,11 @@ describe('PBW-118 team correction: finished, archived and post-Continue parity w
     expect(teamSnapshot.finishedAt).toBeUndefined();
     expect(team.stored()).toEqual(manual.stored());
     expect(team.stored()?.finishedAt).toBeUndefined();
-    expect(mockSaveMatchHistory).not.toHaveBeenCalled();
+    expectArchiveUntouched(archived);
   });
 
   test('after Continue: same result as manual undo under the uncapped setup', async () => {
-    const { manual, team, teamSnapshot, manualSnapshot } = await parity(
+    const { manual, team, teamSnapshot, manualSnapshot, archived } = await parity(
       (store) => store.session.continuePlaying(),
       { setup: bestOfOne(), actions: winQuickSet('team-1'), finishedAt },
       'team-1'
@@ -355,7 +464,7 @@ describe('PBW-118 team correction: finished, archived and post-Continue parity w
     expect(team.stored()?.actions).toStrictEqual(manual.stored()?.actions);
     expect(team.stored()?.setup).toEqual(manual.stored()?.setup);
     expect(team.stored()?.finishedAt).toBeUndefined();
-    expect(mockSaveMatchHistory).not.toHaveBeenCalled();
+    expectArchiveUntouched(archived);
     expect((await reload(team)).projection).toEqual(teamSnapshot.projection);
   });
 });
