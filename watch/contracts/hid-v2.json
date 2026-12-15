@@ -1,0 +1,51 @@
+{
+  "contract": "hid-v2",
+  "version": 2,
+  "source": "watch/docs/PRDs/PRD_iPad.md §7.1, watch/docs/PRDs/ARCHITECTURE.md §6.1",
+  "usagePage": "0x07",
+  "reportLength": 8,
+  "actions": [
+    {
+      "action": "ADD_POINT_A",
+      "cppEnum": "AddPointA",
+      "usagePage": "0x07",
+      "usage": "0x04",
+      "domCode": "KeyA",
+      "downReport": [0, 0, 4, 0, 0, 0, 0, 0]
+    },
+    {
+      "action": "REMOVE_POINT_A",
+      "cppEnum": "RemovePointA",
+      "usagePage": "0x07",
+      "usage": "0x14",
+      "domCode": "KeyQ",
+      "downReport": [0, 0, 20, 0, 0, 0, 0, 0]
+    },
+    {
+      "action": "ADD_POINT_B",
+      "cppEnum": "AddPointB",
+      "usagePage": "0x07",
+      "usage": "0x05",
+      "domCode": "KeyB",
+      "downReport": [0, 0, 5, 0, 0, 0, 0, 0]
+    },
+    {
+      "action": "REMOVE_POINT_B",
+      "cppEnum": "RemovePointB",
+      "usagePage": "0x07",
+      "usage": "0x1A",
+      "domCode": "KeyW",
+      "downReport": [0, 0, 26, 0, 0, 0, 0, 0]
+    }
+  ],
+  "neutralReleaseReport": [0, 0, 0, 0, 0, 0, 0, 0],
+  "rules": {
+    "mapBy": "event.code",
+    "modifiers": "none",
+    "autoRepeat": "ignored",
+    "imeComposition": "ignored",
+    "oneIntentionPerUnmodifiedPress": true,
+    "globalUndoUMapped": false,
+    "businessAckField": false
+  }
+}
