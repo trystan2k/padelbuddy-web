@@ -171,7 +171,9 @@ add_library(padel_firmware_portable STATIC
   "${PADEL_FIRMWARE_ADAPTERS}/panel_power.cpp"
   "${PADEL_FIRMWARE_ADAPTERS}/battery_monitor.cpp"
   "${PADEL_FIRMWARE_ADAPTERS}/touch_router.cpp"
-  "${PADEL_FIRMWARE_ADAPTERS}/boot_sequence.cpp")
+  "${PADEL_FIRMWARE_ADAPTERS}/boot_sequence.cpp"
+  "${PADEL_FIRMWARE_ADAPTERS}/ble_hid_transport.cpp"
+  "${PADEL_FIRMWARE_ADAPTERS}/peer_id.cpp")
 target_include_directories(padel_firmware_portable PUBLIC "${PROJECT_SOURCE_DIR}/targets/firmware/main")
 target_link_libraries(padel_firmware_portable PUBLIC padel_hid_core)
 target_compile_options(padel_firmware_portable PRIVATE -Wall -Wextra -Werror)
@@ -191,6 +193,7 @@ padel_firmware_test(panel_power firmware/panel_power_test.cpp)
 padel_firmware_test(battery firmware/battery_test.cpp)
 padel_firmware_test(touch_router firmware/touch_router_test.cpp)
 padel_firmware_test(boot firmware/boot_test.cpp padel_ui)
+padel_firmware_test(ble_hid_transport firmware/ble_hid_transport_test.cpp)
 
 add_test(NAME watch.firmware.package COMMAND "${Python3_EXECUTABLE}" -m unittest -v test_package
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/firmware")

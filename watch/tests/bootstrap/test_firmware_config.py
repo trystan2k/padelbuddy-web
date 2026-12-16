@@ -15,9 +15,10 @@ ADAPTERS = FIRMWARE / "main/adapters"
 # layer is `esp_*.cpp` next to them.
 PORTABLE = [
     "boot_sequence", "battery_monitor", "nvs_settings_store", "panel_power",
-    "settings_codec", "touch_router",
+    "settings_codec", "touch_router", "ble_hid_transport", "peer_id",
 ]
-PORTABLE_HEADERS_ONLY = ["fault_codes.h", "kv_store.h", "ram_bond_store.h", "unavailable_hid_transport.h"]
+PORTABLE_HEADERS_ONLY = ["fault_codes.h", "kv_store.h", "ram_bond_store.h", "unavailable_hid_transport.h",
+                         "ble_hid_driver.h", "driver_bond_store.h"]
 FORBIDDEN_INCLUDE = re.compile(r'#\s*include\s*[<"](esp_[^>"]*|nvs[^>"]*|freertos/[^>"]*|driver/[^>"]*|bsp/[^>"]*)[>"]')
 
 
