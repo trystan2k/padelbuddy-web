@@ -144,12 +144,26 @@ def find_node(version: str) -> Path:
     )
 
 
+def _package_stamp() -> str:
+    """Identity of the checked-in converter install inputs."""
+    h = hashlib.sha256()
+    for name in ("package.json", "package-lock.json"):
+        h.update(name.encode() + b"\0" + (HERE / name).read_bytes() + b"\0")
+    return h.hexdigest()
+
+
 def ensure_converter(work: Path, node: Path, version: str) -> Path:
-    """npm ci from the checked-in lockfile into the build tree (cached)."""
+    """`npm ci` from the checked-in lockfile into the build tree, reused only while the
+    installed copy was made from the same package.json and package-lock.json."""
     tool_dir = work / "lv_font_conv"
     exe = tool_dir / "node_modules" / "lv_font_conv" / "lv_font_conv.js"
-    if exe.is_file():
+    stamp_file = tool_dir / ".package-stamp"
+    stamp = _package_stamp()
+    if exe.is_file() and stamp_file.is_file() and stamp_file.read_text().strip() == stamp:
         return exe
+    if (tool_dir / "node_modules").exists():
+        shutil.rmtree(tool_dir / "node_modules")  # never mix an old install with a new lockfile
+    stamp_file.unlink(missing_ok=True)
     tool_dir.mkdir(parents=True, exist_ok=True)
     for name in ("package.json", "package-lock.json"):
         shutil.copyfile(HERE / name, tool_dir / name)
@@ -164,6 +178,7 @@ def ensure_converter(work: Path, node: Path, version: str) -> Path:
     pkg = json.loads((tool_dir / "node_modules" / "lv_font_conv" / "package.json").read_text())
     if pkg["version"] != version:
         raise CatalogError(f"lv_font_conv {pkg['version']} != pinned {version}")
+    stamp_file.write_text(stamp + "\n")  # written last: a failed install is retried
     return exe
 
 

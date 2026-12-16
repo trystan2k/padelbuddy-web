@@ -4,6 +4,7 @@ set(PADEL_TEST_ENV
   "PADEL_WATCH_ROOT=${PROJECT_SOURCE_DIR}"
   "PADEL_BUILD_DIR=${CMAKE_BINARY_DIR}"
   "PADEL_PYTHON=${Python3_EXECUTABLE}"
+  "PADEL_CMAKE=${CMAKE_COMMAND}"
   "PADEL_SYSTEM_SDL2=${PADEL_WATCH_SYSTEM_SDL2}")
 
 add_executable(bootstrap_tests bootstrap/bootstrap_tests.cpp)
@@ -33,9 +34,11 @@ function(padel_python_test name module)
 endfunction()
 
 padel_python_test(pins test_pins bootstrap)
+padel_python_test(toolchain_guards test_toolchain_guards bootstrap)
 padel_python_test(i18n.generator test_i18n_generator i18n)
 padel_python_test(i18n.parity test_catalog_parity i18n)
 padel_python_test(fonts.generation test_fonts i18n)
+padel_python_test(fonts.installer test_fonts_installer i18n)
 
 padel_bootstrap_test(i18n.check
   "${Python3_EXECUTABLE}" "${PADEL_I18N_TOOL}/generate_i18n.py" check ${PADEL_I18N_ARGS})

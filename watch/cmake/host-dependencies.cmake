@@ -49,18 +49,7 @@ else()
 endif()
 
 # --- Barlow Semi Condensed (SIL OFL) from google/fonts at a pinned revision ---
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/tools/fonts/fonts.lock.json" PADEL_FONT_LOCK)
-string(JSON PADEL_FONT_REV GET "${PADEL_FONT_LOCK}" source revision)
-string(JSON PADEL_FONT_DIR_PATH GET "${PADEL_FONT_LOCK}" source directory)
-string(JSON PADEL_FONT_COUNT LENGTH "${PADEL_FONT_LOCK}" files)
+include("${CMAKE_CURRENT_LIST_DIR}/font-assets.cmake")
 set(PADEL_FONT_SRC_DIR "${CMAKE_BINARY_DIR}/font-sources")
-math(EXPR PADEL_FONT_LAST "${PADEL_FONT_COUNT} - 1")
-foreach(i RANGE ${PADEL_FONT_LAST})
-  string(JSON PADEL_FONT_FILE MEMBER "${PADEL_FONT_LOCK}" files ${i})
-  string(JSON PADEL_FONT_SHA GET "${PADEL_FONT_LOCK}" files "${PADEL_FONT_FILE}")
-  file(DOWNLOAD
-    "https://raw.githubusercontent.com/google/fonts/${PADEL_FONT_REV}/${PADEL_FONT_DIR_PATH}/${PADEL_FONT_FILE}"
-    "${PADEL_FONT_SRC_DIR}/${PADEL_FONT_FILE}"
-    EXPECTED_HASH SHA256=${PADEL_FONT_SHA}
-    TLS_VERIFY ON)
-endforeach()
+padel_fetch_font_assets("${CMAKE_CURRENT_SOURCE_DIR}/tools/fonts/fonts.lock.json" "${PADEL_FONT_SRC_DIR}"
+  "https://raw.githubusercontent.com/google/fonts")

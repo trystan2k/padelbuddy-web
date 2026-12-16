@@ -55,16 +55,16 @@ outcome sent (local link accepted both reports)
 
 **Mock link controls** are simulator-only keys, not product widgets. They stand in for what a real HID link and the operator would do:
 
-| Key | Mock event                         | Key | Mock event                        |
-| --- | ---------------------------------- | --- | --------------------------------- |
-| `P` | pairing succeeds                   | `L` | link down                         |
-| `U` | pairing with an unsupported host   | `K` | link up (known host)              |
-| `X` | pairing fails                      | `E` | link error                        |
-| `N` | local link accepts the last report | `G` | forget host (confirmed)           |
-| `R` | local link rejects the last report | `C` | next locale (runtime locale swap) |
-| `A` | toggle auto-accept (on by default) |     |                                   |
+| Key | Mock event                          | Key | Mock event                        |
+| --- | ----------------------------------- | --- | --------------------------------- |
+| `P` | pairing succeeds                    | `L` | link down                         |
+| `U` | pairing with an unsupported host    | `K` | link up (known host)              |
+| `X` | pairing fails                       | `E` | link error                        |
+| `N` | local link accepts the last report  | `G` | forget host (confirmed)           |
+| `R` | local link rejects the last report  | `C` | next locale (runtime locale swap) |
+| `A` | toggle auto-accept (off by default) |     |                                   |
 
-Verifying the PWA is a human check, so it is a button on the `verifyPwa` screen (Confirm / Cancel), never an automatic result. Turn auto-accept off (`A`) to hold the `paired` screen, a report in flight (busy) or an unknown outcome and see the matching states.
+Verifying the PWA is a human check, so it is a button on the `verifyPwa` screen (Confirm / Cancel), never an automatic result. Auto-accept is **off by default**: the mock link answers nothing until you press `N` (accept) or `R` (reject), so the `paired` screen, a report in flight (busy) and an unknown outcome are all visible. Press `A` to have the mock link accept every report immediately.
 
 Dim and Settings are drawn but inert in this slice; settings and power belong to PBW-121.
 

@@ -8,7 +8,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
 set(Python3_FIND_FRAMEWORK LAST)
 set(Python3_FIND_STRATEGY LOCATION)
-find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+# The hashed Pillow wheels (tests/simulator/requirements.txt) are CPython 3.13 only.
+find_package(Python3 3.13...<3.14 REQUIRED COMPONENTS Interpreter)
 
 include(cmake/host-dependencies.cmake)
 
