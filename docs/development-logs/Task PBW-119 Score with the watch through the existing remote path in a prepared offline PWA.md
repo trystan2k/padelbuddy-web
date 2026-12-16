@@ -15,6 +15,7 @@ No app code changed. New Playwright spec runs against the production build with 
 ## Files changed
 
 - `e2e/watch-offline.edge-case.spec.ts`
+- `e2e/helpers/persistence.ts`
 - `docs/plan/Plan PBW-119 …md`, `docs/plan/PBW-119-findings.md`, this log
 
 ## Key decisions
@@ -24,9 +25,11 @@ No app code changed. New Playwright spec runs against the production build with 
 - Test does not use `resetPersistence`: its reset races with service-worker install and wiped the cache (about 50% flaky). The fixture already clears state.
 - Test uses its own pages so fixture teardown and screenshots keep working.
 
+- `complete-check` first failed on an existing webkit flake (`persistence-recovery` schema-mismatch test). Cause: the seed helper loaded the app, and its late startup pass consumed the seeded record before the test navigated. Fixed in `e2e/helpers/persistence.ts` by seeding from `/manifest.json` (no app). No app code change.
+
 ## Validation performed
 
-typecheck, lint and format green. Spec passed 6/6 consecutive runs on Chromium. Independent review: 1 minor finding, fixed. `pnpm complete-check` result is in the PR.
+typecheck, lint and format green. Spec passed 6/6 consecutive runs on Chromium. Independent review: 1 minor finding, fixed. `pnpm complete-check` passed on the final code state (1245 Vitest, 129 e2e passed, 1 skipped by design).
 
 ## Risks and follow-ups
 
