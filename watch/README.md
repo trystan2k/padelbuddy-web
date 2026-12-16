@@ -79,7 +79,7 @@ More simulator-only keys:
 | `Z` | reboot: new cold start on the same bond and settings stores    |
 | `J` | jump ahead 60 s (to reach dim and sleep without waiting)       |
 
-Persistence is process memory only: the settings store is in RAM, so `Z` proves the restore path but a restart of the process always starts from defaults (or from `--locale`). The real NVS store belongs to a later slice.
+Persistence is process memory only: the settings store is in RAM, so `Z` proves the restore path but a restart of the process always starts from defaults (or from `--locale`). The firmware persists the same record in NVS (partition `padelcfg`); that path is host-tested with fakes and **NOT RUN** on hardware.
 
 ## Tests
 
@@ -106,11 +106,13 @@ Failures write `actual`, `expected`, `diff` and a `report.json` with the mismatc
 
 Latest local result (macOS): all screenshot fixtures pass.
 
-`fonts.check` also prints the generated font asset sizes (host evidence for NFR-12 / T-26). Firmware size and heap are **NOT RUN**.
+`fonts.check` also prints the generated font asset sizes (host evidence for NFR-12 / T-26). The firmware app image size comes from `build-info.json`; firmware heap and stack use are **NOT RUN**.
 
 ## CI
 
 The `watch_host` job in `.github/workflows/ci.yml` runs on `ubuntu-24.04` when `watch/**` or the workflow changes, builds, runs every label with `--no-tests=error`, and uploads the captures. The aggregate `CI` job fails if it fails. Web-only and docs-only changes skip it.
+
+The `watch_firmware` job runs on the same trigger. It clones ESP-IDF `v5.5.5` at the pinned commit, runs `tools/firmware/build.sh` (clean ESP32-S3 build, then `tools/firmware/package.py`) and uploads `padel-watch-fw-v<version>-<sha>` (binaries, `SHA256SUMS`, `build-info.json`) as a workflow artifact kept for 30 days. The aggregate `CI` job also fails if it fails. To flash an artifact or recover a watch, see [docs/firmware-flash.md](docs/firmware-flash.md) (back up first, never erase the whole flash). Hardware behaviour is **NOT RUN**.
 
 ## Layout
 
@@ -119,15 +121,17 @@ cmake/ CMakePresets.json   host build and pinned dependencies
 src/core|application|ports controller, gestures, ports (no LVGL, no SDL)
 src/ui/                    presenter, theme, components (vector icons), screens, i18n
 targets/simulator/         SDL display, mock link, scenarios, CLI, lv_conf.h
+targets/firmware/          ESP-IDF project (ESP32-S3): BSP/NVS adapters, boot, shared UI
 tools/i18n|fonts/          catalog and token generators, pinned font assets
+tools/firmware/            build.sh (pinned IDF build) and package.py (artifact)
 tests/                     bootstrap, core, application, contracts, view, simulator
 docs/                      PRDs, design, toolchain handoff
 ```
 
 ## Limitations
 
-- Host only. No ESP-IDF target, no BLE, no physical watch or iPad evidence.
+- The firmware builds in CI but has not run on a physical watch (**NOT RUN**). No BLE HID yet (the firmware pairing screen fails with `E-HID00`), no physical watch or iPad evidence.
 - Icons are hand-drawn vector strokes close to the design; they are not the design's exact glyph masks.
 - Linux CI was not run locally; the Linux image gate depends on the same pinned fonts and software renderer.
-- Mode, connection, set-up and synchronized screens are other slices; so are `settingsAuto` (PBW-132) and the real NVS store.
+- Mode, connection, set-up and synchronized screens are other slices; so are `settingsAuto` (PBW-132).
 - Panel brightness is simulated: bright frames always draw at full intensity, and dim is a black scrim. The real PWM/AMOLED levels and the display-wake path are hardware work (**NOT RUN**).

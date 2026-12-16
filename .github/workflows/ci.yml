@@ -281,6 +281,103 @@ jobs:
           path: watch/build/host-debug/screenshot-artifacts/
           retention-days: 7
 
+  watch_firmware:
+    name: Watch firmware (ESP32-S3)
+    needs: detect_changes
+    if: needs.detect_changes.outputs.watch_changed == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      # Keep in sync with watch/tools/firmware/build.sh and watch/tools/toolchain-smoke/run.sh.
+      IDF_TAG: v5.5.5
+      IDF_COMMIT: b774170ff46c393eeb5e495ea37936038d3f4f4f
+      IDF_COMPONENT_CACHE_PATH: ${{ github.workspace }}/../idf-component-cache
+      # On pull_request GITHUB_SHA is the merge commit; the artifact is named by the PR head.
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    defaults:
+      run:
+        working-directory: watch
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Install host build tools
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y git wget flex bison gperf cmake ninja-build ccache libffi-dev libssl-dev dfu-util libusb-1.0-0
+
+      - name: Set up Node.js (lv_font_conv)
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: 3.13.7
+
+      # The ESP-IDF tool set and its Python env are fixed by the IDF commit (and so by its
+      # constraints file), so the commit is the cache key.
+      - name: Cache ESP-IDF tools
+        id: espressif-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.espressif
+          key: espressif-${{ runner.os }}-py3.13.7-${{ env.IDF_COMMIT }}
+
+      - name: Cache ESP component manager
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.IDF_COMPONENT_CACHE_PATH }}
+          key: idf-components-${{ hashFiles('watch/targets/firmware/dependencies.lock') }}
+
+      - name: Install pinned ESP-IDF
+        run: |
+          git clone --depth 1 --branch "$IDF_TAG" --recurse-submodules --shallow-submodules \
+            https://github.com/espressif/esp-idf.git "$HOME/esp-idf"
+          actual="$(git -C "$HOME/esp-idf" rev-parse HEAD)"
+          if [[ "$actual" != "$IDF_COMMIT" ]]; then
+            echo "ESP-IDF $IDF_TAG is $actual, expected $IDF_COMMIT" >&2
+            exit 1
+          fi
+          "$HOME/esp-idf/install.sh" esp32s3
+
+      - name: Build and package firmware
+        env:
+          PACKAGE_DIR: ${{ runner.temp }}/fw-package
+        run: IDF_PATH="$HOME/esp-idf" tools/firmware/build.sh "$RUNNER_TEMP/fw"
+
+      - name: Resolve artifact name
+        id: artifact
+        run: |
+          pkg="$(ls -d "$RUNNER_TEMP"/fw-package/padel-watch-fw-v*)"
+          echo "dir=$pkg" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "${pkg%-*}")-${PR_HEAD_SHA:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Summarize artifact
+        run: |
+          {
+            echo "## Firmware artifact"
+            echo ""
+            echo "Hardware validation: **NOT RUN** (lab checklist, watch/docs/simulator-setup.md section 5)."
+            echo ""
+            echo '```json'
+            cat "${{ steps.artifact.outputs.dir }}/build-info.json"
+            echo '```'
+            echo ""
+            echo '```'
+            cat "${{ steps.artifact.outputs.dir }}/SHA256SUMS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v7
+        with:
+          if-no-files-found: error
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ steps.artifact.outputs.dir }}/
+          retention-days: 30
+
   ci:
     name: CI
     needs:
@@ -289,6 +386,7 @@ jobs:
       - full_checks
       - e2e_tests
       - watch_host
+      - watch_firmware
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -298,12 +396,18 @@ jobs:
           DOCS_ONLY: ${{ needs.detect_changes.outputs.docs_only }}
           WATCH_CHANGED: ${{ needs.detect_changes.outputs.watch_changed }}
           WATCH_RESULT: ${{ needs.watch_host.result }}
+          FIRMWARE_RESULT: ${{ needs.watch_firmware.result }}
           DOCS_RESULT: ${{ needs.docs_checks.result }}
           FULL_RESULT: ${{ needs.full_checks.result }}
           E2E_RESULT: ${{ needs.e2e_tests.result }}
         run: |
           if [[ "$WATCH_CHANGED" == "true" && "$WATCH_RESULT" != "success" ]]; then
             echo "Watch host CI failed with result: $WATCH_RESULT"
+            exit 1
+          fi
+
+          if [[ "$WATCH_CHANGED" == "true" && "$FIRMWARE_RESULT" != "success" ]]; then
+            echo "Watch firmware CI failed with result: $FIRMWARE_RESULT"
             exit 1
           fi
 

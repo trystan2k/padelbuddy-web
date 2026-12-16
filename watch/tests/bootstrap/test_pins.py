@@ -91,5 +91,61 @@ class Pins(unittest.TestCase):
         self.assertEqual(offenders[:5], [], "upstream or build trees are not ignored")
 
 
+def lock_versions(path: Path) -> dict:
+    """name -> version of every locked component (entry level only, not nested requirements)."""
+    versions, name = {}, None
+    in_deps = False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line == "dependencies:":
+            in_deps = True
+        elif not line.startswith(" "):
+            in_deps = False
+        if not in_deps:
+            continue
+        entry = re.match(r"^  ([\w./-]+):$", line)
+        if entry:
+            name = entry.group(1)
+        version = re.match(r"^    version: '?([^'\s]+)'?$", line)
+        if version and name:
+            versions[name] = version.group(1)
+    return versions
+
+
+class FirmwareLock(unittest.TestCase):
+    """Firmware pins: idf_component.yml, its dependencies.lock, the vendor demo lock and the handoff."""
+
+    PINS = {
+        "waveshare/esp32_s3_touch_amoled_2_06": "2.0.1",
+        "lvgl/lvgl": "9.5.0",
+        "espressif/esp_lvgl_port": "2.9.3",
+    }
+
+    def test_manifest_pins_are_exact_and_match_the_handoff(self):
+        manifest = (ROOT / "targets/firmware/main/idf_component.yml").read_text(encoding="utf-8")
+        handoff = (ROOT / "docs/toolchain-handoff.md").read_text(encoding="utf-8")
+        for name, version in self.PINS.items():
+            self.assertRegex(manifest, rf'''{re.escape(name)}: ["']{re.escape(version)}["']''')
+        self.assertRegex(manifest, r'''idf: ["']5\.5\.5["']''')
+        self.assertIn("`waveshare/esp32_s3_touch_amoled_2_06` 2.0.1", handoff)
+        self.assertIn("`lvgl/lvgl` **9.5.0**", handoff)
+        self.assertIn("`espressif/esp_lvgl_port` 2.9.3", handoff)
+
+    def test_firmware_lock_resolves_the_manifest_pins(self):
+        lock = lock_versions(ROOT / "targets/firmware/dependencies.lock")
+        for name, version in self.PINS.items():
+            self.assertEqual(lock.get(name), version, name)
+        self.assertEqual(lock.get("idf"), "5.5.5")
+        text = (ROOT / "targets/firmware/dependencies.lock").read_text(encoding="utf-8")
+        self.assertRegex(text, r"(?m)^target: esp32s3$")
+
+    def test_firmware_lock_agrees_with_the_vendor_demo_lock(self):
+        # Same board support, same LVGL and port as the toolchain smoke proved.
+        vendor = lock_versions(ROOT / "tools/toolchain-smoke/vendor-lvgl-demo.dependencies.lock")
+        lock = lock_versions(ROOT / "targets/firmware/dependencies.lock")
+        for name in (*self.PINS, "waveshare/esp_lcd_sh8601", "espressif/esp_lcd_touch",
+                     "espressif/esp_lcd_touch_ft5x06", "espressif/esp_lcd_touch_cst816s"):
+            self.assertEqual(lock.get(name), vendor.get(name), name)
+
+
 if __name__ == "__main__":
     unittest.main()

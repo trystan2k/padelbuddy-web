@@ -1,0 +1,5 @@
+# Fetched by the component manager; dependencies.lock pins them.
+managed_components/
+sdkconfig
+sdkconfig.old
+build/

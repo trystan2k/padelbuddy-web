@@ -1,0 +1,11 @@
+# Name,    Type, SubType, Offset,   Size,     Flags
+# 0x0000-0x7fff bootloader, 0x8000-0x8fff partition table (fixed by ESP-IDF).
+# nvs is the default partition: PHY calibration and, later, the BLE stack and bonds. App
+# code never opens it in this build.
+nvs,       data, nvs,     0x9000,   0x6000,
+phy_init,  data, phy,     0xf000,   0x1000,
+# padelcfg holds only the validated settings record (namespace "settings", key "v5").
+# Erasing it resets preferences and nothing else.
+padelcfg,  data, nvs,     0x10000,  0x6000,
+# App at the next 64 KB boundary after padelcfg (ends at 0x16000).
+factory,   app,  factory, 0x20000,  0x400000,

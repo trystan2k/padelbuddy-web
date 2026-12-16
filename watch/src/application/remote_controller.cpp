@@ -122,6 +122,20 @@ void RemoteController::lock() {
     state_.route = core::Route::None;
   });
 }
+void RemoteController::hardwareFault(const std::string& code) {
+  run([this, code] {
+    disarm();
+    cancelGesture();
+    clearAttempt();
+    neutral_.reset();
+    state_.busy = false;
+    state_.route = core::Route::None;
+    if (state_.phase != Phase::InitFailed) {
+      state_.phase = Phase::InitFailed;
+      state_.diagnosticCode = code;
+    }
+  });
+}
 void RemoteController::openSettings() {
   run([this] { openSettingsNow(); });
 }
