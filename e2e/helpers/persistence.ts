@@ -68,7 +68,10 @@ async function ensureAppOrigin(page: Page): Promise<void> {
     return;
   }
 
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  // Use a static same-origin document, not the app: a booting app instance runs its startup
+  // persistence pass after the seed is written and can consume the seeded record (e.g. reset a
+  // schema-mismatch one) before the test navigates.
+  await page.goto('/manifest.json', { waitUntil: 'domcontentloaded' });
 }
 
 async function putRecord(page: Page, record: unknown): Promise<void> {
