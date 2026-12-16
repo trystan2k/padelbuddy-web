@@ -25,6 +25,8 @@ enum class Icon : std::uint8_t {
   Upload,
   Settings,
   Dim,
+  Lock,
+  Alert,
 };
 
 // Operator command a message button asks for. The UI never talks to the transport.
@@ -81,6 +83,7 @@ struct RemoteView {
   std::uint32_t tagInk = 0;
   std::uint32_t tagBg = 0;
   bool controlsEnabled = false;
+  bool controlsBlocked = false;  // armed, but an attempt is in flight: shown dimmed
   Footer footer = Footer::HoldToUnlock;
   std::string holdLabel;
   int holdProgressPermille = 0;

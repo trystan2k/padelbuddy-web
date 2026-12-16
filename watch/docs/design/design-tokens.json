@@ -134,6 +134,11 @@
       "case": "upper",
       "tracking": 0.06
     },
+    "chip": {
+      "family": "ui",
+      "weight": 700,
+      "size": 26
+    },
     "micro": {
       "family": "ui",
       "weight": 600,

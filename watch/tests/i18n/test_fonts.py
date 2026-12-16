@@ -61,7 +61,7 @@ class Fonts(unittest.TestCase):
         self.assertEqual(
             names,
             sorted(f"pb_font_{s}.c" for s in
-                   ("title", "team", "body", "buttonLg", "button", "status", "strip", "micro")),
+                   ("title", "team", "body", "buttonLg", "button", "status", "strip", "micro", "chip")),
         )
 
     def test_altered_font_fails_check(self):

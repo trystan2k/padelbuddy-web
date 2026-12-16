@@ -19,14 +19,10 @@
 /* Software renderer only; the SDL adapter in targets/simulator owns the window. */
 #define LV_USE_DRAW_SW 1
 #define LV_USE_SDL 0
+#define LV_USE_LINE 1
 
 /* Text is UTF-8; fonts are generated from the pinned Barlow files. */
 #define LV_FONT_DEFAULT &lv_font_montserrat_14
-/* Symbol glyphs for icons come from the built-in Montserrat sizes. */
 #define LV_FONT_MONTSERRAT_14 1
-#define LV_FONT_MONTSERRAT_16 1
-#define LV_FONT_MONTSERRAT_18 1
-#define LV_FONT_MONTSERRAT_22 1
-#define LV_FONT_MONTSERRAT_44 1
 
 #endif /* PADEL_LV_CONF_H */

@@ -13,7 +13,6 @@ using core::Target;
 using theme::Text;
 
 constexpr int kScreenW = 410;
-constexpr int kScreenH = 502;
 constexpr int kBandW = kScreenW - 2 * kSpaceBandInset;
 constexpr int kBorder = 2;
 constexpr int kBandInner = kSpaceMd + kBorder;  // content inset inside a band
@@ -33,7 +32,7 @@ void statusBar(lv_obj_t* parent, const StatusView& s, int phaseDeg) {
     spinnerArc(parent, {iconCx - kIconStatus / 2, cy - kIconStatus / 2, kIconStatus, kIconStatus}, s.ink,
                2, phaseDeg, false);
   } else {
-    iconGlyph(parent, s.icon, s.ink, kIconStatus, iconCx, cy);
+    drawIcon(parent, s.icon, s.ink, kIconStatus, iconCx, cy);
   }
   const int labelX = kSpaceStatusInset + kIconStatus + kSpaceXs;
   leftAlign(text(parent, {labelX, cy - 12, 200, 24}, s.label, Text::Status, s.ink));
@@ -77,8 +76,9 @@ void messageScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScr
 
   // Actions are anchored to the bottom, primary above secondary.
   const int cx = kScreenW / 2;
-  const int bottom = kScreenH - kBottomInset;
-  int actionsTop = bottom;
+  // The message layout is a 454 px tall column: below the status bar when there is one.
+  const int bottom = regionTop + 454 - kBottomInset;
+  int actionsTop = regionTop + 454 - kSpaceMd;
   Rect secondary{cx - kSizeSecondaryActionW / 2, bottom - kSizeSecondaryActionH, kSizeSecondaryActionW,
                  kSizeSecondaryActionH};
   Rect primary{cx - kSizePrimaryActionW / 2, bottom - kSizePrimaryActionH, kSizePrimaryActionW,
@@ -100,48 +100,49 @@ void messageScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScr
   {
     lv_point_t size;
     lv_text_get_size(&size, m.title.c_str(), titleFont, 0, 0, kTitleW, LV_TEXT_FLAG_NONE);
-    titleLines = std::clamp(size.y / std::max(1, titleLine), 1, 2);
+    titleLines = std::clamp(size.y / std::max(1, static_cast<int>(lv_font_get_line_height(titleFont))), 1, 2);
   }
-  const int titleH = titleLines * titleLine;
+  const int titleH = titleLine + (titleLines - 1) * kFontTitleLine;
   const int bodyH = lv_font_get_line_height(bodyFont);
   int bodyLines = 0;
   if (!m.body.empty()) {
     lv_point_t size;
     lv_text_get_size(&size, m.body.c_str(), bodyFont, 0, 0, 300, LV_TEXT_FLAG_NONE);
-    bodyLines = std::max(1, size.y / std::max(1, bodyH));
+    bodyLines = std::max(1, size.y / std::max(1, static_cast<int>(lv_font_get_line_height(bodyFont))));
   }
   const int chipH = 42;
-  int blockH = kSizeIconRing + kSpaceMd + titleH;
-  if (bodyLines > 0) blockH += kSpaceMd + bodyLines * bodyH;
-  if (!m.chip.empty()) blockH += kSpaceMd + chipH;
-  if (m.loadingBar) blockH += kSpaceMd + 4;
-  int y = regionTop + (actionsTop - kSpaceMd - regionTop - blockH) / 2;
+  int blockH = kSizeIconRing + kSpaceLg + titleH;
+  if (bodyLines > 0) blockH += kSpaceLg + bodyH + (bodyLines - 1) * kFontBodyLine;
+  if (!m.chip.empty()) blockH += kSpaceMd + 1 + chipH;
+  if (m.loadingBar) blockH += kSpaceMd + 6;
+  int y = regionTop + (actionsTop - regionTop - blockH) / 2 - 3;
 
   const Rect ring{cx - kSizeIconRing / 2, y, kSizeIconRing, kSizeIconRing};
   box(parent, ring, m.halo ? m.halo : kColorBg, kSizeIconRing / 2, 3, m.ring);
   if (m.ringArc) {
     spinnerArc(parent, ring, *m.ringArc, 3, phaseDeg, false);
   }
-  iconGlyph(parent, m.icon, m.iconInk, kIconHero, cx, y + kSizeIconRing / 2);
-  y += kSizeIconRing + kSpaceMd;
+  drawIcon(parent, m.icon, m.iconInk, kIconHero, cx, y + kSizeIconRing / 2);
+  y += kSizeIconRing + kSpaceLg;
 
-  text(parent, {cx - kTitleW / 2, y, kTitleW, titleH}, m.title, Text::Title, kColorTextPrimary, titleLines > 1);
+  text(parent, {cx - kTitleW / 2, y, kTitleW, titleH}, m.title, Text::Title, kColorTextPrimary, titleLines > 1,
+       kFontTitleLine);
   y += titleH;
   if (bodyLines > 0) {
-    y += kSpaceMd;
-    text(parent, {cx - 150, y, 300, bodyLines * bodyH}, m.body, Text::Body, kColorTextSecondary, true);
-    y += bodyLines * bodyH;
+    y += kSpaceLg;
+    text(parent, {cx - 150, y, 300, bodyH}, m.body, Text::Body, kColorTextSecondary, true, kFontBodyLine);
+    y += bodyH + (bodyLines - 1) * kFontBodyLine;
   }
   if (!m.chip.empty()) {
-    y += kSpaceMd;
-    const int w = textWidth(m.chip, Text::Title) + 2 * kSpaceXl;
+    y += kSpaceMd + 1;
+    const int w = textWidth(m.chip, Text::Chip) + 2 * kSpaceLg;
     box(parent, {cx - w / 2, y, w, chipH}, kColorSurface1, kSpaceMd, 1, kColorLine1);
-    text(parent, {cx - w / 2, y, w, chipH}, m.chip, Text::Title, kColorTextPrimary);
+    text(parent, {cx - w / 2, y, w, chipH}, m.chip, Text::Chip, kColorTextPrimary);
     y += chipH;
   }
   if (m.loadingBar) {
     y += kSpaceMd;
-    box(parent, {cx - 60, y, 120, 4}, kColorSurface3, 2);
+    box(parent, {cx - 80, y, 160, 6}, kColorSurface3, 3);
   }
 
   if (m.primary) actionButton(parent, *m.primary, true, primary, built);
@@ -174,30 +175,43 @@ void minusGlyph(lv_obj_t* parent, Rect r, std::uint32_t ink) {
   bar(parent, {r.x + (r.w - kIconMinus) / 2, r.y + (r.h - t) / 2, kIconMinus, t}, ink);
 }
 
-void control(lv_obj_t* parent, Rect r, bool plus, const TeamStyle& team, bool enabled, bool pressed,
-             bool pending, int phaseDeg) {
+void control(lv_obj_t* parent, Rect r, bool plus, const TeamStyle& team, bool enabled, bool blocked,
+             bool pressed, bool pending, int phaseDeg) {
   std::uint32_t fill;
   std::uint32_t border = 0;
   int borderW = 0;
   std::uint32_t glyph;
+  lv_opa_t fillOpa = LV_OPA_COVER;
+  Rect shape = r;
   if (pressed || pending) {
     fill = plus ? team.tint : kColorSurface3;
     glyph = plus ? team.pressedGlyph : kColorTextPrimary;
+    // Press feedback: tint and a 0.96 scale around the centre.
+    shape.w = static_cast<int>(r.w * kMotionPressScale);
+    shape.h = static_cast<int>(r.h * kMotionPressScale);
+    shape.x = r.x + (r.w - shape.w) / 2;
+    shape.y = r.y + (r.h - shape.h) / 2;
   } else if (enabled) {
     fill = plus ? team.fill : kColorSurface2;
     glyph = plus ? team.on : kColorTextPrimary;
     borderW = plus ? 0 : kBorder;
     border = kColorLine2;
+  } else if (blocked) {
+    // Armed while a local attempt is in flight: dimmed, not disabled.
+    fill = plus ? team.fill : kColorSurface2;
+    fillOpa = plus ? 115 : LV_OPA_COVER;
+    glyph = kColorTextTertiary;
   } else {
     fill = kColorSurface1;
     glyph = kColorLine1;
     borderW = kBorder;
     border = kColorSurface3;
   }
-  box(parent, r, fill, plus ? kRadiusPlus : kRadiusMinus, borderW, border);
+  lv_obj_t* body = box(parent, shape, fill, plus ? kRadiusPlus : kRadiusMinus, borderW, border);
+  lv_obj_set_style_bg_opa(body, fillOpa, 0);
   if (pending) {
     const int d = 44;
-    spinnerArc(parent, {r.x + (r.w - d) / 2, r.y + (r.h - d) / 2, d, d}, glyph, 4, phaseDeg, false);
+    spinnerArc(parent, {r.x + (r.w - d) / 2, r.y + (r.h - d) / 2, d, d}, glyph, 5, phaseDeg, false, 270);
   } else if (plus) {
     plusGlyph(parent, r, glyph);
   } else {
@@ -218,7 +232,7 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
     const int group = kIconToast + kSpaceXs + textW;
     const int startX = cx - group / 2;
     const int midY = rect.y + rect.h / 2;
-    iconGlyph(parent, r.toast->icon, r.toast->ink, kIconToast, startX + kIconToast / 2, midY);
+    drawIcon(parent, r.toast->icon, r.toast->ink, kIconToast, startX + kIconToast / 2, midY);
     leftAlign(text(parent, {startX + kIconToast + kSpaceXs, rect.y, textW + 4, rect.h}, r.toast->text,
                    Text::Status, r.toast->ink));
   } else {
@@ -258,10 +272,10 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
     bool pressed = false;
     bool pending = false;
     state(minusTargets[i], pressed, pending);
-    control(parent, minus, false, teams[i], r.controlsEnabled, pressed, pending, phaseDeg);
+    control(parent, minus, false, teams[i], r.controlsEnabled, r.controlsBlocked, pressed, pending, phaseDeg);
     built.regions.push_back({HitRegion::Kind::Remote, minusTargets[i], minus});
     state(plusTargets[i], pressed, pending);
-    control(parent, plus, true, teams[i], r.controlsEnabled, pressed, pending, phaseDeg);
+    control(parent, plus, true, teams[i], r.controlsEnabled, r.controlsBlocked, pressed, pending, phaseDeg);
     built.regions.push_back({HitRegion::Kind::Remote, plusTargets[i], plus});
     cards.push_back({HitRegion::Kind::Remote, Target::Card, band});
   }
@@ -279,7 +293,7 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
       const int textW = textWidth(*pill.label, Text::Button);
       const int group = kIconToast + kSpaceXs + textW;
       const int startX = pill.rect.x + (pill.rect.w - group) / 2;
-      iconGlyph(parent, pill.icon, kColorTextSecondary, kIconToast, startX + kIconToast / 2,
+      drawIcon(parent, pill.icon, kColorTextSecondary, kIconToast, startX + kIconToast / 2,
                 pill.rect.y + pill.rect.h / 2);
       leftAlign(text(parent, {startX + kIconToast + kSpaceXs, pill.rect.y, textW + 4, pill.rect.h},
                      *pill.label, Text::Button, kColorTextSecondary));
@@ -290,7 +304,7 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
     const Rect settings{x0, footerY, kSizeSettingsIconW, kSizeSettingsIconH};
     const Rect hold{x0 + kSizeSettingsIconW + kSpaceMd, footerY, kSizeEnableBarW, kSizeEnableBarH};
     box(parent, settings, kColorSurface2, kRadiusPill, 1, kColorLine1);
-    iconGlyph(parent, Icon::Settings, kColorTextSecondary, kIconToast, settings.x + settings.w / 2,
+    drawIcon(parent, Icon::Settings, kColorTextSecondary, kIconToast, settings.x + settings.w / 2,
               settings.y + settings.h / 2);
     built.regions.push_back({HitRegion::Kind::Inert, Target::Other, settings});
     box(parent, hold, kColorBg, kRadiusPill, kBorder, kColorTextPrimary);
@@ -299,7 +313,12 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
       box(parent, {hold.x + kBorder, hold.y + kBorder, std::max(inner, 1), hold.h - 2 * kBorder},
           kColorSurface3, kRadiusPill - kBorder);
     }
-    text(parent, hold, r.holdLabel, Text::Button, kColorTextPrimary);
+    const int holdW = textWidth(r.holdLabel, Text::Button);
+    const int group = kIconToast + kSpaceXs + holdW;
+    const int startX = hold.x + (hold.w - group) / 2;
+    drawIcon(parent, Icon::Lock, kColorTextPrimary, kIconToast, startX + kIconToast / 2, hold.y + hold.h / 2);
+    leftAlign(text(parent, {startX + kIconToast + kSpaceXs, hold.y, holdW + 4, hold.h}, r.holdLabel, Text::Button,
+                   kColorTextPrimary));
     built.regions.push_back({HitRegion::Kind::Remote, Target::UnlockBar, hold});
   }
 

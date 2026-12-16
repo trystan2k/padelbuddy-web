@@ -176,7 +176,7 @@ std::optional<ToastView> toast(const core::RemoteState& s, Locale l) {
     case Feedback::NotSent:
       return ToastView{Icon::Close, text(l, Key::FeedbackNotSent), kColorErrorBg, kColorErrorInk};
     case Feedback::Uncertain:
-      return ToastView{Icon::Chip, text(l, Key::FeedbackUncertain), kColorWarningBg, kColorWarningInk};
+      return ToastView{Icon::Alert, text(l, Key::FeedbackUncertain), kColorWarningBg, kColorWarningInk};
     case Feedback::Busy:
       return ToastView{Icon::Timer, text(l, Key::FeedbackBusy), kColorSurface3, kColorTextPrimary};
     case Feedback::None:
@@ -198,6 +198,7 @@ RemoteView remote(const core::RemoteState& s, const ViewContext& c) {
     r.tagBg = kColorErrorBg;
   }
   r.controlsEnabled = s.linkUsable && s.armed && !s.busy && !s.uncertain;
+  r.controlsBlocked = s.linkUsable && s.armed && s.busy;
   // With no usable link there is nothing to unlock, so the armed footer stays up.
   r.footer = (s.linkUsable && !s.armed) ? Footer::HoldToUnlock : Footer::DimSettings;
   r.holdLabel = text(l, Key::ControlHoldToUnlock);

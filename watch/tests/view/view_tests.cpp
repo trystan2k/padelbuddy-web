@@ -157,11 +157,6 @@ std::set<std::string> allowedTexts(const ViewModel& vm) {
   add(vm.remote.teamA);
   add(vm.remote.teamB);
   if (vm.remote.toast) add(vm.remote.toast->text);
-  for (ui::Icon icon : {ui::Icon::Product, ui::Icon::Bluetooth, ui::Icon::Check, ui::Icon::Close, ui::Icon::Chip,
-                        ui::Icon::Timer, ui::Icon::NoLink, ui::Icon::Keyboard, ui::Icon::Upload,
-                        ui::Icon::Settings, ui::Icon::Dim}) {
-    out.insert(ui::symbol(icon));
-  }
   return out;
 }
 

@@ -104,3 +104,51 @@ add_test(NAME watch.view.cli COMMAND "${Python3_EXECUTABLE}" -m unittest -v test
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/view")
 set_tests_properties(watch.view.cli PROPERTIES LABELS view
   ENVIRONMENT "PADEL_SIM_EXE=$<TARGET_FILE:padel-watch-sim>")
+
+# --- named screenshot gate (label: screenshot) ---
+# Pillow comes from hashed requirements into a venv in the build tree (network on first
+# configure only). The comparator, manifest and policy live in tests/simulator/.
+set(PADEL_SHOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/simulator")
+set(PADEL_SHOT_VENV "${CMAKE_BINARY_DIR}/screenshot-venv")
+file(SHA256 "${PADEL_SHOT_DIR}/requirements.txt" PADEL_SHOT_REQ_SHA)
+set(PADEL_SHOT_STAMP "${PADEL_SHOT_VENV}/.requirements-${PADEL_SHOT_REQ_SHA}")
+if(NOT EXISTS "${PADEL_SHOT_STAMP}")
+  message(STATUS "Installing pinned Pillow into ${PADEL_SHOT_VENV}")
+  execute_process(COMMAND "${Python3_EXECUTABLE}" -m venv "${PADEL_SHOT_VENV}" RESULT_VARIABLE venv_rc)
+  execute_process(
+    COMMAND "${PADEL_SHOT_VENV}/bin/python" -m pip install --quiet --disable-pip-version-check
+      --require-hashes --only-binary=:all: -r "${PADEL_SHOT_DIR}/requirements.txt"
+    RESULT_VARIABLE pip_rc)
+  if(NOT venv_rc EQUAL 0 OR NOT pip_rc EQUAL 0)
+    message(FATAL_ERROR "Could not install the hashed Pillow requirements (needs network once)")
+  endif()
+  file(WRITE "${PADEL_SHOT_STAMP}" "")
+endif()
+set(PADEL_SHOT_PY "${PADEL_SHOT_VENV}/bin/python")
+set(PADEL_SHOT_ARTIFACTS "${CMAKE_BINARY_DIR}/screenshot-artifacts")
+set(PADEL_SHOT_ENV "PADEL_WATCH_ROOT=${PROJECT_SOURCE_DIR}" "PADEL_SIM_EXE=$<TARGET_FILE:padel-watch-sim>")
+
+add_test(NAME watch.screen.manifest COMMAND "${PADEL_SHOT_PY}" -m unittest -v test_manifest
+  WORKING_DIRECTORY "${PADEL_SHOT_DIR}")
+add_test(NAME watch.screen.comparator COMMAND "${PADEL_SHOT_PY}" -m unittest -v test_comparator
+  WORKING_DIRECTORY "${PADEL_SHOT_DIR}")
+set_tests_properties(watch.screen.manifest watch.screen.comparator PROPERTIES
+  LABELS screenshot ENVIRONMENT "${PADEL_SHOT_ENV}")
+
+file(READ "${PADEL_SHOT_DIR}/screens.json" PADEL_SHOT_MANIFEST)
+string(JSON PADEL_SHOT_COUNT LENGTH "${PADEL_SHOT_MANIFEST}" fixtures)
+math(EXPR PADEL_SHOT_LAST "${PADEL_SHOT_COUNT} - 1")
+foreach(pair "es-ES;es" "en;en" "pt-BR;pt")
+  list(GET pair 0 shot_locale)
+  list(GET pair 1 shot_dir)
+  foreach(i RANGE ${PADEL_SHOT_LAST})
+    string(JSON shot_fixture MEMBER "${PADEL_SHOT_MANIFEST}" fixtures ${i})
+    add_test(NAME watch.screen.${shot_dir}.${shot_fixture}
+      COMMAND "${PADEL_SHOT_PY}" "${PADEL_SHOT_DIR}/compare-screenshot.py" fixture
+        --exe "$<TARGET_FILE:padel-watch-sim>" --locale ${shot_locale} --fixture ${shot_fixture}
+        --manifest "${PADEL_SHOT_DIR}/screens.json"
+        --screens-dir "${PROJECT_SOURCE_DIR}/docs/design/screens"
+        --artifacts "${PADEL_SHOT_ARTIFACTS}" --always)
+    set_tests_properties(watch.screen.${shot_dir}.${shot_fixture} PROPERTIES LABELS screenshot)
+  endforeach()
+endforeach()

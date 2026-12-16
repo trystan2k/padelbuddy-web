@@ -77,7 +77,7 @@ class Pins(unittest.TestCase):
         for name in ("i18n_catalog.gen.h", "i18n_catalog.gen.cpp", "design_tokens.gen.h",
                      "fonts.gen.h", "fonts.gen.cpp", "fonts.manifest.json"):
             self.assertTrue((gen / name).is_file(), name)
-        self.assertEqual(len(list(gen.glob("pb_font_*.c"))), 8)
+        self.assertEqual(len(list(gen.glob("pb_font_*.c"))), 9)
 
     def test_simulator_executable_location(self):
         self.assertTrue((BUILD / "bin" / "padel-watch-sim").is_file())

@@ -22,7 +22,7 @@ add_custom_command(
   VERBATIM)
 
 # --- pinned Barlow TTFs -> LVGL C fonts (HID text styles only) ---
-set(PADEL_FONT_NAMES title team body buttonLg button status strip micro)
+set(PADEL_FONT_NAMES title team body buttonLg button status strip micro chip)
 set(PADEL_FONT_OUTPUTS "${PADEL_GEN_DIR}/fonts.gen.h" "${PADEL_GEN_DIR}/fonts.gen.cpp" "${PADEL_GEN_DIR}/fonts.manifest.json")
 foreach(name ${PADEL_FONT_NAMES})
   list(APPEND PADEL_FONT_OUTPUTS "${PADEL_GEN_DIR}/pb_font_${name}.c")
@@ -74,6 +74,7 @@ add_library(padel_ui STATIC
   "${PROJECT_SOURCE_DIR}/src/ui/i18n/case.cpp"
   "${PROJECT_SOURCE_DIR}/src/ui/theme/theme.cpp"
   "${PROJECT_SOURCE_DIR}/src/ui/components/components.cpp"
+  "${PROJECT_SOURCE_DIR}/src/ui/components/icons.cpp"
   "${PROJECT_SOURCE_DIR}/src/ui/presenter/presenter.cpp"
   "${PROJECT_SOURCE_DIR}/src/ui/screens/screens.cpp"
   "${PROJECT_SOURCE_DIR}/src/ui/screens/ui_host.cpp"

@@ -23,11 +23,11 @@ lv_obj_t* box(lv_obj_t* parent, Rect r, std::uint32_t bg, int radius, int border
               std::uint32_t border = 0);
 // Single line (clipped) or wrapped text. Upper-case styles are upper-cased here.
 lv_obj_t* text(lv_obj_t* parent, Rect r, const std::string& s, theme::Text style, std::uint32_t ink,
-               bool wrap = false);
-lv_obj_t* iconGlyph(lv_obj_t* parent, Icon icon, std::uint32_t ink, int px, int cx, int cy);
+               bool wrap = false, int lineHeight = 0);
+// Stroked vector icon (polylines and outlines on a 24-unit grid) centred on (cx, cy).
+lv_obj_t* drawIcon(lv_obj_t* parent, Icon icon, std::uint32_t ink, int px, int cx, int cy);
 lv_obj_t* spinnerArc(lv_obj_t* parent, Rect r, std::uint32_t ink, int thickness, int phaseDeg,
-                     bool track = true);
+                     bool track = true, int sweepDeg = 100);
 int textWidth(const std::string& s, theme::Text style);
-const char* symbol(Icon icon);
 
 }  // namespace padel::ui

@@ -37,3 +37,6 @@ docs/plan/*.diff
 
 # Native watch simulator build tree and fetched dependencies
 watch/build/
+
+# Python bytecode from the watch tooling tests
+__pycache__/

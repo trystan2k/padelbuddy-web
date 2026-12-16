@@ -20,6 +20,7 @@ const char* name(Text style) {
     case Text::Status: return "status";
     case Text::Strip: return "strip";
     case Text::Micro: return "micro";
+    case Text::Chip: return "chip";
   }
   return "body";
 }
@@ -48,13 +49,6 @@ int trackingPx(Text style) {
     case Text::Micro: return static_cast<int>(std::lround(tokens::kFontMicroTracking * tokens::kFontMicroSize));
     default: return 0;
   }
-}
-
-const lv_font_t* iconFont(int px) {
-  if (px >= tokens::kIconHero) return &lv_font_montserrat_44;
-  if (px >= tokens::kIconRow) return &lv_font_montserrat_22;
-  if (px >= tokens::kIconStatus) return &lv_font_montserrat_18;
-  return &lv_font_montserrat_16;
 }
 
 }  // namespace padel::ui::theme
