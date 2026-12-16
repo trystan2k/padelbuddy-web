@@ -83,7 +83,7 @@ void BleHidTransport::cancelPairing() {
 
 void BleHidTransport::startReconnect(const ports::PeerId& peer) {
   if (mode_ == Mode::Pairing) {
-    endPairingWindow();
+    endPairingWindow(false);  // the bond named here is the one to reconnect to
   }
   mode_ = Mode::Reconnecting;
   reconnectPeer_ = peer;
@@ -103,7 +103,7 @@ void BleHidTransport::rejectPeer(const ports::PeerId& peer) {
   link_ = Link::None;
   dropConnection();
   if (newBond) {
-    driver_.deleteBond(peer);  // a host the controller refused must not keep a bond
+    removeNewBond(peer);  // a host the controller refused must not keep a bond
   }
   if (mode_ == Mode::Reconnecting) {
     countFailure();
@@ -150,12 +150,12 @@ void BleHidTransport::submitReport(std::uint32_t epoch, std::uint32_t attemptId,
   }
   if (link_ != Link::Accepted || pending_) {
     // No usable link, or a report is already in flight: refuse, never queue.
-    emitReportResult({0, epoch, attemptId, stage}, false);
+    emitReportResult({0, epoch, attemptId, stage, 0}, false);
     return;
   }
   epoch_ = epoch;
   epochBumpedByDisconnect_ = false;
-  pending_ = Pending{++lastToken_, epoch, attemptId, stage};
+  pending_ = Pending{++lastToken_, epoch, attemptId, stage, clock_.nowMs() + kReportTimeoutMs};
   if (trace_) {
     trace_(formatReportTrace(stage, report));
   }
@@ -205,18 +205,25 @@ void BleHidTransport::onConnected(const DriverEvent& event) {
                            event.peer != *reconnectPeer_;
   if (mode_ == Mode::Idle || unknownHost || link_ != Link::None) {
     dropConnection();  // nobody asked for a host now, or it is not the bonded one
+    return;
+  }
+  if (mode_ == Mode::Reconnecting) {
+    securityDeadlineMs_ = clock_.nowMs() + kSecurityDeadlineMs;
   }
 }
 
 void BleHidTransport::onSecured(const DriverEvent& event) {
   if (closing_) {
-    if (event.newBond && link_ == Link::None) {
-      driver_.deleteBond(event.peer);  // a host we are already dropping must not keep a new bond
+    if (event.newBond && link_ == Link::None && mode_ != Mode::Reconnecting) {
+      removeNewBond(event.peer);  // a host we are already dropping must not keep a new bond
+    } else if (event.newBond && link_ == Link::None) {
+      driver_.deleteBond(event.peer);  // reconnecting: another bond is the real one, remove by id only
     }
     return;
   }
   connected_ = true;
   advertising_ = false;
+  securityDeadlineMs_.reset();  // it secured in time
   if (link_ != Link::None) {
     return;
   }
@@ -224,7 +231,7 @@ void BleHidTransport::onSecured(const DriverEvent& event) {
     if (!windowOpen()) {
       dropConnection();
       if (event.newBond) {
-        driver_.deleteBond(event.peer);  // too late: the window is closed
+        removeNewBond(event.peer);  // too late: the window is closed
       }
       return;
     }
@@ -267,7 +274,7 @@ void BleHidTransport::onSecured(const DriverEvent& event) {
   }
   dropConnection();  // nobody asked for a host now, so nobody may bond
   if (event.newBond) {
-    driver_.deleteBond(event.peer);
+    removeNewBond(event.peer);
   }
 }
 
@@ -285,6 +292,7 @@ void BleHidTransport::onSecurityFailed() {
 void BleHidTransport::onDisconnected() {
   connected_ = false;
   advertising_ = false;
+  securityDeadlineMs_.reset();
   if (closing_) {
     closing_ = false;
     resumeAdvertising();
@@ -308,6 +316,9 @@ void BleHidTransport::onDisconnected() {
       countFailure();
     }
   } else {
+    if (mode_ == Mode::Pairing) {
+      purgeOrphanBond();  // it authenticated, then dropped before the controller accepted it
+    }
     resumeAdvertising();
   }
 }
@@ -327,6 +338,18 @@ void BleHidTransport::onAdvertisingEnded() {
 
 void BleHidTransport::tick() {
   const std::uint64_t now = clock_.nowMs();
+  if (securityDeadlineMs_ && now >= *securityDeadlineMs_) {
+    securityDeadlineMs_.reset();
+    if (mode_ == Mode::Reconnecting && link_ == Link::None && connected_) {
+      dropConnection();
+      countFailure();
+    }
+  }
+  if (pending_ && now >= pending_->deadlineMs) {
+    const Pending stuck = *pending_;
+    pending_.reset();  // freed, not retried; a late driver result is stale
+    emitReportResult(stuck, false);
+  }
   if (mode_ == Mode::Pairing && now >= windowEndMs_) {
     const std::uint32_t id = pairingId_;
     endPairingWindow();
@@ -341,7 +364,7 @@ void BleHidTransport::tick() {
 
 // --- helpers -----------------------------------------------------------------
 
-void BleHidTransport::endPairingWindow() {
+void BleHidTransport::endPairingWindow(bool purge) {
   mode_ = Mode::Idle;
   pairingId_ = 0;
   if (advertising_) {
@@ -351,9 +374,26 @@ void BleHidTransport::endPairingWindow() {
   if (connected_ && link_ == Link::None) {
     dropConnection();  // an unfinished pairing attempt
   }
+  if (purge && link_ == Link::None) {
+    purgeOrphanBond();
+  }
+}
+
+void BleHidTransport::purgeOrphanBond() {
+  // A window only opens with no bond, so any bond present with no link handed to the controller
+  // was stored by the stack at authentication for a host that never became usable.
+  if (const auto orphan = driver_.bondedPeer()) {
+    driver_.deleteBond(*orphan);
+  }
+}
+
+void BleHidTransport::removeNewBond(const ports::PeerId& peer) {
+  driver_.deleteBond(peer);
+  purgeOrphanBond();
 }
 
 void BleHidTransport::dropConnection() {
+  securityDeadlineMs_.reset();
   if (!connected_) {
     return;
   }

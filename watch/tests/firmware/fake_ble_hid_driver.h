@@ -65,18 +65,28 @@ class FakeBleHidDriver : public firmware::BleHidDriver {
     advertising = false;
     deliver(e);
   }
-  // Link encrypted. A new bond is kept the way the stack keeps it.
-  void secured(const ports::PeerId& peer, bool newBond, bool supported = true) {
+  // The real stack stores the bond when authentication completes, and the driver posts Secured
+  // only later, on the host's first encrypted subscribe. Tests can stage the two separately.
+  // `newBond` mirrors the driver's `!hadBondAtConnect`: a new bond exists only when none did, so
+  // the fake keeps one bond and never replaces it.
+  void authenticated(const ports::PeerId& peer, bool newBond = true, bool supported = true) {
+    if (newBond && supported && !bond) {
+      bond = peer;
+    }
+  }
+  void subscribed(const ports::PeerId& peer, bool newBond, bool supported = true) {
     firmware::DriverEvent e;
     e.kind = firmware::DriverEvent::Kind::Secured;
     e.peer = peer;
     e.newBond = newBond;
     e.supported = supported;
-    if (newBond && supported && !bond) {  // one authorized host: an existing bond is kept
-      bond = peer;
-    }
     advertising = false;
     deliver(e);
+  }
+  // Authentication and subscribe back to back (the common case).
+  void secured(const ports::PeerId& peer, bool newBond, bool supported = true) {
+    authenticated(peer, newBond, supported);
+    subscribed(peer, newBond, supported);
   }
   void disconnected() { emit(firmware::DriverEvent::Kind::Disconnected); }
   void securityFailed() { emit(firmware::DriverEvent::Kind::SecurityFailed); }

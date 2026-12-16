@@ -4,7 +4,7 @@
 
 namespace padel::firmware {
 
-ports::PeerId makePeerId(const std::array<std::uint8_t, 6>& address) {
+void formatPeerId(const std::array<std::uint8_t, 6>& address, char (&out)[kPeerIdChars]) {
   // FNV-1a over a fixed domain tag and the address.
   std::uint32_t hash = 2166136261u;
   const auto mix = [&hash](std::uint8_t byte) {
@@ -17,8 +17,12 @@ ports::PeerId makePeerId(const std::array<std::uint8_t, 6>& address) {
   for (const std::uint8_t byte : address) {
     mix(byte);
   }
-  char text[16];
-  std::snprintf(text, sizeof(text), "peer-%08x", static_cast<unsigned>(hash));
+  std::snprintf(out, sizeof(out), "peer-%08x", static_cast<unsigned>(hash));
+}
+
+ports::PeerId makePeerId(const std::array<std::uint8_t, 6>& address) {
+  char text[kPeerIdChars];
+  formatPeerId(address, text);
   return text;
 }
 

@@ -20,6 +20,8 @@ using TKind = ports::TransportEvent::Kind;
 
 namespace {
 
+std::uint64_t BleHidTransportDeadline() { return firmware::BleHidTransport::kSecurityDeadlineMs; }
+
 // Bare adapter with a recording sink, for rules the controller never exercises.
 struct Bare {
   sim::ManualClock clock;
@@ -51,6 +53,9 @@ TEST("peer id is stable, opaque and does not contain the address") {
   CHECK_EQ(id.substr(0, 5), std::string("peer-"));
   CHECK(id.find("aabbcc") == std::string::npos);
   CHECK(id.find("AABBCC") == std::string::npos);
+  char fixed[firmware::kPeerIdChars];  // the allocation-free form used in stack callbacks agrees
+  firmware::formatPeerId(a, fixed);
+  CHECK_EQ(std::string(fixed), id);
 }
 
 // --- pairing -----------------------------------------------------------------
@@ -518,6 +523,198 @@ TEST("commanded disconnect after a failed neutral does not look like a link loss
   CHECK(r.driver.advertising);
   r.reconnectToVerify();
   CHECK(r.state().phase == Phase::VerifyPwa);
+}
+
+// --- bond stored at authentication, usable only at subscribe ------------------
+
+TEST("window ends between authentication and subscribe: no orphan bond, next pairing allowed") {
+  BleRig r;
+  r.boot();
+  r.controller->operatorStartPairing();
+  r.driver.connected();
+  r.driver.authenticated(kHost);  // the stack stored the bond; the host has not subscribed yet
+  CHECK(r.bonds.bonded().has_value());
+  r.advance(r.windowMs());
+  r.tick();
+  CHECK(r.state().phase == Phase::PairTimeout);
+  CHECK(!r.bonds.bonded().has_value());
+  CHECK_EQ(r.sentCount(), 0u);
+  r.driver.disconnected();  // the stack confirms the drop
+
+  r.controller->operatorStartPairing();  // an orphan bond would block this
+  CHECK(r.state().phase == Phase::Pairing);
+  CHECK_EQ(r.driver.count(Call::AdvertiseOpen), 2u);
+
+  r.reboot();  // and nothing reconnects to a host the controller never accepted
+  CHECK(r.state().phase == Phase::NoBond);
+}
+
+TEST("cancel between authentication and subscribe leaves no bond") {
+  BleRig r;
+  r.boot();
+  r.controller->operatorStartPairing();
+  r.driver.connected();
+  r.driver.authenticated(kHost);
+  r.controller->operatorCancelPairing();
+  CHECK(r.state().phase == Phase::NoBond);
+  CHECK(!r.bonds.bonded().has_value());
+  r.driver.disconnected();
+  r.controller->operatorStartPairing();
+  CHECK(r.state().phase == Phase::Pairing);
+  r.reboot();
+  CHECK(r.state().phase == Phase::NoBond);
+}
+
+TEST("link drop between authentication and subscribe leaves no bond and the window stays usable") {
+  BleRig r;
+  r.boot();
+  r.controller->operatorStartPairing();
+  r.driver.connected();
+  r.driver.authenticated(kHost);
+  r.driver.disconnected();
+  CHECK(!r.bonds.bonded().has_value());
+  CHECK(r.state().phase == Phase::Pairing);
+  CHECK_EQ(r.driver.count(Call::AdvertiseOpen), 2u);  // advertising resumed inside the window
+
+  r.driver.connected();
+  r.driver.secured(kHost, true);  // the host tries again and completes
+  CHECK(r.state().phase == Phase::Paired);
+  CHECK(r.bonds.bonded() == std::optional<ports::PeerId>(kHost));
+}
+
+TEST("a bond made and subscribed in time is kept") {
+  BleRig r;
+  r.boot();
+  r.controller->operatorStartPairing();
+  r.driver.connected();
+  r.driver.authenticated(kHost);
+  r.driver.subscribed(kHost, true);
+  r.driver.ackLast();
+  CHECK(r.state().phase == Phase::VerifyPwa);
+  r.advance(r.windowMs());
+  r.tick();
+  CHECK(r.bonds.bonded() == std::optional<ports::PeerId>(kHost));
+  CHECK_EQ(r.driver.deletedPeers.size(), 0u);
+}
+
+TEST("a bond the stack names differently than the authentication is refused and purged") {
+  BleRig r;
+  r.boot();
+  r.controller->operatorStartPairing();
+  r.driver.connected();
+  r.driver.bond = "peer-from-bond-list";  // stored under another id than the host reports
+  r.driver.subscribed(kHost, true);
+  CHECK(r.state().phase == Phase::PairFailed);  // the controller's bond check fails: fail safe
+  CHECK(!r.bonds.bonded().has_value());         // and no bond is left behind
+  CHECK_EQ(r.sentCount(), 0u);
+}
+
+// --- security deadline on reconnect -----------------------------------------
+
+TEST("an unknown central that connects and never secures is dropped, then backs off") {
+  BleRig r;
+  r.pairToMain();
+  r.driver.disconnected();  // restricted advertising on
+  r.driver.connected();     // identity unknown before encryption; it never secures
+  r.advance(BleHidTransportDeadline() - 1);
+  r.tick();
+  CHECK_EQ(r.driver.count(Call::Disconnect), 0u);
+  r.advance(1);
+  r.tick();
+  CHECK_EQ(r.driver.count(Call::Disconnect), 1u);
+  CHECK_EQ(r.driver.count(Call::AdvertiseBonded), 1u);  // waits 1 s, no instant re-advertise
+  r.driver.disconnected();
+  r.advance(999);
+  r.tick();
+  CHECK_EQ(r.driver.count(Call::AdvertiseBonded), 1u);
+  r.advance(1);
+  r.tick();
+  CHECK_EQ(r.driver.count(Call::AdvertiseBonded), 2u);
+}
+
+TEST("holding the radio without securing ends in E-HID01 after the bounded backoff") {
+  BleRig r;
+  r.pairToMain();
+  r.driver.disconnected();
+  for (const std::uint64_t wait : {1000u, 2000u, 4000u, 8000u}) {
+    r.driver.connected();
+    r.advance(BleHidTransportDeadline());
+    r.tick();
+    r.driver.disconnected();
+    r.advance(wait);
+    r.tick();
+    CHECK(r.driver.advertising);
+  }
+  r.driver.connected();
+  r.advance(BleHidTransportDeadline());
+  r.tick();
+  CHECK(r.state().phase == Phase::LinkLost);
+}
+
+TEST("a bonded host that connects but never subscribes is dropped the same way") {
+  BleRig r;
+  r.pairToMain();
+  r.driver.disconnected();
+  r.driver.connected();
+  r.driver.authenticated(kHost, false);  // encrypted with the stored key, but no subscribe follows
+  r.advance(BleHidTransportDeadline());
+  r.tick();
+  CHECK_EQ(r.driver.count(Call::Disconnect), 1u);
+  CHECK(!r.state().linkUsable);
+  CHECK(r.bonds.bonded().has_value());  // the bond itself is not touched
+}
+
+TEST("securing in time cancels the deadline; the pairing window has no such deadline") {
+  BleRig r;
+  r.pairToMain();
+  r.driver.disconnected();
+  r.driver.connected();
+  r.advance(BleHidTransportDeadline() - 1000);
+  r.tick();
+  r.driver.secured(kHost, false);
+  r.driver.ackLast();
+  r.advance(60000);
+  r.tick();
+  CHECK_EQ(r.driver.count(Call::Disconnect), 0u);
+
+  BleRig p;
+  p.boot();
+  p.controller->operatorStartPairing();
+  p.driver.connected();  // the person is still answering the iPad prompt
+  p.advance(60000);
+  p.tick();
+  CHECK_EQ(p.driver.count(Call::Disconnect), 0u);
+  CHECK(p.state().phase == Phase::Pairing);
+}
+
+// --- in-flight report timeout -------------------------------------------------
+
+TEST("a report the driver never answers is rejected after the timeout and never retried") {
+  Bare b;
+  b.driver.emit(firmware::DriverEvent::Kind::Ready);
+  b.transport.startPairing(1, 100000);
+  b.driver.connected();
+  b.driver.secured("peer-1", true);
+  b.transport.submitReport(1, 1, ports::ReportStage::Neutral, hid_v2::kNeutralReleaseReport);
+  b.driver.ackLast();
+  b.transport.submitReport(1, 2, ports::ReportStage::Down, hid_v2::kFixtures[0].downReport);
+  const std::uint32_t stuck = b.driver.sent.back().token;
+
+  b.clock.advance(firmware::BleHidTransport::kReportTimeoutMs - 1);
+  b.transport.tick();
+  CHECK_EQ(b.count(TKind::ReportRejected), 0u);
+  b.clock.advance(1);
+  b.transport.tick();
+  CHECK_EQ(b.count(TKind::ReportRejected), 1u);
+  CHECK_EQ(b.events.back().epoch, 1u);
+  CHECK_EQ(b.events.back().attemptId, 2u);
+  CHECK(b.events.back().stage == ports::ReportStage::Down);
+
+  b.driver.reportResult(stuck, true);  // the late answer is stale
+  CHECK_EQ(b.count(TKind::ReportAccepted), 1u);  // only the neutral report
+  CHECK_EQ(b.driver.sent.size(), 2u);            // nothing was resent
+  b.transport.submitReport(1, 3, ports::ReportStage::Neutral, hid_v2::kNeutralReleaseReport);
+  CHECK_EQ(b.driver.sent.size(), 3u);  // and the adapter is free again
 }
 
 // --- trace -------------------------------------------------------------------

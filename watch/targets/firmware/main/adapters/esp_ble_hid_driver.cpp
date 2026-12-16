@@ -4,7 +4,6 @@
 #include <cstdio>
 #include <cstring>
 #include <mutex>
-#include <vector>
 
 #include "adapters/fault_codes.h"
 #include "adapters/keyboard_report_map.h"
@@ -29,7 +28,8 @@ namespace padel::firmware {
 namespace {
 
 constexpr const char* kTag = "padel-ble";
-constexpr std::size_t kPeerChars = 16;
+constexpr std::size_t kPeerChars = kPeerIdChars;
+constexpr int kMaxBonds = 4;  // one is authorized; the rest is headroom for stale entries
 constexpr UBaseType_t kEventQueueDepth = 16;
 constexpr std::int64_t kInitTimeoutUs = 5'000'000;
 
@@ -46,17 +46,50 @@ struct RawEvent {
 
 struct SendJob {
   std::uint32_t token;
+  std::uint32_t generation;  // the connection it was queued for
   std::uint8_t report[hid_v2::kReportLength];
 };
 
-void copyPeer(char (&out)[kPeerChars], const ports::PeerId& id) {
-  std::snprintf(out, sizeof(out), "%s", id.c_str());
-}
-
-ports::PeerId peerOf(const std::uint8_t* address) {
+// The one place a peer id comes from an address, for the authentication path and the bond list
+// alike, so both agree. No allocation: stack callbacks use it.
+void peerChars(const std::uint8_t* address, char (&out)[kPeerChars]) {
   std::array<std::uint8_t, 6> bytes;
   std::memcpy(bytes.data(), address, bytes.size());
-  return makePeerId(bytes);
+  formatPeerId(bytes, out);
+}
+
+// Bond list into a caller buffer. Returns how many entries were read.
+int readBonds(esp_ble_bond_dev_t (&list)[kMaxBonds]) {
+  int n = esp_ble_get_bond_device_num();
+  if (n <= 0) {
+    return 0;
+  }
+  n = n < kMaxBonds ? n : kMaxBonds;
+  if (esp_ble_get_bond_device_list(&n, list) != ESP_OK) {
+    return 0;
+  }
+  return n;
+}
+
+bool bondListContains(const std::uint8_t* address) {
+  esp_ble_bond_dev_t list[kMaxBonds];
+  const int n = readBonds(list);
+  for (int i = 0; i < n; ++i) {
+    if (std::memcmp(list[i].bd_addr, address, ESP_BD_ADDR_LEN) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Removes every bond. Used only for a bond made by a connection that never became usable, at a
+// time the policy guarantees no other bond exists (a new pairing only opens with none).
+void removeAllBonds() {
+  esp_ble_bond_dev_t list[kMaxBonds];
+  const int n = readBonds(list);
+  for (int i = 0; i < n; ++i) {
+    esp_ble_remove_bond_device(list[i].bd_addr);
+  }
 }
 
 }  // namespace
@@ -73,6 +106,7 @@ struct EspBleHidDriver::Impl {
   std::atomic<bool> wantAdvertising{false};
   std::atomic<bool> lostLink{false};
   std::atomic<AdvertisingMode> mode{AdvertisingMode::Bonded};
+  std::atomic<std::uint32_t> generation{0};  // bumped at every connect and disconnect
   std::atomic<bool> readySeen{false};
   std::atomic<bool> initFailureSeen{false};
   std::int64_t initStartUs = 0;
@@ -109,12 +143,6 @@ struct EspBleHidDriver::Impl {
     post(e);
   }
 
-  void resetConnectionLocked() {
-    hasConnection = false;
-    authOk = false;
-    cccSeen = false;
-    securedPosted = false;
-  }
   // Usable means encrypted (the CCC write needs encryption) and the host subscribed to input.
   void maybePostSecured() {
     RawEvent ready;
@@ -127,31 +155,6 @@ struct EspBleHidDriver::Impl {
       ready = secured;
     }
     post(ready);
-  }
-
-  bool bondContains(const std::uint8_t* address) const {
-    return findBond(address, nullptr);
-  }
-  // True when `address` is in the stack bond list; optionally returns the entry.
-  static bool findBond(const std::uint8_t* address, esp_ble_bond_dev_t* found) {
-    const int count = esp_ble_get_bond_device_num();
-    if (count <= 0) {
-      return false;
-    }
-    std::vector<esp_ble_bond_dev_t> list(static_cast<std::size_t>(count));
-    int n = count;
-    if (esp_ble_get_bond_device_list(&n, list.data()) != ESP_OK) {
-      return false;
-    }
-    for (int i = 0; i < n; ++i) {
-      if (std::memcmp(list[static_cast<std::size_t>(i)].bd_addr, address, ESP_BD_ADDR_LEN) == 0) {
-        if (found != nullptr) {
-          *found = list[static_cast<std::size_t>(i)];
-        }
-        return true;
-      }
-    }
-    return false;
   }
 
   void startAdvertisingNow();
@@ -216,7 +219,7 @@ void gapEvent(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* param) {
       break;
     case ESP_GAP_BLE_SEC_REQ_EVT: {
       // A pairing request: only inside the window, or from the bonded host itself.
-      const bool accept = s->pairingAllowed.load() || s->bondContains(param->ble_security.ble_req.bd_addr);
+      const bool accept = s->pairingAllowed.load() || bondListContains(param->ble_security.ble_req.bd_addr);
       esp_ble_gap_security_rsp(param->ble_security.ble_req.bd_addr, accept);
       if (!accept) {
         ESP_LOGW(kTag, "pairing request refused outside the window");
@@ -236,14 +239,17 @@ void gapEvent(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* param) {
       }
       RawEvent ready;
       ready.kind = DriverEvent::Kind::Secured;
-      copyPeer(ready.peer, peerOf(auth.bd_addr));
+      peerChars(auth.bd_addr, ready.peer);
       bool hadBond;
       {
         std::lock_guard<std::mutex> lock(s->mu);
         hadBond = s->hadBondAtConnect;
       }
       ready.newBond = !hadBond;
-      ready.supported = (auth.auth_mode & ESP_LE_AUTH_BOND) != 0 || s->bondContains(auth.bd_addr);
+      // Encrypted and bonded. If the stack's bond list does not name this address the way the
+      // authentication did, the controller's bond check fails and the host is refused and its
+      // bond purged (see BleHidTransport::removeNewBond); a lab item to confirm they agree.
+      ready.supported = (auth.auth_mode & ESP_LE_AUTH_BOND) != 0 || bondListContains(auth.bd_addr);
       if (!ready.supported) {
         s->post(ready);  // encrypted but not bonded: the controller rejects it at once
         break;
@@ -270,9 +276,38 @@ void gattsEvent(esp_gatts_cb_event_t event, esp_gatt_if_t gattsIf, esp_ble_gatts
     if (event == ESP_GATTS_REG_EVT && param->reg.status == ESP_GATT_OK && param->reg.app_id == ESP_GATT_UUID_HID_SVC) {
       s->hidGattsIf = gattsIf;
     } else if (event == ESP_GATTS_CONNECT_EVT) {
+      // Per-connection state starts here, synchronously, not in the async esp_hidd handler (which
+      // can run after a following connection has already authenticated). Every GATT interface
+      // reports the connect; only the first one resets.
+      const bool hadBond = esp_ble_get_bond_device_num() > 0;
       std::lock_guard<std::mutex> lock(s->mu);
-      std::memcpy(s->connAddress, param->connect.remote_bda, sizeof(s->connAddress));
-      s->hasConnection = true;
+      if (!s->hasConnection) {
+        std::memcpy(s->connAddress, param->connect.remote_bda, sizeof(s->connAddress));
+        s->hasConnection = true;
+        s->authOk = false;
+        s->cccSeen = false;
+        s->securedPosted = false;
+        s->hadBondAtConnect = hadBond;
+        s->generation.fetch_add(1);
+      }
+    } else if (event == ESP_GATTS_DISCONNECT_EVT) {
+      bool orphan = false;
+      {
+        std::lock_guard<std::mutex> lock(s->mu);
+        if (s->hasConnection) {
+          // The stack stored the bond at authentication; the controller only hears of the link
+          // at the first subscribe. Dropped in between, that bond belongs to nobody.
+          orphan = s->authOk && !s->securedPosted && !s->hadBondAtConnect;
+          s->hasConnection = false;
+          s->authOk = false;
+          s->cccSeen = false;
+          s->securedPosted = false;
+          s->generation.fetch_add(1);  // jobs queued for this link are stale
+        }
+      }
+      if (orphan) {
+        removeAllBonds();
+      }
     }
   }
   esp_hidd_gatts_event_handler(event, gattsIf, param);
@@ -296,26 +331,13 @@ void hiddEvent(void*, esp_event_base_t, std::int32_t id, void*) {
       s->readySeen.store(true);
       s->post(DriverEvent::Kind::Ready);
       break;
-    case ESP_HIDD_CONNECT_EVENT: {
-      const bool hadBond = esp_ble_get_bond_device_num() > 0;
-      {
-        std::lock_guard<std::mutex> lock(s->mu);
-        s->authOk = false;
-        s->cccSeen = false;
-        s->securedPosted = false;
-        s->hadBondAtConnect = hadBond;
-      }
+    case ESP_HIDD_CONNECT_EVENT:
       s->connected.store(true);
       s->post(DriverEvent::Kind::Connected);  // identity is unknown until encryption
       break;
-    }
     case ESP_HIDD_DISCONNECT_EVENT:
       s->connected.store(false);
       s->pairingAllowed.store(false);
-      {
-        std::lock_guard<std::mutex> lock(s->mu);
-        s->resetConnectionLocked();
-      }
       s->post(DriverEvent::Kind::Disconnected);
       break;
     default:
@@ -330,8 +352,13 @@ void senderTask(void*) {
     if (xQueueReceive(s->sendQueue, &job, portMAX_DELAY) != pdTRUE) {
       continue;
     }
+    if (job.generation != s->generation.load()) {
+      continue;  // queued for a link that is gone; the owner already dropped it, never resend
+    }
     // esp_hidd blocks until the stack has taken the report, so it runs here and never on the
-    // owner task. A refusal means the host has not subscribed or the link is gone: not sent.
+    // owner task. A refusal means the host has not subscribed or the link is gone: not sent. If
+    // the stack never returns, this task stays blocked: the owner times the report out, and later
+    // reports are refused. Lab item: confirm it cannot happen with notifications.
     bool ok = s->connected.load() && s->dev != nullptr;
     if (ok) {
       ok = esp_hidd_dev_input_set(s->dev, 0, kKeyboardReportId, job.report, sizeof(job.report)) == ESP_OK;
@@ -459,38 +486,31 @@ void EspBleHidDriver::disconnect() {
 }
 
 void EspBleHidDriver::deleteBond(const ports::PeerId& peer) {
-  const int count = esp_ble_get_bond_device_num();
-  if (count <= 0) {
-    return;
-  }
-  std::vector<esp_ble_bond_dev_t> list(static_cast<std::size_t>(count));
-  int n = count;
-  if (esp_ble_get_bond_device_list(&n, list.data()) != ESP_OK) {
-    return;
-  }
+  esp_ble_bond_dev_t list[kMaxBonds];
+  const int n = readBonds(list);
   for (int i = 0; i < n; ++i) {
-    if (peerOf(list[static_cast<std::size_t>(i)].bd_addr) == peer) {
-      esp_ble_remove_bond_device(list[static_cast<std::size_t>(i)].bd_addr);  // this bond only
+    char id[kPeerChars];
+    peerChars(list[i].bd_addr, id);
+    if (peer == id) {
+      esp_ble_remove_bond_device(list[i].bd_addr);  // this bond only
     }
   }
 }
 
 std::optional<ports::PeerId> EspBleHidDriver::bondedPeer() const {
-  const int count = esp_ble_get_bond_device_num();
-  if (count <= 0) {
+  esp_ble_bond_dev_t list[kMaxBonds];
+  if (readBonds(list) <= 0) {
     return std::nullopt;
   }
-  std::vector<esp_ble_bond_dev_t> list(static_cast<std::size_t>(count));
-  int n = count;
-  if (esp_ble_get_bond_device_list(&n, list.data()) != ESP_OK || n <= 0) {
-    return std::nullopt;
-  }
-  return peerOf(list[0].bd_addr);
+  char id[kPeerChars];
+  peerChars(list[0].bd_addr, id);
+  return ports::PeerId(id);
 }
 
 void EspBleHidDriver::sendReport(std::uint32_t token, const hid_v2::Report& report) {
   SendJob job;
   job.token = token;
+  job.generation = impl_->generation.load();
   std::memcpy(job.report, report.data(), sizeof(job.report));
   if (impl_->sendQueue == nullptr || xQueueSend(impl_->sendQueue, &job, 0) != pdTRUE) {
     RawEvent refused;

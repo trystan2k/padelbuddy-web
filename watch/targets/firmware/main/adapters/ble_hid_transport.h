@@ -34,6 +34,14 @@ class BleHidTransport : public ports::HidTransport, public BootTransport {
   using Trace = std::function<void(const std::string&)>;
 
   static constexpr std::array<std::uint32_t, 4> kBackoffMs = {1000, 2000, 4000, 8000};
+  // A reconnecting central must be encrypted and subscribed within this time of connecting, or
+  // it is dropped and counted as a failed attempt (an unknown host, or the bonded host that
+  // never re-subscribes, must not hold the radio forever).
+  static constexpr std::uint32_t kSecurityDeadlineMs = 5000;
+  // An in-flight report the driver never answers is freed after this. It is longer than the
+  // controller's own submission watchdog on purpose: the controller decides the outcome
+  // (uncertain) first, and the rejection that follows is stale to it. Never retried.
+  static constexpr std::uint32_t kReportTimeoutMs = 2500;
 
   BleHidTransport(BleHidDriver& driver, const ports::Clock& clock, Sink sink, Trace trace = {});
 
@@ -63,6 +71,7 @@ class BleHidTransport : public ports::HidTransport, public BootTransport {
     std::uint32_t epoch;
     std::uint32_t attemptId;
     ports::ReportStage stage;
+    std::uint64_t deadlineMs;
   };
 
   void emit(const ports::TransportEvent& event) const;
@@ -75,7 +84,12 @@ class BleHidTransport : public ports::HidTransport, public BootTransport {
   void onDisconnected();
   void onAdvertisingEnded();
 
-  void endPairingWindow();
+  void endPairingWindow(bool purgeOrphanBond = true);
+  // A bond the stack stored for a pairing the controller never accepted must not survive it.
+  void purgeOrphanBond();
+  // Removes the bond a refused host just made. By id, and then whatever bond is left: the stack's
+  // id for it is derived on another path, and a mismatch must not leave the bond behind.
+  void removeNewBond(const ports::PeerId& peer);
   void dropConnection();  // silent disconnect: the controller never saw this link
   void beginAdvertising();
   void resumeAdvertising();
@@ -97,6 +111,7 @@ class BleHidTransport : public ports::HidTransport, public BootTransport {
   std::optional<std::uint64_t> retryAtMs_;
   bool advertising_ = false;
   bool connected_ = false;  // a central is connected (secured or not)
+  std::optional<std::uint64_t> securityDeadlineMs_;  // reconnect: Connected until Secured
   bool closing_ = false;    // we asked the driver to disconnect: its event is not a link loss
   Link link_ = Link::None;
   ports::PeerId linkPeer_;  // the candidate or accepted host
