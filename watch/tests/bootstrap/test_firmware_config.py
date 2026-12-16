@@ -162,6 +162,24 @@ class FirmwareProject(unittest.TestCase):
         for path in firmware_sources() + [ROOT / "tools/firmware/build.sh"]:
             self.assertIsNone(forbidden.search(path.read_text(encoding="utf-8")), path.name)
 
+    def test_ci_and_docs_never_erase_the_whole_flash(self):
+        # Prose may say "never run erase_flash"; no command in a code fence or workflow may.
+        command = re.compile(r"(esptool\S*|idf\.py)\b.*\berase[-_]flash\b")
+        for path in [ROOT / "../.github/workflows/ci.yml", ROOT / "docs/firmware-flash.md",
+                     ROOT / "docs/simulator-setup.md", ROOT / "tools/firmware/package.py"]:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                self.assertIsNone(command.search(line), f"{path.name}: {line}")
+
+    def test_package_idf_pin_matches_build_script(self):
+        package = (ROOT / "tools/firmware/package.py").read_text(encoding="utf-8")
+        build = (ROOT / "tools/firmware/build.sh").read_text(encoding="utf-8")
+        ci = (ROOT / "../.github/workflows/ci.yml").read_text(encoding="utf-8")
+        tag = re.search(r'IDF_TAG = "([^"]+)"', package).group(1)
+        commit = re.search(r'IDF_COMMIT = "([0-9a-f]{40})"', package).group(1)
+        self.assertIn(f'IDF_TAG="{tag}"; IDF_COMMIT="{commit}"', build)
+        self.assertIn(f"IDF_TAG: {tag}", ci)
+        self.assertIn(f"IDF_COMMIT: {commit}", ci)
+
     def test_no_score_or_ack_identifiers_in_firmware(self):
         # Scoring stays in the React app; firmware adapters know nothing of it.
         words = re.compile(r"\b(score|scoring|ack|acknowledg\w*|point[A-Z]?\w*Count|winner)\b", re.IGNORECASE)

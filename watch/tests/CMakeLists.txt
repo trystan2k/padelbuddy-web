@@ -191,3 +191,8 @@ padel_firmware_test(panel_power firmware/panel_power_test.cpp)
 padel_firmware_test(battery firmware/battery_test.cpp)
 padel_firmware_test(touch_router firmware/touch_router_test.cpp)
 padel_firmware_test(boot firmware/boot_test.cpp padel_ui)
+
+add_test(NAME watch.firmware.package COMMAND "${Python3_EXECUTABLE}" -m unittest -v test_package
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/firmware")
+set_tests_properties(watch.firmware.package PROPERTIES LABELS firmware
+  ENVIRONMENT "PADEL_WATCH_ROOT=${PROJECT_SOURCE_DIR}")

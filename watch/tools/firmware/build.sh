@@ -3,6 +3,7 @@
 # Usage: [IDF_PATH=<ESP-IDF v5.5.5 checkout>] watch/tools/firmware/build.sh [BUILD_DIR]
 #   IDF_PATH       defaults to ~/esp/esp-idf
 #   BUILD_DIR      defaults to watch/build/firmware (wiped first, so every build is clean)
+#   PACKAGE_DIR    defaults to <BUILD_DIR>/../package; receives padel-watch-fw-v<ver>-<sha>/
 # Needs network on a cold machine (ESP component registry, font download, npm) and an
 # installed `./install.sh esp32s3`. Builds only; flashing is manual (docs/firmware-flash.md).
 set -euo pipefail
@@ -69,4 +70,10 @@ args = json.loads((build / "flasher_args.json").read_text())
 print(f"app image {app} bytes ({app:#x})")
 print("flash files:", ", ".join(f"{k}={v}" for k, v in sorted(args["flash_files"].items())))
 PY
-printf '\nBUILD OK (host-only; physical validation NOT RUN). Build dir: %s\n' "$BUILD_DIR"
+
+step "Package"
+# Versioned artifact next to the build dir: <BUILD_DIR>/../package/padel-watch-fw-v<ver>-<sha>.
+PACKAGE_DIR="${PACKAGE_DIR:-$(dirname "$BUILD_DIR")/package}"
+python "$HERE/package.py" "$BUILD_DIR" "$PACKAGE_DIR"
+
+printf '\nBUILD OK (host-only; physical validation NOT RUN). Build dir: %s\nPackage dir: %s\n' "$BUILD_DIR" "$PACKAGE_DIR"

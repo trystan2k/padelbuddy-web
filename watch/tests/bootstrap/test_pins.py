@@ -124,8 +124,8 @@ class FirmwareLock(unittest.TestCase):
         manifest = (ROOT / "targets/firmware/main/idf_component.yml").read_text(encoding="utf-8")
         handoff = (ROOT / "docs/toolchain-handoff.md").read_text(encoding="utf-8")
         for name, version in self.PINS.items():
-            self.assertRegex(manifest, rf'{re.escape(name)}: "{re.escape(version)}"')
-        self.assertRegex(manifest, r'idf: "5\.5\.5"')
+            self.assertRegex(manifest, rf'''{re.escape(name)}: ["']{re.escape(version)}["']''')
+        self.assertRegex(manifest, r'''idf: ["']5\.5\.5["']''')
         self.assertIn("`waveshare/esp32_s3_touch_amoled_2_06` 2.0.1", handoff)
         self.assertIn("`lvgl/lvgl` **9.5.0**", handoff)
         self.assertIn("`espressif/esp_lvgl_port` 2.9.3", handoff)
