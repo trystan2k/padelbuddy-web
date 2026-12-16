@@ -66,11 +66,11 @@ extern "C" void app_main(void) {
       controllerPtr->onTransport(event);
     }
   });
-  // A failed panel call must never leave an armed watch with a dark or unknown panel.
+  // A failed panel call must never leave an armed watch with a dark or unknown panel: latch it.
   PanelPower power(panelDriver, [&controllerPtr](const char* code) {
     ESP_LOGE(kTag, "fault %s", code);
     if (controllerPtr != nullptr) {
-      controllerPtr->lock();
+      controllerPtr->hardwareFault(code);
     }
   });
 

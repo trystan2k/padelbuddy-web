@@ -2,7 +2,8 @@
 """Packages a finished firmware build into a versioned, checksummed artifact directory.
 
 Usage: package.py BUILD_DIR OUT_DIR
-Creates OUT_DIR/padel-watch-fw-v<version>-<shortsha>/ with the flashable binaries (same
+Creates OUT_DIR/padel-watch-fw-v<version>-<shortsha>/ (shortsha: PR head commit when
+PR_HEAD_SHA is set, since GITHUB_SHA is then a synthetic merge commit) with the flashable binaries (same
 relative layout as the build, so `@flash_args` works from inside it), the ELF and map for
 debugging, the effective sdkconfig, dependencies.lock, build-info.json and SHA256SUMS.
 
@@ -101,6 +102,14 @@ def git_revision(watch: Path) -> tuple[str, bool]:
     return sha, dirty
 
 
+def head_revision(git_sha: str) -> str:
+    """The commit a reader can find on the branch: the PR head when CI sets it, else git_sha."""
+    head = os.environ.get("PR_HEAD_SHA") or git_sha
+    if not re.fullmatch(r"[0-9a-f]{7,40}", head):
+        raise PackageError("PR_HEAD_SHA is not a git commit SHA")
+    return head
+
+
 def sha256_of(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -110,10 +119,12 @@ def sha256_of(path: Path) -> str:
 
 
 def package(build_dir: Path, out_dir: Path, *, watch: Path = WATCH, project: Path = PROJECT,
-            git_sha: str | None = None, dirty: bool | None = None) -> Path:
+            git_sha: str | None = None, dirty: bool | None = None,
+            head_sha: str | None = None) -> Path:
     version = read_version(watch)
     if git_sha is None:
         git_sha, dirty = git_revision(watch)
+    head_sha = head_sha or head_revision(git_sha)
     pins = read_pins(project)
     partitions = read_partitions(project)
 
@@ -141,7 +152,7 @@ def package(build_dir: Path, out_dir: Path, *, watch: Path = WATCH, project: Pat
     if app_size > factory["size"]:
         raise PackageError(f"app image {app_size} bytes does not fit the {factory['size']} byte partition")
 
-    name = f"padel-watch-fw-v{version}-{git_sha[:7]}"
+    name = f"padel-watch-fw-v{version}-{head_sha[:7]}"
     target = out_dir / name
     if target.exists():
         shutil.rmtree(target)
@@ -155,6 +166,7 @@ def package(build_dir: Path, out_dir: Path, *, watch: Path = WATCH, project: Pat
         "name": name,
         "version": version,
         "git_sha": git_sha,
+        "git_head_sha": head_sha,
         "git_dirty": bool(dirty),
         "chip": args["extra_esptool_args"]["chip"],
         "flash_size": settings["flash_size"],

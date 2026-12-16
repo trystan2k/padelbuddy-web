@@ -23,7 +23,7 @@ struct Rig {
   std::vector<std::string> faults;
   firmware::PanelPower power{driver, [this](const char* code) {
                                faults.push_back(code);
-                               controller.lock();
+                               controller.hardwareFault(code);
                              }};
   application::RemoteController controller{clock, hid, bonds, settings, power,
                                             application::RemoteControllerConfig::fromDesignTokens()};
@@ -130,6 +130,24 @@ TEST("sleep powers the panel off only after the watch is disarmed") {
   CHECK_EQ(armedAtOff.size(), 1u);
   CHECK(!armedAtOff[0]);
   CHECK(r.driver.calls.back() == "off");
+}
+
+TEST("an E-LCD02 fault latches: hwfail with the code, and the watch cannot re-arm") {
+  Rig r;
+  r.pairToArmed();
+  r.clock.advance(300000);
+  r.driver.failOn = true;  // sleep: panel off fails
+  r.controller.tick();
+  CHECK(!r.controller.state().armed);
+  CHECK(r.controller.state().phase == core::Phase::InitFailed);
+  CHECK(r.controller.state().diagnosticCode == "E-LCD02");
+  r.driver.failOn = false;
+  r.controller.onDisplay(application::DisplayEvent::Wake);  // wake works again
+  r.controller.onPointer({PointerEvent::Kind::Down, 1, Target::UnlockBar});
+  r.clock.advance(900);
+  r.controller.onPointer({PointerEvent::Kind::Up, 1, Target::UnlockBar});
+  CHECK(!r.controller.state().armed);
+  CHECK(r.controller.state().phase == core::Phase::InitFailed);
 }
 
 TEST_MAIN()

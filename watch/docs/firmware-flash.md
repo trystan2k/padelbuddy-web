@@ -25,7 +25,7 @@ cat build-info.json
 
 In `build-info.json` confirm:
 
-- `version` and `git_sha` are the commit you mean to flash;
+- `version` and `git_head_sha` are the commit you mean to flash (`git_head_sha` is the PR head on pull-request builds; `git_sha` is then CI's synthetic merge commit, so do not look for it on the branch);
 - `chip` is `esp32s3` and `flash_size` is `32MB`;
 - `flash_offsets` is exactly `0x0` bootloader, `0x8000` partition table, `0x20000` app;
 - `settings_partition` (`padelcfg`, offset `0x10000`, size `0x6000`) — you need it for a settings-only reset;
@@ -83,14 +83,15 @@ python -m serial.tools.miniterm <port> 115200      # or: idf.py -p <port> monito
 
 The firmware is disarmed after every boot. Fault codes it prints, and what the screen does:
 
-| Code      | Meaning                                         | Result                                                                         |
-| --------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
-| `E-LCD01` | Display or LVGL init failed                     | No UI. The watch stays disarmed with serial alive; reflash or restore.         |
-| `E-LCD02` | A panel power or brightness call failed         | The remote locks (disarms). Reset the watch.                                   |
-| `E-TP01`  | Touch init failed                               | `hwfail` screen with the code, disarmed. Retry restarts the watch.             |
-| `E-PM01`  | PMIC probe failed or no battery                 | Boots normally; battery shows `—`.                                             |
-| `E-NV01`  | `padelcfg` was invalid and was erased once      | Settings return to defaults. Nothing else is erased.                           |
-| `E-HID00` | BLE HID is not part of this firmware (slice 10) | The pair screen is reached, and pairing fails at once. Expected in this slice. |
+| Code      | Meaning                                              | Result                                                                                                    |
+| --------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `E-LCD01` | Display or LVGL init failed                          | No UI. The watch stays disarmed with serial alive; reflash or restore.                                    |
+| `E-LCD02` | A panel power or brightness call failed              | Latched: `hwfail` screen with the code, disarmed, cannot re-arm. Retry restarts.                          |
+| `E-TP01`  | Touch init failed                                    | `hwfail` screen with the code, disarmed. Retry restarts the watch.                                        |
+| `E-PM01`  | PMIC probe failed or no battery                      | Boots normally; battery shows `—`.                                                                        |
+| `E-NV01`  | `padelcfg` was invalid and was erased once           | Settings return to defaults. Nothing else is erased.                                                      |
+| `E-NV01`  | Storage open failed even after that erase (degraded) | Boots with defaults, nothing is loaded, every save fails (toast). Fix: reflash, or erase only `padelcfg`. |
+| `E-HID00` | BLE HID is not part of this firmware (slice 10)      | The pair screen is reached, and pairing fails at once. Expected in this slice.                            |
 
 ## Recovery
 

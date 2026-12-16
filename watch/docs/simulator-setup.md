@@ -98,16 +98,17 @@ build/host-debug/bin/padel-watch-sim --locale en
 - For synchronized mode, Xcode device setup, Developer Mode where required, suitable Apple signing/provisioning and permission description for the actual BLE bridge, installed native debug/test build, Bluetooth on both devices. Never log credentials, session codes or personal data.
 - Firmware (PBW-122) lab rows, each recorded separately; **all NOT RUN** until a physical result exists. Flash with [firmware-flash.md](firmware-flash.md) and record the artifact `version`/`git_sha`:
 
-  | Row                                                                                                              | Result  |
-  | ---------------------------------------------------------------------------------------------------------------- | ------- |
-  | Boots to the shared UI (`startup`, then `pair` with the stub transport), disarmed, in es-ES / en / pt-BR         | NOT RUN |
-  | Display on the 410 × 502 panel matches the screenshots; touch coordinates and multi-finger cancel                | NOT RUN |
-  | Dim, panel-off and wake from a dark panel by touch (first touch swallowed); PMIC power-key wake observation only | NOT RUN |
-  | `E-LCD01`, `E-TP01` fault paths (forced) show `hwfail` / no UI, stay disarmed                                    | NOT RUN |
-  | PMIC battery present (percent plausible vs a meter) and absent (`—`)                                             | NOT RUN |
-  | NVS restore after power cycle (language, brightness, timeouts); corrupt `padelcfg` falls back to defaults        | NOT RUN |
-  | Settings-only reset with `erase_region` of `padelcfg`; reflash keeps settings                                    | NOT RUN |
-  | Firmware size, free heap, UI task stack high-water and render latency (NFR-12) measured                          | NOT RUN |
-  | Factory backup restore works (`firmware-flash.md` recovery)                                                      | NOT RUN |
+  | Row                                                                                                                    | Result  |
+  | ---------------------------------------------------------------------------------------------------------------------- | ------- |
+  | Boots to the shared UI (`startup`, then `pair` with the stub transport), disarmed, in es-ES / en / pt-BR               | NOT RUN |
+  | Display on the 410 × 502 panel matches the screenshots; touch coordinates and multi-finger cancel                      | NOT RUN |
+  | Dim, panel-off and wake from a dark panel by touch (first touch swallowed); PMIC power-key wake observation only       | NOT RUN |
+  | `E-LCD01`, `E-TP01` fault paths (forced) show `hwfail` / no UI, stay disarmed                                          | NOT RUN |
+  | PMIC battery present (percent plausible vs a meter) and absent (`—`)                                                   | NOT RUN |
+  | NVS restore after power cycle (language, brightness, timeouts); corrupt `padelcfg` falls back to defaults              | NOT RUN |
+  | First boot over the vendor image (foreign data in `padelcfg`): `E-NV01` recovered once, then settings save and restore | NOT RUN |
+  | Settings-only reset with `erase_region` of `padelcfg`; reflash keeps settings                                          | NOT RUN |
+  | Firmware size, free heap, UI task stack high-water and render latency (NFR-12) measured                                | NOT RUN |
+  | Factory backup restore works (`firmware-flash.md` recovery)                                                            | NOT RUN |
 
 - Prepare matching demo match in correct distribution; turn Wi-Fi/data off and keep Bluetooth on. Record separate PASS / FAIL / BLOCKED / NOT RUN for pairing, notification/ACK, reconnect, power/wake, reach, runtime, latency and court tests. Host UI, simulated BLE, native builds and screenshots cannot substitute for physical evidence.

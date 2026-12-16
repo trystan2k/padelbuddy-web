@@ -73,6 +73,9 @@ class RemoteController {
   void setDimTimeout(int seconds);
   void setSleepTimeout(int seconds);
   void lock();  // disarm, cancel the gesture and leave Settings
+  // Latched local hardware fault (e.g. panel power): hwfail screen, disarmed, no re-arm until
+  // the next start(). The first code wins; transport events are ignored from then on.
+  void hardwareFault(const std::string& code);
   // Settings route (RAM only). Opening disarms and cancels the gesture; link events keep
   // being processed while it is open.
   void openSettings();

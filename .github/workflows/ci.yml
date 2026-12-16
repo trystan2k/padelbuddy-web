@@ -291,6 +291,8 @@ jobs:
       IDF_TAG: v5.5.5
       IDF_COMMIT: b774170ff46c393eeb5e495ea37936038d3f4f4f
       IDF_COMPONENT_CACHE_PATH: ${{ github.workspace }}/../idf-component-cache
+      # On pull_request GITHUB_SHA is the merge commit; the artifact is named by the PR head.
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     defaults:
       run:
         working-directory: watch
@@ -350,7 +352,7 @@ jobs:
         run: |
           pkg="$(ls -d "$RUNNER_TEMP"/fw-package/padel-watch-fw-v*)"
           echo "dir=$pkg" >> "$GITHUB_OUTPUT"
-          echo "name=$(basename "${pkg%-*}")-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "${pkg%-*}")-${PR_HEAD_SHA:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Summarize artifact
         run: |

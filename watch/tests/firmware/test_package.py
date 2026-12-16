@@ -81,6 +81,22 @@ class PackageTest(unittest.TestCase):
         self.assertEqual(info["settings_partition"]["name"], "padelcfg")
         self.assertEqual(info["hardware_validation"], "NOT RUN")
 
+    def test_pr_head_sha_names_the_artifact_and_is_recorded(self):
+        head = "fedcba9876543210fedcba9876543210fedcba98"
+        target = package.package(self.build, self.out, git_sha=SHA, dirty=False, head_sha=head)
+        self.assertTrue(target.name.endswith(f"-{head[:7]}"))
+        info = json.loads((target / "build-info.json").read_text(encoding="utf-8"))
+        self.assertEqual(info["git_sha"], SHA)
+        self.assertEqual(info["git_head_sha"], head)
+
+    def test_head_sha_defaults_to_git_sha_and_env_is_validated(self):
+        info = json.loads((self.run_package() / "build-info.json").read_text(encoding="utf-8"))
+        self.assertEqual(info["git_head_sha"], SHA)
+        os.environ["PR_HEAD_SHA"] = "not-a-sha"
+        self.addCleanup(os.environ.pop, "PR_HEAD_SHA", None)
+        with self.assertRaises(package.PackageError):
+            self.run_package()
+
     def test_missing_file_fails(self):
         for rel in ("bootloader/bootloader.bin", "padel_watch.map", "sdkconfig"):
             with self.subTest(rel=rel):
