@@ -254,9 +254,6 @@
     "holdToUnlockMs": 900,
     "lowBatteryPercent": 15
   },
-  "display": {
-    "dimScrimOpacity": 0.72
-  },
   "settings": {
     "options": {
       "brightness": [30, 45, 60, 80, 100],

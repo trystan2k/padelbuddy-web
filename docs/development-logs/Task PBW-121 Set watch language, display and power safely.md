@@ -38,7 +38,7 @@ Slice 08 of Watch Phase 1: locked/disconnected settings (language, timers, brigh
 - `dimmed` compared with `remoteDimmed.png`; `settings` with `settingsRemote.png`; `settingsAuto` deferred to PBW-132.
 - `lowbat`: status bar + strip regions; `nobattery`: status bar only (strip shows sync content, 34-39% vs 15% ceiling); thresholds unchanged.
 - Low battery: brief toast on crossing, icon persists. Connection/Control mode rows inert.
-- Dim scrim reuses existing `color.dimScrim.opa`; `display.dimScrimOpacity` token unused.
+- Dim scrim reuses existing `color.dimScrim.opa`; the duplicate `display.dimScrimOpacity` token was removed after Copilot review.
 
 ## Validation Performed
 
@@ -50,5 +50,4 @@ Slice 08 of Watch Phase 1: locked/disconnected settings (language, timers, brigh
 ## Risks and Follow-ups
 
 - Strip comparison for `nobattery` and `settingsAuto` owed to sync slices (PBW-132 etc.).
-- Unused `display.dimScrimOpacity` token may be removed later.
 - Linux CI `watch_host` not run locally.
