@@ -12,12 +12,7 @@
     { "action": "shell", "resource": "rm -r *", "effect": "ask" },
     { "action": "shell", "resource": "sudo *", "effect": "ask" },
     { "action": "shell", "resource": "git push --force*", "effect": "ask" },
-    { "action": "shell", "resource": "git push -f *", "effect": "ask" },
-    { "action": "skill", "resource": "cro-methodology", "effect": "deny" },
-    { "action": "skill", "resource": "top-design", "effect": "deny" },
-    { "action": "skill", "resource": "api-design", "effect": "deny" },
-    { "action": "skill", "resource": "teach", "effect": "deny" },
-    { "action": "skill", "resource": "improve-codebase-architecture", "effect": "deny" }
+    { "action": "shell", "resource": "git push -f *", "effect": "ask" }
   ],
   "experimental": {
     "todo": true

@@ -1,16 +1,15 @@
 ---
 name: vite
 description: Vite build tool configuration, plugin API, SSR, and Vite 8 Rolldown migration. Use when working with Vite projects, vite.config.ts, Vite plugins, or building libraries/SSR apps with Vite.
-compatibility: OpenCode
 metadata:
-  version: "1.0.0"
-  references:
-    - https://skills.sh/antfu/skills/vite
+  author: Anthony Fu
+  version: "2026.11.5"
+  source: Generated from https://github.com/vitejs/vite, scripts at https://github.com/antfu/skills
 ---
 
 # Vite
 
-> Based on Vite 8 beta (Rolldown-powered). Vite 8 uses Rolldown bundler and Oxc transformer.
+> Based on Vite v8.3.5 (Rolldown-powered), generated at 2026-11-05. Vite 8 uses the Rolldown bundler and the Oxc transformer instead of esbuild + Rollup.
 
 Vite is a next-generation frontend build tool with fast dev server (native ESM + HMR) and optimized production builds.
 
@@ -39,7 +38,6 @@ Vite is a next-generation frontend build tool with fast dev server (native ESM +
 |-------|-------------|-----------|
 | Environment API | Vite 6+ multi-environment support, custom runtimes | [environment-api](references/environment-api.md) |
 | Rolldown Migration | Vite 8 changes: Rolldown bundler, Oxc transformer, config migration | [rolldown-migration](references/rolldown-migration.md) |
-| TypeScript Alias Path | Prefer vite-tsconfig-paths over duplicating TypeScript path aliases in Vite config | [tsconfig-path-aliases](references/tsconfig-path-aliases.md) |
 
 ## Quick Reference
 
