@@ -23,9 +23,10 @@ Padel match score tracker web application.
 - Ask questions when needed to understand the task intent or there is ambiguity.
 - Use the approved deepthink plan as a guide for code implementation.
 - Prefer simple solutions over complex ones.
+- Don't write throwaway Python (or other ad-hoc) scripts for simple tasks — JSON parsing, text extraction, counting, formatting. Use the available tools, `jq`, `node -e`, or an existing `pnpm` script. Ad-hoc scripts only for logic a one-liner cannot express; delete them when done.
 - Don't change any code without explaining the reasoning.
 - **Always follow Pencil designs strictly** when implementing app screens. Use the design and design tokens from `docs/design/padelbuddyweb.pen` as the single source of truth for colors, typography, spacing, and visual styling. All design tokens are defined in `design-tokens/` directory.
-- Do not Change vitest coverage thresholds without approval
+- Change vitest coverage thresholds only with the user's approval.
 - Follow the same code standard for all files. Like CSS tokens usage.
 - When writing tests, specially E2E, avoid following impossible paths, do the simplest approach to cover the acceptance criteria.
 
