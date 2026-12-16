@@ -6,6 +6,7 @@
 
 #include "adapters/fake_hid.h"
 #include "adapters/memory_bond_store.h"
+#include "adapters/memory_settings_store.h"
 #include "application/remote_controller.h"
 #include "ports/clock.h"
 
@@ -47,6 +48,7 @@ class SimWorld {
 
   SimClock clock;
   MemoryBondStore bonds;
+  MemorySettingsStore settings;
   FakeHidTransport hid;
   application::RemoteController controller;
 

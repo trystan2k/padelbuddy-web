@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "core/settings.h"
 #include "hid_v2_fixtures.h"
 
 namespace padel::core {
@@ -26,7 +27,7 @@ enum class Phase : std::uint8_t {
   Main,           // remote controls; `armed` and `linkUsable` say what may happen
 };
 
-enum class Feedback : std::uint8_t { None, Sent, NotSent, Uncertain, Busy };
+enum class Feedback : std::uint8_t { None, Sent, NotSent, Uncertain, Busy, SaveFailed };
 
 enum class DisplayState : std::uint8_t { Bright, Dimmed, Asleep };
 
@@ -61,7 +62,7 @@ struct RemoteState {
   DisplayState display = DisplayState::Bright;
   std::string diagnosticCode;  // safe local code, only in InitFailed
   std::uint32_t epoch = 0;
-
+  Settings settings;  // validated preferences; loaded at start, never holds link or bond data
 };
 
 struct Eligibility {

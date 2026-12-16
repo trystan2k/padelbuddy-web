@@ -32,6 +32,9 @@ class Positive(TempCatalogs):
         self.assertIn("kSizeMinusRemoteW = 128;", text)
         self.assertIn("kMotionHold = 900;", text)
         self.assertIn("kFontBodySize = 19;", text)
+        self.assertIn("kSettingsOptionsDimAfterSec = {15, 30, 60, 120};", text)
+        self.assertIn("kDefaultsLowBatteryPercent = 15;", text)
+        self.assertIn("kDisplayDimScrimOpacity = 0.72;", text)
 
 
 class Negative(TempCatalogs):

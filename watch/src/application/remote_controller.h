@@ -8,12 +8,14 @@
 #include <deque>
 #include <functional>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "core/remote_state.h"
 #include "ports/bond_store.h"
 #include "ports/clock.h"
 #include "ports/hid_transport.h"
+#include "ports/settings_store.h"
 
 namespace padel::application {
 
@@ -50,7 +52,7 @@ struct LogEvent {
 class RemoteController {
  public:
   RemoteController(const ports::Clock& clock, ports::HidTransport& transport,
-                   ports::BondStore& bonds, RemoteControllerConfig config);
+                   ports::BondStore& bonds, ports::SettingsStore& settings, RemoteControllerConfig config);
 
   // All entry points are serialized: calls made while an event is being handled
   // (for example a synchronous fake transport) are queued and run in order.
@@ -60,6 +62,13 @@ class RemoteController {
   void onDisplay(DisplayEvent event);
   void onNavigation();
   void onLocaleChanged();
+  // Explicit picks. A disabled, unsupported or unchanged value is a no-op with no write.
+  // The new value applies at once; a failed save keeps it for this session and toasts.
+  void changeLocale(const std::string& tag);
+  void setBrightness(int percent);
+  void setDimBrightness(int percent);
+  void setDimTimeout(int seconds);
+  void setSleepTimeout(int seconds);
   void lock();
   void operatorStartPairing();
   void operatorCancelPairing();  // also leaves PairFailed / PairTimeout
@@ -95,6 +104,9 @@ class RemoteController {
   void run(std::function<void()> work);
   void drain();
 
+  void pickOption(core::SettingOption option, int value);
+  void persistSettings();
+
   void handleStart();
   void handleTransport(const ports::TransportEvent& event);
   void handlePointer(const PointerEvent& event);
@@ -124,6 +136,7 @@ class RemoteController {
   const ports::Clock& clock_;
   ports::HidTransport& transport_;
   ports::BondStore& bonds_;
+  ports::SettingsStore& settings_;
   RemoteControllerConfig config_;
   core::RemoteState state_;
   core::GestureTracker gestures_;

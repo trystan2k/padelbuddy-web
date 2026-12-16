@@ -239,6 +239,18 @@
     "dimAfterSec": 60,
     "sleepAfterSec": 300,
     "pairingWindowSec": 120,
-    "holdToUnlockMs": 900
+    "holdToUnlockMs": 900,
+    "lowBatteryPercent": 15
+  },
+  "display": {
+    "dimScrimOpacity": 0.72
+  },
+  "settings": {
+    "options": {
+      "brightness": [30, 45, 60, 80, 100],
+      "dimBrightness": [5, 10, 15, 25, 40],
+      "dimAfterSec": [15, 30, 60, 120],
+      "sleepAfterSec": [120, 300, 600, 900]
+    }
   }
 }

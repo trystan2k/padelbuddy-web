@@ -44,7 +44,7 @@ void SimWorld::post(ports::TransportEvent::Kind kind) {
 }
 
 SimWorld::SimWorld()
-    : controller(clock, hid, bonds, application::RemoteControllerConfig::fromDesignTokens()) {
+    : controller(clock, hid, bonds, settings, application::RemoteControllerConfig::fromDesignTokens()) {
   hid.setSink([this](const TransportEvent& e) { controller.onTransport(e); });
   controller.setLogSink([this](const application::LogEvent& e) { logEvent(e); });
 }

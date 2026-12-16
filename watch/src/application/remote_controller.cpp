@@ -21,10 +21,12 @@ RemoteControllerConfig RemoteControllerConfig::fromDesignTokens() {
 }
 
 RemoteController::RemoteController(const ports::Clock& clock, ports::HidTransport& transport,
-                                   ports::BondStore& bonds, RemoteControllerConfig config)
+                                   ports::BondStore& bonds, ports::SettingsStore& settings,
+                                   RemoteControllerConfig config)
     : clock_(clock),
       transport_(transport),
       bonds_(bonds),
+      settings_(settings),
       config_(config),
       gestures_(config.holdToUnlockMs) {}
 
@@ -86,6 +88,31 @@ void RemoteController::onLocaleChanged() {
     disarm();
     cancelGesture();
   });
+}
+void RemoteController::changeLocale(const std::string& tag) {
+  run([this, tag] {
+    if (!core::isSupportedLocale(tag) || tag == state_.settings.locale) {
+      return;
+    }
+    // Same semantics as onLocaleChanged: disarm and cancel the gesture. A running attempt
+    // still finishes its own release; link, epoch and bond are untouched.
+    disarm();
+    cancelGesture();
+    state_.settings.locale = tag;
+    persistSettings();
+  });
+}
+void RemoteController::setBrightness(int percent) {
+  run([this, percent] { pickOption(core::SettingOption::Brightness, percent); });
+}
+void RemoteController::setDimBrightness(int percent) {
+  run([this, percent] { pickOption(core::SettingOption::DimBrightness, percent); });
+}
+void RemoteController::setDimTimeout(int seconds) {
+  run([this, seconds] { pickOption(core::SettingOption::DimTimeout, seconds); });
+}
+void RemoteController::setSleepTimeout(int seconds) {
+  run([this, seconds] { pickOption(core::SettingOption::SleepTimeout, seconds); });
 }
 void RemoteController::lock() {
   run([this] {
@@ -190,10 +217,38 @@ void RemoteController::operatorForgetHost(bool confirmed) {
   });
 }
 
+// --- settings ----------------------------------------------------------------
+
+void RemoteController::pickOption(core::SettingOption option, int value) {
+  const auto values = core::optionValues(option);
+  if (std::find(values.begin(), values.end(), value) == values.end() ||
+      !core::optionEnabled(option, value, state_.settings) ||
+      value == core::optionCurrent(option, state_.settings)) {
+    return;
+  }
+  switch (option) {
+    case core::SettingOption::Brightness: state_.settings.brightnessPercent = value; break;
+    case core::SettingOption::DimBrightness: state_.settings.dimBrightnessPercent = value; break;
+    case core::SettingOption::DimTimeout: state_.settings.dimAfterSec = value; break;
+    case core::SettingOption::SleepTimeout: state_.settings.sleepAfterSec = value; break;
+  }
+  persistSettings();
+}
+
+void RemoteController::persistSettings() {
+  if (!settings_.save(core::toStored(state_.settings))) {
+    setFeedback(Feedback::SaveFailed, config_.toastMs);  // the value stays for this session only
+  }
+}
+
 // --- boot --------------------------------------------------------------------
 
 void RemoteController::handleStart() {
   state_ = core::RemoteState{};
+  // Preferences load before the transport starts; load never writes back and never
+  // touches the bond.
+  const auto stored = settings_.load();
+  state_.settings = core::sanitize(stored ? &*stored : nullptr).settings;
   state_.bonded = bonds_.bonded().has_value();
   transport_.initialize();
 }

@@ -179,6 +179,7 @@ std::optional<ToastView> toast(const core::RemoteState& s, Locale l) {
       return ToastView{Icon::Alert, text(l, Key::FeedbackUncertain), kColorWarningBg, kColorWarningInk};
     case Feedback::Busy:
       return ToastView{Icon::Timer, text(l, Key::FeedbackBusy), kColorSurface3, kColorTextPrimary};
+    case Feedback::SaveFailed:  // shown on the settings list only
     case Feedback::None:
       return std::nullopt;
   }

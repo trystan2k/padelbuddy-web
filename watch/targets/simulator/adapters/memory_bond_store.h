@@ -15,9 +15,13 @@ class MemoryBondStore : public ports::BondStore {
     peer_ = peer;
     return true;
   }
-  void forget() override { peer_.reset(); }
+  void forget() override {
+    ++forgets;
+    peer_.reset();
+  }
 
   bool failSave = false;  // simulator/test fault switch
+  int forgets = 0;        // forget() calls, so tests can prove a path never forgot
 
  private:
   std::optional<ports::PeerId> peer_;

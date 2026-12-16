@@ -332,7 +332,7 @@ TEST("known bond survives a controller reboot and reconnects only that host") {
   h.pairToMain();
   // New controller and link over the same in-process bond store.
   sim::FakeHidTransport hid2;
-  application::RemoteController again(h.clock, hid2, h.bonds, application::RemoteControllerConfig::fromDesignTokens());
+  application::RemoteController again(h.clock, hid2, h.bonds, h.settings, application::RemoteControllerConfig::fromDesignTokens());
   again.start();
   again.onTransport(event(TransportEvent::Kind::Initialized));
   CHECK_EQ(static_cast<int>(again.state().phase), P(Phase::Reconnecting));
@@ -380,7 +380,7 @@ TEST("forget host: confirmed only; bond removed; old host rejected afterwards") 
   CHECK_EQ(h.hid.count(Call::RejectPeer), 1u);
   // A rebooted controller starts unpaired too.
   sim::FakeHidTransport hid2;
-  application::RemoteController again(h.clock, hid2, h.bonds, application::RemoteControllerConfig::fromDesignTokens());
+  application::RemoteController again(h.clock, hid2, h.bonds, h.settings, application::RemoteControllerConfig::fromDesignTokens());
   again.start();
   again.onTransport(event(TransportEvent::Kind::Initialized));
   CHECK_EQ(static_cast<int>(again.state().phase), P(Phase::NoBond));

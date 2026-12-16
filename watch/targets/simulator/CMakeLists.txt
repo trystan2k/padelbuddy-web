@@ -79,6 +79,7 @@ add_library(padel_ui STATIC
   "${PROJECT_SOURCE_DIR}/src/ui/screens/screens.cpp"
   "${PROJECT_SOURCE_DIR}/src/ui/screens/ui_host.cpp"
   "${PROJECT_SOURCE_DIR}/src/core/remote_state.cpp"
+  "${PROJECT_SOURCE_DIR}/src/core/settings.cpp"
   "${PROJECT_SOURCE_DIR}/src/application/remote_controller.cpp")
 target_include_directories(padel_ui PUBLIC "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/contracts")
 target_link_libraries(padel_ui PUBLIC lvgl padel_i18n padel_fonts padel_tokens)
