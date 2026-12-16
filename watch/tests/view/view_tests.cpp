@@ -712,6 +712,23 @@ TEST("a row held while the display dims or sleeps never completes a pick") {
   }
 }
 
+TEST("a held row dimmed and woken by a second finger leaves no stale tap") {
+  auto app = appAt("brightness", Locale::En);
+  int x, y;
+  center(*byCommand(*app, ui::Command::Pick, 3), x, y);
+  mouse(*app, SDL_MOUSEBUTTONDOWN, x, y);
+  app->world.clock.advance(60000);
+  finger(*app, SDL_FINGERDOWN, 5, x, y);  // wakes; the held mouse tap must not survive
+  CHECK(app->world.controller.state().display == core::DisplayState::Bright);
+  finger(*app, SDL_FINGERUP, 5, x, y);
+  mouse(*app, SDL_MOUSEBUTTONUP, x, y);
+  CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 60);
+  CHECK_EQ(app->world.settings.saveAttempts, 0);
+  // The next plain tap is a fresh first pointer and picks.
+  clickRegion(*app, *byCommand(*app, ui::Command::Pick, 3));
+  CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 80);
+}
+
 TEST("a rule-disabled option is visible and inert") {
   auto app = appAt("dimTimeout", Locale::En);
   app->world.controller.setSleepTimeout(120);  // 15 s, 30 s, 60 s stay below; 120 s is now not below sleep

@@ -54,7 +54,10 @@ void UiHost::pointer(PointerEvent::Kind kind, int pointerId, int x, int y) {
   // The controller sees every pointer first: it alone decides whether a touch only wakes.
   controller_.onPointer({kind, pointerId, region ? region->target : core::Target::None});
   if (controller_.wakeTouchActive()) {
-    return;  // the wake touch, and any second finger during it, never taps
+    // The wake touch, and any second finger during it, never taps; a tap held under it is dropped.
+    tapActive_ = false;
+    tapSwallowed_.clear();
+    return;
   }
   if (controller_.state().display != core::DisplayState::Bright) {
     // The screen dimmed or slept under a held touch (the pointer itself may have run the deadline):
