@@ -35,6 +35,7 @@ endfunction()
 
 padel_python_test(pins test_pins bootstrap)
 padel_python_test(toolchain_guards test_toolchain_guards bootstrap)
+padel_python_test(firmware_config test_firmware_config bootstrap)
 padel_python_test(i18n.generator test_i18n_generator i18n)
 padel_python_test(i18n.parity test_catalog_parity i18n)
 padel_python_test(fonts.generation test_fonts i18n)
@@ -159,3 +160,34 @@ foreach(pair "es-ES;es" "en;en" "pt-BR;pt")
     set_tests_properties(watch.screen.${shot_dir}.${shot_fixture} PROPERTIES LABELS screenshot)
   endforeach()
 endforeach()
+
+# --- firmware portable logic on the host, with fakes (label: firmware) ---
+# The adapters are plain C++17 with no ESP-IDF includes; the ESP layer that maps them to
+# NVS, the BSP and the PMIC lives next to them and is built only by the firmware target.
+set(PADEL_FIRMWARE_ADAPTERS "${PROJECT_SOURCE_DIR}/targets/firmware/main/adapters")
+add_library(padel_firmware_portable STATIC
+  "${PADEL_FIRMWARE_ADAPTERS}/settings_codec.cpp"
+  "${PADEL_FIRMWARE_ADAPTERS}/nvs_settings_store.cpp"
+  "${PADEL_FIRMWARE_ADAPTERS}/panel_power.cpp"
+  "${PADEL_FIRMWARE_ADAPTERS}/battery_monitor.cpp"
+  "${PADEL_FIRMWARE_ADAPTERS}/touch_router.cpp"
+  "${PADEL_FIRMWARE_ADAPTERS}/boot_sequence.cpp")
+target_include_directories(padel_firmware_portable PUBLIC "${PROJECT_SOURCE_DIR}/targets/firmware/main")
+target_link_libraries(padel_firmware_portable PUBLIC padel_hid_core)
+target_compile_options(padel_firmware_portable PRIVATE -Wall -Wextra -Werror)
+
+function(padel_firmware_test name source)
+  add_executable(firmware_${name} ${source})
+  target_include_directories(firmware_${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/firmware")
+  target_link_libraries(firmware_${name} PRIVATE padel_firmware_portable ${ARGN})
+  target_compile_options(firmware_${name} PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME watch.firmware.${name} COMMAND firmware_${name})
+  set_tests_properties(watch.firmware.${name} PROPERTIES LABELS firmware)
+endfunction()
+
+padel_firmware_test(settings_codec firmware/settings_codec_test.cpp)
+padel_firmware_test(nvs_store firmware/nvs_store_test.cpp)
+padel_firmware_test(panel_power firmware/panel_power_test.cpp)
+padel_firmware_test(battery firmware/battery_test.cpp)
+padel_firmware_test(touch_router firmware/touch_router_test.cpp)
+padel_firmware_test(boot firmware/boot_test.cpp padel_ui)
