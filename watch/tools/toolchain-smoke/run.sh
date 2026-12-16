@@ -16,7 +16,7 @@ FONT_SHA256="8a4b2073d8d3c0593b1bf8e42b8fbd732fe0acfaf2c83e25531fc38fa6c25b0d"
 # Host tool pins, enforced below. Homebrew cannot install old versions, so on a newer
 # machine this fails (BLOCKED) until the pins and handoff are reviewed and bumped.
 HOST_CMAKE="4.5.1"; HOST_NINJA="1.13.2"; HOST_PKGCONF="3.0.11"; HOST_SDL2="2.32.74"
-HOST_PYTHON="3.13.7"; HOST_NODE="24.14.1"; HOST_CLANG="21.0.0"
+HOST_PYTHON="3.13.7"; HOST_NODE="26.15.0"; HOST_CLANG="21.0.0"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="${1:-$(mktemp -d)}"

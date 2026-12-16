@@ -89,7 +89,7 @@
     "vitest-browser-react": "~2.2.0"
   },
   "engines": {
-    "node": "^24.14.1",
+    "node": "^26.15.0",
     "pnpm": "^10.33.0"
   },
   "packageManager": "pnpm@10.33.0"

@@ -10,7 +10,7 @@ set -euo pipefail
 
 # --- Pins (keep in sync with tools/toolchain-smoke/run.sh and watch/docs/toolchain-handoff.md) ---
 IDF_TAG="v5.5.5"; IDF_COMMIT="b774170ff46c393eeb5e495ea37936038d3f4f4f"
-HOST_PYTHON_SERIES="3.13"; HOST_NODE="24.14.1"
+HOST_PYTHON_SERIES="3.13"; HOST_NODE="26.15.0"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WATCH="$(cd "$HERE/../.." && pwd)"

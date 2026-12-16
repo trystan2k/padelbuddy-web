@@ -6,7 +6,7 @@ Hardware (the Waveshare watch and a real iPad) is **NOT RUN**. Everything here i
 
 ## Build and run
 
-Prerequisites are in [docs/simulator-setup.md](docs/simulator-setup.md): CMake ≥ 3.25, Ninja, a C/C++17 compiler, Python 3.13 and Node 24.14.1 (for `lv_font_conv`).
+Prerequisites are in [docs/simulator-setup.md](docs/simulator-setup.md): CMake ≥ 3.25, Ninja, a C/C++17 compiler, Python 3.13 and Node 26.15.0 (for `lv_font_conv`).
 
 ```sh
 cd watch
