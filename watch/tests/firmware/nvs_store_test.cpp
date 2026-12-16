@@ -6,6 +6,8 @@
 #include "fake_kv_store.h"
 #include "support/harness.h"
 
+#include <memory>
+
 using namespace padel;
 using namespace padel::testing;
 using firmware::KvOpenStatus;

@@ -68,8 +68,10 @@ bool EspBootDeps::initDisplay() {
   displayConfig.color_format = LV_COLOR_FORMAT_RGB565;
   displayConfig.flags.sw_rotate = true;
   displayConfig.flags.swap_bytes = true;
-  const lvgl_port_display_rgb_cfg_t rgbConfig = {};
-  hw_.display = lvgl_port_add_disp_rgb(&displayConfig, &rgbConfig);
+  // SH8601 is QSPI: the generic path waits for on_color_trans_done before reusing the draw
+  // buffer. The RGB path would register vsync callbacks on a non-RGB panel handle (vendor
+  // factory example, esp32_s3_touch_amoled_2_06.c bsp_display_lcd_init).
+  hw_.display = lvgl_port_add_disp(&displayConfig);
   if (hw_.display == nullptr) {
     return false;
   }
