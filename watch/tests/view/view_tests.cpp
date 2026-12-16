@@ -48,13 +48,7 @@ std::unique_ptr<sim::SimApp> appAt(const std::string& fixture, Locale locale) {
   return app;
 }
 
-// Every fixture the simulator can play: the screenshot-gated ones and the settings/power ones.
-std::vector<std::string> allFixtures() {
-  std::vector<std::string> ids = sim::fixtureIds();
-  const auto& more = sim::pendingFixtureIds();
-  ids.insert(ids.end(), more.begin(), more.end());
-  return ids;
-}
+std::vector<std::string> allFixtures() { return sim::fixtureIds(); }
 
 std::string T(Locale l, Key k) { return i18n::rawText(l, k); }
 

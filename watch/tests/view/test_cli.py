@@ -17,6 +17,8 @@ EXPECTED_FIXTURES = [
     "startup", "hwfail", "pair", "pairing", "paired", "pairfail", "pairtimeout", "verifyPwa",
     "lock", "remoteLocked", "remote", "remoteSent", "remoteBusy", "remoteNotSent", "remoteOff",
     "lost", "reconnect",
+    "remoteDimmed", "dimmed", "asleep", "settingsRemote", "settings", "language", "brightness",
+    "dimBrightness", "dimTimeout", "sleepTimeout", "settingsSaveErr", "about", "lowbat", "nobattery",
 ]
 
 

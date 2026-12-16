@@ -16,14 +16,22 @@ SCREENS = ROOT / "docs/design/screens"
 MANIFEST = json.loads((ROOT / "tests/simulator/screens.json").read_text(encoding="utf-8"))
 SIM = os.environ["PADEL_SIM_EXE"]
 
-# Slice 07 fixtures, explicit. remoteDimmed, dimmed, asleep, settings, mode and sync-only
-# screens belong to other slices.
+# Slice 07 and 08 fixtures, explicit. Connection, mode and sync-only screens belong to other
+# slices; settingsAuto is a sync/Automatic state a HID-only build can't reach (PBW-132).
 PLAN_FIXTURES = [
     "startup", "hwfail", "pair", "pairing", "paired", "pairfail", "pairtimeout", "verifyPwa",
     "lock", "remoteLocked", "remote", "remoteSent", "remoteBusy", "remoteNotSent", "remoteOff",
     "lost", "reconnect",
+    "remoteDimmed", "dimmed", "asleep", "settingsRemote", "settings", "language", "brightness",
+    "dimBrightness", "dimTimeout", "sleepTimeout", "settingsSaveErr", "about", "lowbat", "nobattery",
 ]
-EXCLUDED = {"remoteDimmed", "dimmed", "asleep", "settings", "mode", "initial", "p1530", "uncertain"}
+EXCLUDED = {"settingsAuto", "mode", "initial", "p1530", "uncertain"}
+REFERENCE_OVERRIDES = {
+    "lock": "remoteLocked.png",
+    "dimmed": "remoteDimmed.png",
+    "settings": "settingsRemote.png",
+}
+REGIONS_ONLY = {"lowbat", "nobattery"}
 
 
 def comparator():
@@ -39,17 +47,26 @@ class Manifest(unittest.TestCase):
         listed = subprocess.run([SIM, "--list-fixtures"], capture_output=True, text=True, check=True).stdout.split()
         self.assertEqual(listed, PLAN_FIXTURES)
         self.assertFalse(EXCLUDED & set(MANIFEST["fixtures"]))
-        self.assertEqual(len(PLAN_FIXTURES) * 3, 51)
+        self.assertEqual(len(PLAN_FIXTURES) * 3, 93)
 
     def test_locale_to_directory_mapping(self):
         self.assertEqual(MANIFEST["locales"], {"es-ES": "es", "en": "en", "pt-BR": "pt"})
 
-    def test_lock_is_compared_with_remote_locked_artwork(self):
-        self.assertEqual(MANIFEST["fixtures"]["lock"]["reference"], "remoteLocked.png")
-        self.assertEqual(MANIFEST["fixtures"]["remoteLocked"]["reference"], "remoteLocked.png")
+    def test_reference_overrides_are_exactly_the_decided_ones(self):
         for name, entry in MANIFEST["fixtures"].items():
-            if name != "lock":
-                self.assertEqual(entry["reference"], f"{name}.png")
+            self.assertEqual(entry["reference"], REFERENCE_OVERRIDES.get(name, f"{name}.png"), name)
+        # dimmed.png is a synchronized asset: no HID fixture may compare against it.
+        self.assertNotIn("dimmed.png", {e["reference"] for e in MANIFEST["fixtures"].values()})
+
+    def test_regions_only_mode_is_for_lowbat_and_nobattery_status_and_strip(self):
+        for name, entry in MANIFEST["fixtures"].items():
+            self.assertEqual(entry.get("mode") == "regions-only", name in REGIONS_ONLY, name)
+        status = [0, 0, 410, 48]
+        strip = [0, 48, 410, 28]
+        # lowbat's reference strip is a toast the HID build also shows; nobattery's is sync match
+        # content, so its strip comparison is deferred to the sync slice (owner decision).
+        self.assertEqual(MANIFEST["fixtures"]["lowbat"]["regions"], {"status": status, "strip": strip})
+        self.assertEqual(MANIFEST["fixtures"]["nobattery"]["regions"], {"status": status})
 
     def test_every_reference_exists_at_native_resolution_without_resize(self):
         for folder in MANIFEST["locales"].values():

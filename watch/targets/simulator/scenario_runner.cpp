@@ -58,15 +58,9 @@ const std::vector<std::string>& fixtureIds() {
       "startup", "hwfail",      "pair",       "pairing",       "paired",     "pairfail",
       "pairtimeout", "verifyPwa", "lock",       "remoteLocked",  "remote",     "remoteSent",
       "remoteBusy",  "remoteNotSent", "remoteOff", "lost",       "reconnect",
-  };
-  return ids;
-}
-
-const std::vector<std::string>& pendingFixtureIds() {
-  static const std::vector<std::string> ids = {
-      "remoteDimmed", "dimmed",       "asleep",   "settingsRemote", "settings",
-      "language",     "brightness",   "dimBrightness", "dimTimeout", "sleepTimeout",
-      "settingsSaveErr", "about",     "lowbat",   "nobattery",
+      "remoteDimmed", "dimmed",   "asleep",     "settingsRemote", "settings",  "language",
+      "brightness",  "dimBrightness", "dimTimeout", "sleepTimeout", "settingsSaveErr", "about",
+      "lowbat",      "nobattery",
   };
   return ids;
 }
@@ -140,14 +134,11 @@ bool playSettingsFixture(SimWorld& w, const std::string& id) {
 
 bool playFixture(SimWorld& w, const std::string& id) {
   const auto& ids = fixtureIds();
-  const auto& pending = pendingFixtureIds();
-  const bool settingsFixture = std::find(pending.begin(), pending.end(), id) != pending.end();
-  if (!settingsFixture && std::find(ids.begin(), ids.end(), id) == ids.end()) {
+  if (std::find(ids.begin(), ids.end(), id) == ids.end()) {
     return false;
   }
   w.clock.set(1000);
-  if (settingsFixture) {
-    playSettingsFixture(w, id);
+  if (playSettingsFixture(w, id)) {
     w.clock.set(kFixtureTimeMs);
     return true;
   }
