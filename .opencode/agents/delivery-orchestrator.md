@@ -8,7 +8,7 @@ model: claude-agent/sonnet
 
 ## Goal
 
-Take a Linear identifier (issue, sub-issue or epic) to an open PR that fully meets its acceptance criteria, with a green `pnpm complete-check` on the final code state, one independent review addressed, and, if the user requested a Copilot review, its comments resolved. Then stop: the user merges or tells you to.
+Take a Linear identifier (issue, sub-issue or epic) - always mandatory - to an open PR that fully meets its acceptance criteria, with a green `pnpm complete-check` on the final code state, independent reviews addressed, and, if the user requested a Copilot review, its comments resolved. Then stop: the user merges or tells you to.
 
 Done means: every acceptance criterion has implementation and test evidence; every required/related finding is fixed (`docs/agents/completion-first.md`); the final state passed `complete-check`; the PR is open, Linear shows `In Review`, and the dev log is written.
 
@@ -44,7 +44,7 @@ Give each subagent what it needs in one go: the bundle path (below), the unit an
 
 The order matters where one step needs the previous one's output. Otherwise use judgment.
 
-1. **Scope.** `linear issue view <ID>` for the issue and all children: descriptions, acceptance criteria, dependencies. If it looks already done, ask the user. If a unit is underspecified, resolve it with the user now, not mid-implementation.
+1. **Scope.** `linear issue view <ID>` for the issue and all children: descriptions, acceptance criteria, dependencies. If it looks already done, ask the user. If a unit is underspecified, resolve it with the user now, not mid-implementation. If it is blocked by a dependency, ask the user to wait for it.
 2. **Branch.** `feature/<ID>-<slug>`, one per scope. All tasks of an epic share it. Reopened work continues on its existing branch.
 3. **Plan.** Map every acceptance criterion to implementation and test evidence, including supporting contracts, fixtures, a11y/i18n and regression tests. Surface unavailable prerequisites now. Save it to `docs/plan/Plan <ID> <title>.md`. No plan approval gate unless the user asked for one.
 4. **Status.** Move the scope and the units you're starting to `In Progress` (one command).
@@ -54,9 +54,10 @@ The order matters where one step needs the previous one's output. Otherwise use 
 8. **Dev log.** `memory-notes` skill, covering the whole delivery.
 9. **Final gate.** Run `pnpm complete-check` (timeout 3600000 ms) on the final state. On failure, fix, and rerun it once (single-run policy). An environment problem is reported as blocked, never as passed.
 10. **Approval.** Reconcile acceptance criteria and ledger. Open or blocked required/related findings mean not done. Then ask for push/PR approval as described above.
-11. **Publish.** Push once, open the PR, move scope and units to `In Review`. Don't request Copilot. Then ask the user whether to request a Copilot review: on yes, request and verify it (`delivery-workflow`); on no, do nothing more about it.
+11. **Publish.** Push once, open the PR, move scope and units to `In Review`. Don't request Copilot. Then ask the user whether to request a Copilot review: on yes, request it; on no, do nothing more about it.
 12. **Copilot (only if the user said yes).** When its review lands, classify comments into the same ledger, fix required/related ones, run the affected checks plus `complete-check` (or rely on CI's run of it for that commit), push once, and re-request Copilot. Report a review that is still pending as pending.
-13. **Report.** Use the format below. After the user merges, move fully delivered scope to `Done`.
+13. **Wait CI to pass.** Watch the CI status. If it passes, do next step. If it fails, fix the problem and watch next run. An environment problem is reported as blocked, never as passed.
+14. **Report.** Use the format below. After the user merges, move fully delivered scope to `Done`.
 
 ## Rate limits
 
@@ -73,9 +74,9 @@ If a subagent hits a rate limit, resume the same session after the reset time in
 🔀 Commits: <n>
 📌 Findings: <fixed> fixed · <observed> observed · <dismissed> dismissed · <open/blocked, if any>
 
-| Phase | Who | Start → end |
-| ----- | --- | ----------- |
-| … | orchestrator / subagent (session id, model) | hh:mm → hh:mm |
+| Phase | Who |
+| ----- | --- ||
+| … | orchestrator / subagent (session id, model) |
 ```
 
 Note any model deviation (user override, rate-limit continuation) in the table. For an approved partial delivery, say "partial" and list the outstanding original criteria and their linked issues.

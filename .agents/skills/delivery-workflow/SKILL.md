@@ -66,13 +66,10 @@ Title has no issue ID; the body links the Linear issue. No model/agent names. Lo
 
 ## Copilot review
 
-- Copilot review is optional. Never request it when creating the PR. After the PR exists, ask the user whether to request it; on yes, request it as below, on no do nothing. Re-request after later pushes only if a review was requested for this PR.
+- Copilot review is optional. Never request it when creating the PR. After the PR exists, ask the user whether to request it; on yes, request it as below, on no do nothing.
 - Request (and any re-request) explicitly:
   - `gh copilot-review <owner>/<repo> <number>` if the extension exists; otherwise
   - `gh api /repos/<owner>/<repo>/pulls/<number>/requested_reviewers -f "reviewers[]=copilot-pull-request-reviewer[bot]" --method POST` (drop `[bot]` if that 422s). Don't post `@copilot review` comments.
-- Verify in the PR history, not `requested_reviewers` (it can stay `[]` while the review is queued): `gh pr view <n> --json reviews` (a `copilot-pull-request-reviewer` review) or a `ReviewRequested` timeline event. If not there yet, wait 60–120 s and check again, twice at most per attempt.
-- At most 3 request attempts per PR; after that, report that Copilot review couldn't be requested.
-- Pending or unavailable review is reported as such, not as "no comments".
 
 ## Merge
 
