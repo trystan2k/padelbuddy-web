@@ -109,7 +109,7 @@ void messageScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScr
   {
     lv_point_t size;
     lv_text_get_size(&size, m.title.c_str(), titleFont, 0, 0, kTitleW, LV_TEXT_FLAG_NONE);
-    titleLines = std::clamp(size.y / std::max(1, static_cast<int>(lv_font_get_line_height(titleFont))), 1, 2);
+    titleLines = std::clamp(static_cast<int>(size.y) / std::max(1, static_cast<int>(lv_font_get_line_height(titleFont))), 1, 2);
   }
   const int titleH = titleLine + (titleLines - 1) * kFontTitleLine;
   const int bodyH = lv_font_get_line_height(bodyFont);
@@ -117,7 +117,7 @@ void messageScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScr
   if (!m.body.empty()) {
     lv_point_t size;
     lv_text_get_size(&size, m.body.c_str(), bodyFont, 0, 0, 300, LV_TEXT_FLAG_NONE);
-    bodyLines = std::max(1, size.y / std::max(1, static_cast<int>(lv_font_get_line_height(bodyFont))));
+    bodyLines = std::max(1, static_cast<int>(size.y) / std::max(1, static_cast<int>(lv_font_get_line_height(bodyFont))));
   }
   const int chipH = 42;
   int blockH = kSizeIconRing + kSpaceLg + titleH;
