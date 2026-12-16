@@ -58,6 +58,51 @@ TEST("peer id is stable, opaque and does not contain the address") {
   CHECK_EQ(std::string(fixed), id);
 }
 
+// --- identity address ----------------------------------------------------------
+
+namespace {
+firmware::Address addr(std::uint8_t last) { return {0x11, 0x22, 0x33, 0x44, 0x55, last}; }
+}  // namespace
+
+TEST("a live link on a private address and its bond record name the same host") {
+  firmware::BondAddresses bond;
+  bond.stackAddress = addr(0xA1);  // what the stack calls the device
+  bond.pidKeyPresent = true;
+  bond.staticAddress = addr(0x01);  // the identity address from the identity key
+  const firmware::Address live = addr(0xA1);
+  CHECK_EQ(firmware::makePeerId(firmware::identityAddress(bond)), firmware::makePeerId(addr(0x01)));
+  // A live address found in the bond list is named through that bond, so both paths agree.
+  CHECK(firmware::bondHasAddress(bond, live));
+  CHECK(firmware::bondHasAddress(bond, addr(0x01)));  // even when the live address is the identity one
+  CHECK(!firmware::bondHasAddress(bond, addr(0x77)));
+  CHECK(firmware::makePeerId(firmware::identityAddress(bond)) != firmware::makePeerId(live));
+}
+
+TEST("no identity key, or an all-zero one, falls back to the stack address") {
+  firmware::BondAddresses bond;
+  bond.stackAddress = addr(0xA1);
+  bond.staticAddress = addr(0x01);
+  bond.pidKeyPresent = false;  // the static address is not valid without the key
+  CHECK(firmware::identityAddress(bond) == addr(0xA1));
+  bond.pidKeyPresent = true;
+  bond.staticAddress = firmware::Address{};
+  CHECK(firmware::identityAddress(bond) == addr(0xA1));
+}
+
+TEST("a bond is found by peer id and removed by the stack address, not the identity address") {
+  firmware::BondAddresses bonds[2];
+  bonds[0].stackAddress = addr(0xB0);
+  bonds[1].stackAddress = addr(0xA1);
+  bonds[1].pidKeyPresent = true;
+  bonds[1].staticAddress = addr(0x01);
+  const auto found = firmware::findBondByPeer(bonds, 2, firmware::makePeerId(addr(0x01)));
+  CHECK(found.has_value());
+  CHECK_EQ(*found, 1u);
+  CHECK(bonds[*found].stackAddress == addr(0xA1));  // what the driver passes to the removal call
+  CHECK(!firmware::findBondByPeer(bonds, 2, firmware::makePeerId(addr(0xA1))).has_value());  // not named by it
+  CHECK(firmware::findBondByPeer(bonds, 2, firmware::makePeerId(addr(0xB0))).has_value());
+}
+
 // --- pairing -----------------------------------------------------------------
 
 TEST("new pairing: open advertising only in the window, bond kept, neutral report before ready") {

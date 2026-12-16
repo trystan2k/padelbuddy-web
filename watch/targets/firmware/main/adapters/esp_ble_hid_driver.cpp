@@ -50,13 +50,23 @@ struct SendJob {
   std::uint8_t report[hid_v2::kReportLength];
 };
 
-// The one place a peer id comes from an address, for the authentication path and the bond list
-// alike, so both agree. No allocation: stack callbacks use it.
-void peerChars(const std::uint8_t* address, char (&out)[kPeerChars]) {
-  std::array<std::uint8_t, 6> bytes;
-  std::memcpy(bytes.data(), address, bytes.size());
-  formatPeerId(bytes, out);
+Address toAddress(const std::uint8_t* bytes) {
+  Address a;
+  std::memcpy(a.data(), bytes, a.size());
+  return a;
 }
+
+BondAddresses addressesOf(const esp_ble_bond_dev_t& entry) {
+  BondAddresses b;
+  b.stackAddress = toAddress(entry.bd_addr);
+  b.pidKeyPresent = (entry.bond_key.key_mask & ESP_LE_KEY_PID) != 0;
+  b.staticAddress = toAddress(entry.bond_key.pid_key.static_addr);
+  return b;
+}
+
+// The one place a peer id is made, for a live link and for a stored bond alike: from the identity
+// address (peer_id.h). No allocation: stack callbacks use it.
+void peerChars(const BondAddresses& bond, char (&out)[kPeerChars]) { formatPeerId(identityAddress(bond), out); }
 
 // Bond list into a caller buffer. Returns how many entries were read.
 int readBonds(esp_ble_bond_dev_t (&list)[kMaxBonds]) {
@@ -71,16 +81,24 @@ int readBonds(esp_ble_bond_dev_t (&list)[kMaxBonds]) {
   return n;
 }
 
-bool bondListContains(const std::uint8_t* address) {
+// The stored bond for a live address, which may be the stack address or the identity address.
+bool findBond(const std::uint8_t* address, BondAddresses* found) {
   esp_ble_bond_dev_t list[kMaxBonds];
   const int n = readBonds(list);
+  const Address wanted = toAddress(address);
   for (int i = 0; i < n; ++i) {
-    if (std::memcmp(list[i].bd_addr, address, ESP_BD_ADDR_LEN) == 0) {
+    const BondAddresses bond = addressesOf(list[i]);
+    if (bondHasAddress(bond, wanted)) {
+      if (found != nullptr) {
+        *found = bond;
+      }
       return true;
     }
   }
   return false;
 }
+
+bool bondListContains(const std::uint8_t* address) { return findBond(address, nullptr); }
 
 // Removes every bond. Used only for a bond made by a connection that never became usable, at a
 // time the policy guarantees no other bond exists (a new pairing only opens with none).
@@ -239,7 +257,13 @@ void gapEvent(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t* param) {
       }
       RawEvent ready;
       ready.kind = DriverEvent::Kind::Secured;
-      peerChars(auth.bd_addr, ready.peer);
+      // The authentication reports the stack's address for the device. The identity address is
+      // in the stored bond (identity key), so look the bond up and name the host from that, the
+      // same way bondedPeer() does. No bond found yet: the stack address.
+      BondAddresses live;
+      live.stackAddress = toAddress(auth.bd_addr);
+      findBond(auth.bd_addr, &live);
+      peerChars(live, ready.peer);
       bool hadBond;
       {
         std::lock_guard<std::mutex> lock(s->mu);
@@ -487,13 +511,13 @@ void EspBleHidDriver::disconnect() {
 
 void EspBleHidDriver::deleteBond(const ports::PeerId& peer) {
   esp_ble_bond_dev_t list[kMaxBonds];
+  BondAddresses bonds[kMaxBonds];
   const int n = readBonds(list);
   for (int i = 0; i < n; ++i) {
-    char id[kPeerChars];
-    peerChars(list[i].bd_addr, id);
-    if (peer == id) {
-      esp_ble_remove_bond_device(list[i].bd_addr);  // this bond only
-    }
+    bonds[i] = addressesOf(list[i]);
+  }
+  if (const auto index = findBondByPeer(bonds, static_cast<std::size_t>(n), peer)) {
+    esp_ble_remove_bond_device(list[*index].bd_addr);  // this bond only, by the stack's own address
   }
 }
 
@@ -503,7 +527,7 @@ std::optional<ports::PeerId> EspBleHidDriver::bondedPeer() const {
     return std::nullopt;
   }
   char id[kPeerChars];
-  peerChars(list[0].bd_addr, id);
+  peerChars(addressesOf(list[0]), id);
   return ports::PeerId(id);
 }
 

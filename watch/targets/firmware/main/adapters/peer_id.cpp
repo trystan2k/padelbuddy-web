@@ -26,4 +26,22 @@ ports::PeerId makePeerId(const std::array<std::uint8_t, 6>& address) {
   return text;
 }
 
+Address identityAddress(const BondAddresses& bond) {
+  const bool hasStatic = bond.pidKeyPresent && bond.staticAddress != Address{};
+  return hasStatic ? bond.staticAddress : bond.stackAddress;
+}
+
+bool bondHasAddress(const BondAddresses& bond, const Address& address) {
+  return address == bond.stackAddress || address == identityAddress(bond);
+}
+
+std::optional<std::size_t> findBondByPeer(const BondAddresses* bonds, std::size_t count, const ports::PeerId& peer) {
+  for (std::size_t i = 0; i < count; ++i) {
+    if (makePeerId(identityAddress(bonds[i])) == peer) {
+      return i;
+    }
+  }
+  return std::nullopt;
+}
+
 }  // namespace padel::firmware
