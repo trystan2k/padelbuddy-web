@@ -1,0 +1,6 @@
+{
+  "comment": "Text styles the score-free HID screens use. Each name is a design-tokens.json font entry. No score font.",
+  "styles": ["title", "team", "body", "buttonLg", "button", "status", "strip", "micro"],
+  "typography": ["U+2013", "U+2014", "U+2018-2019", "U+201C-201D", "U+2026", "U+203A"],
+  "typographyNote": "Punctuation outside Latin-1 always generated, besides glyphs the catalogs use. The design range U+2018-201D also lists U+201A, U+201B and U+201E, which Barlow Semi Condensed does not contain, so they are not requested."
+}

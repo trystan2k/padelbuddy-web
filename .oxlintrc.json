@@ -29,6 +29,7 @@
   "ignorePatterns": [
     "dist/**",
     "dist-ssr/**",
+    "watch/build/**",
     "coverage/**",
     ".husky/**",
     ".opencode/**",

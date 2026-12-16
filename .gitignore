@@ -34,3 +34,6 @@ videos/**/.DS_Store
 docs/plan/*-bundle.md
 docs/plan/*.diff
 .opencode/state/
+
+# Native watch simulator build tree and fetched dependencies
+watch/build/

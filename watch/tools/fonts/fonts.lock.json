@@ -1,0 +1,20 @@
+{
+  "source": {
+    "repository": "https://github.com/google/fonts",
+    "revision": "99c71a05dd6b9e1224bd42d3ecef52ad91f72f65",
+    "directory": "ofl/barlowsemicondensed"
+  },
+  "files": {
+    "BarlowSemiCondensed-Medium.ttf": "4998b693a190b76f2b11315844345a8546c1e2e6a320905507a9eed04edf8b48",
+    "BarlowSemiCondensed-SemiBold.ttf": "bd299f4bc5b44d30be8d42e9bad3a5df7d66af1cd55d0ed72a8b8916360a1424",
+    "BarlowSemiCondensed-Bold.ttf": "5bd6757e459a110da81b44532f0f43058e2dab2401688abca84f2fdbde193cbb",
+    "OFL.txt": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+  },
+  "weights": {
+    "500": "BarlowSemiCondensed-Medium.ttf",
+    "600": "BarlowSemiCondensed-SemiBold.ttf",
+    "700": "BarlowSemiCondensed-Bold.ttf"
+  },
+  "node": "24.14.1",
+  "lv_font_conv": "1.5.3"
+}
