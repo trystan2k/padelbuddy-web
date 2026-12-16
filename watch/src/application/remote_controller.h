@@ -1,0 +1,143 @@
+#pragma once
+
+// Score-free HID controller. One event-driven owner of link, verification, arm and
+// the single in-flight local attempt. React stays the only scoring authority: this
+// code never models a score, an ACK or a replay.
+
+#include <cstdint>
+#include <deque>
+#include <functional>
+#include <optional>
+#include <vector>
+
+#include "core/remote_state.h"
+#include "ports/bond_store.h"
+#include "ports/clock.h"
+#include "ports/hid_transport.h"
+
+namespace padel::application {
+
+struct RemoteControllerConfig {
+  std::uint32_t holdToUnlockMs;
+  std::uint32_t pairingWindowMs;
+  std::uint32_t sentToastMs;
+  std::uint32_t toastMs;
+  // Simulator-only local transport values; firmware measures its own on hardware.
+  std::uint32_t reportIntervalMs = 40;   // between the down report and the neutral release
+  std::uint32_t submitWatchdogMs = 2000;  // local submission deadline, not a sync protocol timer
+
+  static RemoteControllerConfig fromDesignTokens();
+};
+
+struct PointerEvent {
+  enum class Kind : std::uint8_t { Down, Move, Up, Cancel };
+  Kind kind;
+  int pointerId;
+  core::Target target;
+};
+
+enum class DisplayEvent : std::uint8_t { Dim, Sleep, Wake };
+
+// Local-only trace for the simulator log: intent, report stage and local outcome.
+struct LogEvent {
+  enum class Kind : std::uint8_t { Intent, ReportSubmitted, Outcome };
+  Kind kind;
+  hid_v2::Action action = hid_v2::Action::AddPointA;
+  ports::ReportStage stage = ports::ReportStage::Down;
+  core::Feedback outcome = core::Feedback::None;
+};
+
+class RemoteController {
+ public:
+  RemoteController(const ports::Clock& clock, ports::HidTransport& transport,
+                   ports::BondStore& bonds, RemoteControllerConfig config);
+
+  // All entry points are serialized: calls made while an event is being handled
+  // (for example a synchronous fake transport) are queued and run in order.
+  void start();
+  void onTransport(const ports::TransportEvent& event);
+  void onPointer(const PointerEvent& event);
+  void onDisplay(DisplayEvent event);
+  void onNavigation();
+  void onLocaleChanged();
+  void lock();
+  void operatorStartPairing();
+  void operatorCancelPairing();
+  void operatorConfirmPwa();  // also the operator check that clears uncertainty
+  void operatorCancelPwa();
+  void operatorForgetHost(bool confirmed);
+  void tick();
+
+  const core::RemoteState& state() const { return state_; }
+  std::optional<std::uint64_t> nextDeadlineMs() const;
+  // Stale, duplicate or unexpected transport events dropped so far.
+  std::uint32_t ignoredTransportEvents() const { return ignored_; }
+  void setObserver(std::function<void(const core::RemoteState&)> observer) { observer_ = std::move(observer); }
+  void setLogSink(std::function<void(const LogEvent&)> sink) { log_ = std::move(sink); }
+
+ private:
+  enum class AttemptStage : std::uint8_t { DownPending, Interval, UpPending };
+  struct Attempt {
+    std::uint32_t id;
+    hid_v2::Action action;
+    AttemptStage stage;
+    std::uint64_t deadlineMs;  // local submission watchdog
+    std::uint64_t upAtMs;      // when the release is due, in Interval
+  };
+  enum class NeutralPurpose : std::uint8_t { Ready, Recovery };
+  struct Neutral {
+    std::uint32_t id;
+    NeutralPurpose purpose;
+    std::uint64_t deadlineMs;
+  };
+
+  void run(std::function<void()> work);
+  void drain();
+
+  void handleStart();
+  void handleTransport(const ports::TransportEvent& event);
+  void handlePointer(const PointerEvent& event);
+  void handleDisplay(DisplayEvent event);
+  void handleTick();
+
+  void linkAccepted(const ports::PeerId& peer);
+  void submitNeutral(NeutralPurpose purpose);
+  void onNeutralAccepted(const Neutral& neutral);
+  void onNeutralFailed(const Neutral& neutral);
+  void requestAction(hid_v2::Action action);
+  void submitUp();
+  void attemptFailedDefinitively();
+  void enterUncertain();
+  void linkLost(bool terminal);
+  void disarm();
+  void cancelGesture();
+  void setFeedback(core::Feedback feedback, std::uint32_t durationMs);
+  core::Eligibility eligibility() const;
+  void ignore();
+  void publish();
+  void emit(const LogEvent& event) const;
+  std::uint32_t nextId() { return ++lastId_; }
+
+  const ports::Clock& clock_;
+  ports::HidTransport& transport_;
+  ports::BondStore& bonds_;
+  RemoteControllerConfig config_;
+  core::RemoteState state_;
+  core::GestureTracker gestures_;
+
+  bool linkActive_ = false;  // link up (neutral pending or usable)
+  bool neutralDone_ = false; // a neutral report was accepted since the last uncertainty
+  std::uint64_t pairingDeadlineMs_ = 0;
+  std::uint64_t feedbackUntilMs_ = 0;
+  std::optional<Attempt> attempt_;
+  std::optional<Neutral> neutral_;
+  std::uint32_t lastId_ = 0;
+  std::uint32_t ignored_ = 0;
+
+  std::deque<std::function<void()>> queue_;
+  bool draining_ = false;
+  std::function<void(const core::RemoteState&)> observer_;
+  std::function<void(const LogEvent&)> log_;
+};
+
+}  // namespace padel::application

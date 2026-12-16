@@ -53,3 +53,31 @@ padel_bootstrap_test(sdl_window.locales
   "${Python3_EXECUTABLE}" -c
   "import os,subprocess,sys; exe=sys.argv[1]; env=dict(os.environ, SDL_VIDEODRIVER='dummy'); [subprocess.run([exe,'--smoke','--locale',l],env=env,check=True) for l in ('es-ES','en','pt-BR')]"
   "$<TARGET_FILE:padel-watch-sim>")
+
+# --- score-free HID controller (label: hid) ---
+add_library(padel_hid_core STATIC
+  "${PROJECT_SOURCE_DIR}/src/core/remote_state.cpp"
+  "${PROJECT_SOURCE_DIR}/src/application/remote_controller.cpp")
+target_include_directories(padel_hid_core PUBLIC
+  "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/contracts"
+  "${PROJECT_SOURCE_DIR}/targets/simulator")
+target_link_libraries(padel_hid_core PUBLIC padel_tokens)
+target_compile_options(padel_hid_core PRIVATE -Wall -Wextra -Werror)
+
+function(padel_hid_test name source)
+  add_executable(hid_${name} ${source})
+  target_include_directories(hid_${name} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  target_link_libraries(hid_${name} PRIVATE padel_hid_core)
+  target_compile_options(hid_${name} PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME watch.hid.${name} COMMAND hid_${name})
+  set_tests_properties(watch.hid.${name} PROPERTIES LABELS hid)
+endfunction()
+
+padel_hid_test(gestures core/gesture_test.cpp)
+padel_hid_test(controller application/remote_controller_test.cpp)
+padel_hid_test(contract contracts/hid_contract_test.cpp)
+
+add_test(NAME watch.hid.contract_json COMMAND "${Python3_EXECUTABLE}" -m unittest -v test_hid_contract
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/contracts")
+set_tests_properties(watch.hid.contract_json PROPERTIES LABELS hid
+  ENVIRONMENT "PADEL_WATCH_ROOT=${PROJECT_SOURCE_DIR}")
