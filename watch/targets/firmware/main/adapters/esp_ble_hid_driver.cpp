@@ -5,6 +5,7 @@
 #include <cstring>
 #include <mutex>
 
+#include "adapters/ccc_decode.h"
 #include "adapters/fault_codes.h"
 #include "adapters/keyboard_report_map.h"
 #include "adapters/peer_id.h"
@@ -136,7 +137,7 @@ struct EspBleHidDriver::Impl {
   bool hasConnection = false;
   bool hadBondAtConnect = false;
   bool authOk = false;
-  bool cccSeen = false;
+  SubscriptionSet subscriptions;  // input-report descriptors the host has switched on
   bool securedPosted = false;
   RawEvent secured;
 
@@ -166,7 +167,7 @@ struct EspBleHidDriver::Impl {
     RawEvent ready;
     {
       std::lock_guard<std::mutex> lock(mu);
-      if (!authOk || !cccSeen || securedPosted) {
+      if (!authOk || !subscriptions.any() || securedPosted) {
         return;
       }
       securedPosted = true;
@@ -309,7 +310,7 @@ void gattsEvent(esp_gatts_cb_event_t event, esp_gatt_if_t gattsIf, esp_ble_gatts
         std::memcpy(s->connAddress, param->connect.remote_bda, sizeof(s->connAddress));
         s->hasConnection = true;
         s->authOk = false;
-        s->cccSeen = false;
+        s->subscriptions.clear();
         s->securedPosted = false;
         s->hadBondAtConnect = hadBond;
         s->generation.fetch_add(1);
@@ -324,7 +325,7 @@ void gattsEvent(esp_gatts_cb_event_t event, esp_gatt_if_t gattsIf, esp_ble_gatts
           orphan = s->authOk && !s->securedPosted && !s->hadBondAtConnect;
           s->hasConnection = false;
           s->authOk = false;
-          s->cccSeen = false;
+          s->subscriptions.clear();
           s->securedPosted = false;
           s->generation.fetch_add(1);  // jobs queued for this link are stale
         }
@@ -335,13 +336,20 @@ void gattsEvent(esp_gatts_cb_event_t event, esp_gatt_if_t gattsIf, esp_ble_gatts
     }
   }
   esp_hidd_gatts_event_handler(event, gattsIf, param);
-  if (s != nullptr && event == ESP_GATTS_WRITE_EVT && gattsIf == s->hidGattsIf && !param->write.is_prep &&
-      param->write.len == 2 && param->write.value[0] == 0x01 && param->write.value[1] == 0x00) {
+  if (s != nullptr && event == ESP_GATTS_WRITE_EVT && gattsIf == s->hidGattsIf && !param->write.is_prep) {
+    // A 2-byte write on the HID service is a CCCD write: its descriptors are the only ones that
+    // size there (the battery CCCD is on another interface). Notifications or indications both
+    // count, as in esp_hidd; the write itself needs an encrypted link.
+    const CccChange change = decodeCccWrite(param->write.value, param->write.len);
+    bool subscribed;
     {
       std::lock_guard<std::mutex> lock(s->mu);
-      s->cccSeen = true;  // notifications on a HID report; the write needs an encrypted link
+      s->subscriptions.apply(param->write.handle, change);
+      subscribed = s->subscriptions.any();
     }
-    s->maybePostSecured();
+    if (change == CccChange::Enabled && subscribed) {
+      s->maybePostSecured();  // a disable never posts anything, before or after Secured
+    }
   }
 }
 
