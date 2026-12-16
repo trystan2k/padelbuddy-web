@@ -42,6 +42,12 @@ BUILD_FILES = [
     "flash_args",
     "sdkconfig",
 ]
+# The only valid flash layout (docs/firmware-flash.md): offset -> image.
+FLASH_LAYOUT = {
+    0x0: "bootloader/bootloader.bin",
+    0x8000: "partition_table/partition-table.bin",
+    0x20000: "padel_watch.bin",
+}
 LOCK_NAME = "dependencies.lock"
 # Everything the artifact may contain besides the two generated files.
 ALLOWED = set(BUILD_FILES) | {LOCK_NAME, "build-info.json", "SHA256SUMS"}
@@ -136,11 +142,15 @@ def package(build_dir: Path, out_dir: Path, *, watch: Path = WATCH, project: Pat
 
     args = json.loads((build_dir / "flasher_args.json").read_text(encoding="utf-8"))
     flash_files = args["flash_files"]
-    for offset, rel in flash_files.items():
-        if rel not in BUILD_FILES:
-            raise PackageError(f"flasher_args.json lists {rel} at {offset}, which is not packaged")
-    if len(set(flash_files.values())) != len(flash_files):
-        raise PackageError("flasher_args.json maps one file to several offsets")
+    try:
+        actual_flash = {int(offset, 0): rel for offset, rel in flash_files.items()}
+    except ValueError as error:
+        raise PackageError(f"flasher_args.json has an invalid flash offset: {error}") from error
+    if len(actual_flash) != len(flash_files) or actual_flash != FLASH_LAYOUT:
+        raise PackageError(
+            "flasher_args.json flash_files must be exactly "
+            + ", ".join(f"{hex(o)}={f}" for o, f in FLASH_LAYOUT.items())
+            + "; got " + ", ".join(f"{o}={f}" for o, f in flash_files.items()))
     settings = args["flash_settings"]
     app_size = (build_dir / args["app"]["file"]).stat().st_size
     factory = partitions.get("factory")

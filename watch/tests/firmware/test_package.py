@@ -113,6 +113,31 @@ class PackageTest(unittest.TestCase):
         with self.assertRaises(package.PackageError):
             self.run_package()
 
+    def write_flash_files(self, flash_files):
+        args = json.loads(json.dumps(FLASHER_ARGS))
+        args["flash_files"] = flash_files
+        (self.build / "flasher_args.json").write_text(json.dumps(args), encoding="utf-8")
+
+    def test_flash_layout_must_be_exact(self):
+        good = FLASHER_ARGS["flash_files"]
+        cases = {
+            "missing image": {k: v for k, v in good.items() if k != "0x8000"},
+            "wrong offset": {("0x9000" if k == "0x8000" else k): v for k, v in good.items()},
+            "wrong file": {**good, "0x8000": "padel_watch.elf"},
+            "extra entry": {**good, "0x300000": "sdkconfig"},
+        }
+        for label, flash_files in cases.items():
+            with self.subTest(label):
+                self.write_flash_files(flash_files)
+                with self.assertRaises(package.PackageError):
+                    self.run_package()
+
+    def test_flash_offset_spelling_is_normalised(self):
+        self.write_flash_files({"0x00": "bootloader/bootloader.bin",
+                                "0x8000": "partition_table/partition-table.bin",
+                                "0x020000": "padel_watch.bin"})
+        self.run_package()
+
     def test_oversized_app_fails(self):
         (self.build / "padel_watch.bin").write_bytes(b"x" * (0x400000 + 1))
         with self.assertRaises(package.PackageError):
