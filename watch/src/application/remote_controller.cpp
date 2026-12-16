@@ -716,7 +716,8 @@ void RemoteController::handleTick() {
     }
   }
   if (feedbackUntilMs_ != 0 && now >= feedbackUntilMs_) {
-    state_.feedback = Feedback::None;
+    // A timed toast may sit on top of the persistent uncertain-outcome notice: show it again.
+    state_.feedback = state_.uncertain ? Feedback::Uncertain : Feedback::None;
     feedbackUntilMs_ = 0;
   }
 }

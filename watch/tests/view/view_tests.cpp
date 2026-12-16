@@ -683,7 +683,33 @@ TEST("option pages: selected = current, rule-disabled rows visible and inert, pi
     if (r.kind == HitRegion::Kind::Inert) clickRegion(*sleep, r);
   }
   CHECK_EQ(sleep->world.settings.writes, w);
+  CHECK_EQ(sleep->world.settings.saveAttempts, w);
   CHECK_EQ(sleep->world.controller.state().settings.sleepAfterSec, 300);
+}
+
+TEST("a row held while the display dims or sleeps never completes a pick") {
+  for (const std::uint64_t idleMs : {60000ull, 300000ull}) {
+    auto app = appAt("brightness", Locale::En);
+    int x, y;
+    center(*byCommand(*app, ui::Command::Pick, 3), x, y);
+    mouse(*app, SDL_MOUSEBUTTONDOWN, x, y);
+    app->world.clock.advance(idleMs);  // the release itself runs the dim or sleep deadline
+    mouse(*app, SDL_MOUSEBUTTONUP, x, y);
+    CHECK(app->world.controller.state().display != core::DisplayState::Bright);
+    CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 60);
+    CHECK_EQ(app->world.settings.saveAttempts, 0);
+    // The next separate touch only wakes, whatever it lands on.
+    mouse(*app, SDL_MOUSEBUTTONDOWN, x, y);
+    mouse(*app, SDL_MOUSEBUTTONUP, x, y);
+    CHECK(app->world.controller.state().display == core::DisplayState::Bright);
+    CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 60);
+    if (idleMs == 60000ull) {  // dim keeps the list; sleep cleared the route, so only dim can pick again
+      clickRegion(*app, *byCommand(*app, ui::Command::Pick, 3));
+      CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 80);
+    } else {
+      CHECK(app->world.controller.state().route == Route::None);
+    }
+  }
 }
 
 TEST("a rule-disabled option is visible and inert") {
@@ -698,6 +724,7 @@ TEST("a rule-disabled option is visible and inert") {
     if (r.kind == HitRegion::Kind::Inert) clickRegion(*app, r);
   }
   CHECK_EQ(app->world.settings.writes, writes);
+  CHECK_EQ(app->world.settings.saveAttempts, writes);
   CHECK_EQ(app->world.controller.state().settings.dimAfterSec, 60);
 }
 

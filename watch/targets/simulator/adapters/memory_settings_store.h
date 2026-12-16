@@ -15,6 +15,7 @@ class MemorySettingsStore : public ports::SettingsStore {
     return record;
   }
   bool save(const core::StoredSettings& next) override {
+    ++saveAttempts;
     if (failSave || failNextSave) {
       failNextSave = false;
       return false;
@@ -29,6 +30,7 @@ class MemorySettingsStore : public ports::SettingsStore {
   bool failNextSave = false;
   bool failLoad = false;
   int writes = 0;             // successful writes
+  int saveAttempts = 0;       // every save() call, failed ones too
 };
 
 }  // namespace padel::sim

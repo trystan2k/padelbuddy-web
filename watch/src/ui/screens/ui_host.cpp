@@ -56,6 +56,13 @@ void UiHost::pointer(PointerEvent::Kind kind, int pointerId, int x, int y) {
   if (controller_.wakeTouchActive()) {
     return;  // the wake touch, and any second finger during it, never taps
   }
+  if (controller_.state().display != core::DisplayState::Bright) {
+    // The screen dimmed or slept under a held touch (the pointer itself may have run the deadline):
+    // that touch never completes a tap.
+    tapActive_ = false;
+    tapSwallowed_.clear();
+    return;
+  }
   const bool tapScreen = view_.kind == ViewModel::Kind::Message || view_.kind == ViewModel::Kind::List ||
                          view_.remote.check.has_value();
   if (!tapScreen) {

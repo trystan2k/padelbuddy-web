@@ -45,6 +45,7 @@ TEST("first boot is Spanish with defaults and writes nothing") {
   CHECK(h.state().settings == core::defaultSettings());
   CHECK(h.state().settings.locale == "es-ES");
   CHECK_EQ(h.settings.writes, 0);
+  CHECK_EQ(h.settings.saveAttempts, 0);
   CHECK(!h.settings.record.has_value());
 }
 
@@ -52,8 +53,10 @@ TEST("each locale is restored across a controller restart") {
   for (const char* tag : {"es-ES", "en", "pt-BR"}) {
     Harness h;
     h.boot();
-    h.controller.changeLocale("en");  // leave the default so every tag is a real pick
+    h.controller.changeLocale(std::string(tag) == "en" ? "pt-BR" : "en");  // never the tag itself
     h.controller.changeLocale(tag);
+    CHECK(h.state().settings.locale == tag);
+    CHECK(h.settings.record && h.settings.record->locale == tag);
     Reboot again(h);
     CHECK(again.state().settings.locale == tag);
   }
@@ -129,6 +132,40 @@ TEST("save failure keeps the value this session, toasts, and a restart returns t
   CHECK_EQ(again.state().settings.brightnessPercent, 45);
 }
 
+TEST("a save-failure toast gives way to the persistent uncertain notice, not to nothing") {
+  for (const bool viaLocale : {false, true}) {
+    Harness h;
+    h.pairToArmed();
+    h.tap(Target::ButtonAPlus);
+    h.accept(h.lastSubmit());  // down
+    h.clock.advance(40);
+    h.controller.tick();
+    h.reject(h.lastSubmit());  // release rejected: the outcome is unknown
+    CHECK(h.state().uncertain);
+    CHECK_EQ(F(h.state().feedback), F(Feedback::Uncertain));
+    h.settings.failSave = true;
+    if (viaLocale) {
+      h.controller.changeLocale("en");
+    } else {
+      h.controller.setBrightness(80);
+    }
+    CHECK_EQ(F(h.state().feedback), F(Feedback::SaveFailed));
+    h.clock.advance(1500);  // motion.toast
+    h.controller.tick();
+    CHECK_EQ(F(h.state().feedback), F(Feedback::Uncertain));
+    CHECK(h.state().uncertain);
+    // Once the operator clears the uncertainty, a later toast expires to nothing.
+    h.accept(h.lastSubmit());  // recovery neutral
+    h.controller.operatorConfirmPwa();
+    CHECK(!h.state().uncertain);
+    h.controller.setDimBrightness(25);
+    CHECK_EQ(F(h.state().feedback), F(Feedback::SaveFailed));
+    h.clock.advance(1500);
+    h.controller.tick();
+    CHECK_EQ(F(h.state().feedback), F(Feedback::None));
+  }
+}
+
 TEST("failNextSave fails exactly one write") {
   Harness h;
   h.boot();
@@ -157,6 +194,7 @@ TEST("disabled, unchanged, off-list and unsupported picks make no write") {
   h.controller.changeLocale("fr");
   h.controller.changeLocale("es-ES");    // unchanged
   CHECK_EQ(h.settings.writes, 2);
+  CHECK_EQ(h.settings.saveAttempts, 2);  // not one attempt for any rejected pick, failed or not
   CHECK_EQ(h.state().settings.brightnessPercent, 60);
   CHECK_EQ(h.state().settings.dimAfterSec, 60);
   CHECK_EQ(F(h.state().feedback), F(Feedback::None));
@@ -173,6 +211,7 @@ TEST("forget host keeps the locale and the preferences") {
   CHECK(h.state().settings.locale == "en");
   CHECK_EQ(h.state().settings.brightnessPercent, 100);
   CHECK_EQ(h.settings.writes, writes);
+  CHECK_EQ(h.settings.saveAttempts, writes);  // forgetting a host never touches the settings store
   Reboot again(h);
   CHECK(again.state().settings.locale == "en");
 }
