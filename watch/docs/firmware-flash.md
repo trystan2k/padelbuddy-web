@@ -91,7 +91,22 @@ The firmware is disarmed after every boot. Fault codes it prints, and what the s
 | `E-PM01`  | PMIC probe failed or no battery                      | Boots normally; battery shows `—`.                                                                        |
 | `E-NV01`  | `padelcfg` was invalid and was erased once           | Settings return to defaults. Nothing else is erased.                                                      |
 | `E-NV01`  | Storage open failed even after that erase (degraded) | Boots with defaults, nothing is loaded, every save fails (toast). Fix: reflash, or erase only `padelcfg`. |
-| `E-HID00` | BLE HID is not part of this firmware (slice 10)      | The pair screen is reached, and pairing fails at once. Expected in this slice.                            |
+| `E-HID01` | Known-host reconnect gave up after 1, 2, 4, 8 s      | `lost` screen, disarmed. Retry starts the bounded reconnect again; nothing is resent.                     |
+| `E-HID02` | BLE stack or HID service did not start               | Startup-failure screen with the code. Retry restarts the watch. No bond is erased.                        |
+
+## Bluetooth pairing and bonds
+
+The watch is a BLE HID keyboard named `Padel Remote-XXXX` (the last two bytes of its own address). It sends the four HID v2 key reports and a neutral release, and nothing else.
+
+- **Pairing** happens only inside the explicit pairing window (default 120 s) opened from the pair screen. Only then does the watch advertise as discoverable and accept a pairing request. After the window closes, is cancelled, or fails, it stops advertising and refuses new pairing.
+- **Security: Just Works.** The watch has no passkey or numeric-comparison screen, so the link uses LE Secure Connections with bonding and IO capability none (Just Works). **First pairing has no man-in-the-middle protection.** The only control is the short, explicit window: pair in a place you trust, and do not leave the window open. This is a documented limitation, not a silent downgrade (ARCHITECTURE §6.2).
+- **Reconnect** uses non-discoverable, connectable advertising for the bonded host only. It retries after 1, 2, 4 and 8 s, then gives up (`E-HID01`) until you press Retry. A central that is identified as another host, or that connects and does not finish encrypting and subscribing within 5 s, is disconnected and counted as a failed attempt (it never becomes a link and cannot hold the radio); an unknown host's bond is removed. A new bond is never accepted outside the window, and a bond the stack stored for a pairing that never became usable (window ended, cancelled or dropped before the host subscribed) is removed again.
+- **One host at a time.** To pair another iPad, forget the host on the watch (with confirmation) and also remove "Padel Remote-XXXX" in the iPad's Bluetooth settings.
+- **Forget** removes that one bond from the BLE stack. Language, brightness and timeouts in `padelcfg` are untouched, and nothing is erased from flash.
+- **Where bonds live.** The BLE stack keeps its keys in the default `nvs` partition; preferences live in `padelcfg`. A bond store the stack cannot open is reported as `E-HID02` and is never erased automatically. The serial log never prints an address, key or passkey.
+- After every (re)connection the watch sends a neutral release before the link counts as ready, and a lost link never queues or resends a report or re-arms the watch.
+
+None of this has run on a watch or an iPad: pairing, reconnect, report delivery and RF behaviour are **NOT RUN** until the lab (slice 11).
 
 ## Recovery
 
@@ -119,4 +134,4 @@ Do not script this, and do not widen the range. The firmware also resets `padelc
 
 ## What this artifact does not prove
 
-Boot, display, touch, wake from a dark panel, PMIC readings, NVS across a power cycle, firmware size/heap and render latency are verified only by compile and host tests. They stay **NOT RUN** until the lab checklist in [simulator-setup.md](simulator-setup.md) §5 records a physical result.
+Boot, display, touch, wake from a dark panel, PMIC readings, NVS across a power cycle, BLE pairing, bonding, reconnect and report delivery to an iPad, firmware size/heap and render latency are verified only by compile and host tests. They stay **NOT RUN** until the lab checklist in [simulator-setup.md](simulator-setup.md) §5 records a physical result.

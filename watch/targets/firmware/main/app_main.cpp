@@ -2,10 +2,14 @@
 // host and every LVGL call. Touch samples, battery polls and ticks are polled here, under
 // the LVGL port lock; nothing else touches the controller.
 #include <memory>
+#include <string>
 
 #include "adapters/battery_monitor.h"
+#include "adapters/ble_hid_transport.h"
 #include "adapters/boot_sequence.h"
+#include "adapters/driver_bond_store.h"
 #include "adapters/esp_boot_deps.h"
+#include "adapters/esp_ble_hid_driver.h"
 #include "adapters/esp_clock.h"
 #include "adapters/esp_hardware.h"
 #include "adapters/esp_kv_store.h"
@@ -15,9 +19,7 @@
 #include "adapters/fault_codes.h"
 #include "adapters/nvs_settings_store.h"
 #include "adapters/panel_power.h"
-#include "adapters/ram_bond_store.h"
 #include "adapters/touch_router.h"
-#include "adapters/unavailable_hid_transport.h"
 #include "application/remote_controller.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -53,7 +55,8 @@ extern "C" void app_main(void) {
   EspClock clock;
   auto kv = makeEspKvStore(kSettingsPartition);
   NvsSettingsStore settings(*kv);
-  RamBondStore bonds;
+  EspBleHidDriver bleDriver;
+  DriverBondStore bonds(bleDriver);
   EspPanelDriver panelDriver(hw);
   EspPmicReader pmic(hw);
   EspTouchSource touchSource(hw);
@@ -61,11 +64,16 @@ extern "C" void app_main(void) {
   application::RemoteController* controllerPtr = nullptr;
   std::unique_ptr<ui::UiHost> ui;
 
-  UnavailableHidTransport transport([&controllerPtr](const ports::TransportEvent& event) {
-    if (controllerPtr != nullptr) {
-      controllerPtr->onTransport(event);
-    }
-  });
+  // Stack callbacks only post to a queue; this task drains it and is the only one that reaches
+  // the controller. The trace is stage and report bytes only: no address, key or passkey.
+  BleHidTransport transport(
+      bleDriver, clock,
+      [&controllerPtr](const ports::TransportEvent& event) {
+        if (controllerPtr != nullptr) {
+          controllerPtr->onTransport(event);
+        }
+      },
+      [](const std::string& line) { ESP_LOGI(kTag, "%s", line.c_str()); });
   // A failed panel call must never leave an armed watch with a dark or unknown panel: latch it.
   PanelPower power(panelDriver, [&controllerPtr](const char* code) {
     ESP_LOGE(kTag, "fault %s", code);
@@ -110,6 +118,8 @@ extern "C" void app_main(void) {
     const std::uint64_t now = clock.nowMs();
     if (ui && lvgl_port_lock(0)) {
       router.poll(touchSource);
+      bleDriver.poll([&transport](const DriverEvent& event) { transport.onDriverEvent(event); });
+      transport.tick();
       controller.tick();
       battery.tick(now);
       ui->refresh(now);

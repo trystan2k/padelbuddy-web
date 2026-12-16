@@ -19,6 +19,7 @@ EXPECTED_FIXTURES = [
     "lost", "reconnect",
     "remoteDimmed", "dimmed", "asleep", "settingsRemote", "settings", "language", "brightness",
     "dimBrightness", "dimTimeout", "sleepTimeout", "settingsSaveErr", "about", "lowbat", "nobattery",
+    "modeHidOnly",
 ]
 
 

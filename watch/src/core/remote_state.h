@@ -39,6 +39,7 @@ enum class Route : std::uint8_t {
   DimTimeout,
   SleepTimeout,
   About,
+  Mode,  // Control mode page: HID-only build, read-only
 };
 
 enum class DisplayState : std::uint8_t { Bright, Dimmed, Asleep };

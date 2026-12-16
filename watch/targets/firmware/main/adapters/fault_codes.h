@@ -11,5 +11,7 @@ inline constexpr const char* kTouchInit = "E-TP01";         // touch init failed
 inline constexpr const char* kPmic = "E-PM01";              // PMIC probe failed or no battery: battery shows unavailable
 inline constexpr const char* kStorage = "E-NV01";           // settings partition erased and re-initialized, or unusable (degraded)
 inline constexpr const char* kHidUnavailable = "E-HID00";   // no BLE HID in this build (pairing refused)
+inline constexpr const char* kHidStack = "E-HID02";         // the BLE stack or HID service failed to start
+inline constexpr const char* kHidReconnect = "E-HID01";     // known-host reconnect gave up after the bounded backoff
 
 }  // namespace padel::firmware::fault

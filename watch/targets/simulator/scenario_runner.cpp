@@ -60,7 +60,7 @@ const std::vector<std::string>& fixtureIds() {
       "remoteBusy",  "remoteNotSent", "remoteOff", "lost",       "reconnect",
       "remoteDimmed", "dimmed",   "asleep",     "settingsRemote", "settings",  "language",
       "brightness",  "dimBrightness", "dimTimeout", "sleepTimeout", "settingsSaveErr", "about",
-      "lowbat",      "nobattery",
+      "lowbat",      "nobattery",  "modeHidOnly",
   };
   return ids;
 }
@@ -116,6 +116,8 @@ bool playSettingsFixture(SimWorld& w, const std::string& id) {
     w.controller.setBrightness(80);
   } else if (id == "about") {
     openPage(w, Route::About);
+  } else if (id == "modeHidOnly") {
+    openPage(w, Route::Mode);
   } else if (id == "lowbat") {
     pairToMain(w);
     arm(w);
