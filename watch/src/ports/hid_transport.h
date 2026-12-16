@@ -22,7 +22,8 @@ class HidTransport {
  public:
   virtual ~HidTransport() = default;
   virtual void initialize() = 0;
-  virtual void startPairing(std::uint32_t windowMs) = 0;
+  // `pairingId` names this window; every pairing result must echo it back.
+  virtual void startPairing(std::uint32_t pairingId, std::uint32_t windowMs) = 0;
   virtual void cancelPairing() = 0;
   // Reconnect only to the known bond; never accept another host.
   virtual void startReconnect(const PeerId& peer) = 0;
@@ -37,8 +38,8 @@ struct TransportEvent {
   enum class Kind : std::uint8_t {
     Initialized,
     InitFailed,        // code
-    PairingSucceeded,  // peer, support: new bond candidate and link
-    PairingFailed,
+    PairingSucceeded,  // pairingId, peer, support: new bond candidate and link
+    PairingFailed,     // pairingId
     LinkUp,            // peer, support: reconnect of a host
     LinkDown,          // epoch
     LinkError,         // epoch: recovery gave up; known-host reconnect is not progressing
@@ -48,6 +49,7 @@ struct TransportEvent {
   Kind kind = Kind::Initialized;
   std::uint32_t epoch = 0;
   std::uint32_t attemptId = 0;
+  std::uint32_t pairingId = 0;  // window the pairing result belongs to
   ReportStage stage = ReportStage::Down;
   PeerId peer;
   PeerSupport support = PeerSupport::Supported;

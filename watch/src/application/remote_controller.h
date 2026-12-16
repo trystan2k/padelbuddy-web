@@ -111,6 +111,7 @@ class RemoteController {
   void enterUncertain();
   void linkLost(bool terminal);
   void disarm();
+  bool expirePairingIfDue();
   void clearAttempt();
   void cancelGesture();
   void setFeedback(core::Feedback feedback, std::uint32_t durationMs);
@@ -134,6 +135,8 @@ class RemoteController {
   std::optional<Attempt> attempt_;
   std::optional<Neutral> neutral_;
   std::uint32_t lastId_ = 0;
+  std::uint32_t lastPairingId_ = 0;
+  std::uint32_t pairingId_ = 0;  // the open pairing window, if any
   std::uint32_t ignored_ = 0;
 
   std::deque<std::function<void()>> queue_;

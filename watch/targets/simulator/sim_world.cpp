@@ -79,12 +79,18 @@ void SimWorld::initFail(const std::string& code) {
 void SimWorld::pairingSucceeds(bool unsupportedPeer) {
   TransportEvent e;
   e.kind = TransportEvent::Kind::PairingSucceeded;
+  e.pairingId = hid.lastPairingId();
   e.peer = kPeer;
   e.support = unsupportedPeer ? ports::PeerSupport::Unsupported : ports::PeerSupport::Supported;
   controller.onTransport(e);
 }
 
-void SimWorld::pairingFails() { post(TransportEvent::Kind::PairingFailed); }
+void SimWorld::pairingFails() {
+  TransportEvent e;
+  e.kind = TransportEvent::Kind::PairingFailed;
+  e.pairingId = hid.lastPairingId();
+  controller.onTransport(e);
+}
 
 void SimWorld::linkUp() {
   TransportEvent e;

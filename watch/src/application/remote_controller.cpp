@@ -108,7 +108,8 @@ void RemoteController::operatorStartPairing() {
     }
     state_.phase = Phase::Pairing;
     pairingDeadlineMs_ = clock_.nowMs() + config_.pairingWindowMs;
-    transport_.startPairing(config_.pairingWindowMs);
+    pairingId_ = ++lastPairingId_;
+    transport_.startPairing(pairingId_, config_.pairingWindowMs);
   });
 }
 
@@ -122,6 +123,7 @@ void RemoteController::operatorCancelPairing() {
       return;
     }
     transport_.cancelPairing();
+    pairingId_ = 0;  // results of the cancelled window are stale
     state_.phase = Phase::NoBond;
   });
 }
@@ -225,8 +227,12 @@ void RemoteController::handleTransport(const TransportEvent& event) {
     case Kind::InitFailed:
       return ignore();
     case Kind::PairingSucceeded: {
-      if (state_.phase != Phase::Pairing) {
-        transport_.rejectPeer(event.peer);  // stale or unsolicited
+      if (state_.phase == Phase::Pairing && expirePairingIfDue()) {
+        transport_.rejectPeer(event.peer);  // the window closed before this result arrived
+        return;
+      }
+      if (state_.phase != Phase::Pairing || event.pairingId != pairingId_) {
+        transport_.rejectPeer(event.peer);  // stale, late or unsolicited
         return ignore();
       }
       if (event.support == ports::PeerSupport::Unsupported || !bonds_.save(event.peer)) {
@@ -240,7 +246,10 @@ void RemoteController::handleTransport(const TransportEvent& event) {
       return;
     }
     case Kind::PairingFailed:
-      if (state_.phase != Phase::Pairing) {
+      if (state_.phase == Phase::Pairing && expirePairingIfDue()) {
+        return;  // it timed out; it did not fail
+      }
+      if (state_.phase != Phase::Pairing || event.pairingId != pairingId_) {
         return ignore();
       }
       state_.phase = Phase::PairFailed;
@@ -491,12 +500,21 @@ void RemoteController::handlePointer(const PointerEvent& event) {
   }
 }
 
+// Close the pairing window if its deadline has passed on the clock, whatever event or tick
+// notices it first. Returns true when it just expired.
+bool RemoteController::expirePairingIfDue() {
+  if (state_.phase != Phase::Pairing || clock_.nowMs() < pairingDeadlineMs_) {
+    return false;
+  }
+  transport_.cancelPairing();
+  state_.phase = Phase::PairTimeout;
+  pairingId_ = 0;  // nothing from this window is accepted any more
+  return true;
+}
+
 void RemoteController::handleTick() {
   const std::uint64_t now = clock_.nowMs();
-  if (state_.phase == Phase::Pairing && now >= pairingDeadlineMs_) {
-    transport_.cancelPairing();
-    state_.phase = Phase::PairTimeout;
-  }
+  expirePairingIfDue();
   if (neutral_ && now >= neutral_->deadlineMs) {
     const Neutral expired = *neutral_;
     neutral_.reset();

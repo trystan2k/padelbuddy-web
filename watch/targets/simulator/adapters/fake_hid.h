@@ -21,6 +21,7 @@ struct FakeHidCall {
   };
   Kind kind = Kind::Initialize;
   std::uint32_t windowMs = 0;
+  std::uint32_t pairingId = 0;
   ports::PeerId peer;
   std::uint32_t epoch = 0;
   std::uint32_t attemptId = 0;
@@ -35,8 +36,10 @@ class FakeHidTransport : public ports::HidTransport {
   using Sink = std::function<void(const ports::TransportEvent&)>;
 
   void initialize() override { record(of(FakeHidCall::Kind::Initialize)); }
-  void startPairing(std::uint32_t windowMs) override {
+  void startPairing(std::uint32_t pairingId, std::uint32_t windowMs) override {
     FakeHidCall call = of(FakeHidCall::Kind::StartPairing);
+    call.pairingId = pairingId;
+    lastPairingId_ = pairingId;
     call.windowMs = windowMs;
     record(call);
   }
@@ -76,6 +79,8 @@ class FakeHidTransport : public ports::HidTransport {
     }
     return out;
   }
+  // Id of the most recent pairing window the controller opened (0 if none); survives clearCalls().
+  std::uint32_t lastPairingId() const { return lastPairingId_; }
   std::size_t count(FakeHidCall::Kind kind) const {
     std::size_t n = 0;
     for (const auto& call : calls_) {
@@ -99,6 +104,7 @@ class FakeHidTransport : public ports::HidTransport {
     record(call);
   }
 
+  std::uint32_t lastPairingId_ = 0;
   std::vector<FakeHidCall> calls_;
   Sink sink_;
 };

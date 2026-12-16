@@ -50,6 +50,23 @@ struct Harness {
 
   const core::RemoteState& state() const { return controller.state(); }
 
+  // Pairing results for the window the controller opened last (or for an explicit window id).
+  void pairingSucceeds(const char* peer = kPeer, PeerSupport support = PeerSupport::Supported) {
+    pairingSucceedsFor(hid.lastPairingId(), peer, support);
+  }
+  void pairingSucceedsFor(std::uint32_t pairingId, const char* peer = kPeer,
+                          PeerSupport support = PeerSupport::Supported) {
+    TransportEvent e = peerEvent(TransportEvent::Kind::PairingSucceeded, peer, support);
+    e.pairingId = pairingId;
+    controller.onTransport(e);
+  }
+  void pairingFails() { pairingFailsFor(hid.lastPairingId()); }
+  void pairingFailsFor(std::uint32_t pairingId) {
+    TransportEvent e = event(TransportEvent::Kind::PairingFailed);
+    e.pairingId = pairingId;
+    controller.onTransport(e);
+  }
+
   // Accept or reject a submitted report, like the local link would.
   void accept(const FakeHidCall& call) { respond(TransportEvent::Kind::ReportAccepted, call); }
   void reject(const FakeHidCall& call) { respond(TransportEvent::Kind::ReportRejected, call); }
@@ -74,7 +91,7 @@ struct Harness {
   void pairToVerify() {
     boot();
     controller.operatorStartPairing();
-    controller.onTransport(peerEvent(TransportEvent::Kind::PairingSucceeded, kPeer));
+    pairingSucceeds();
     accept(lastSubmit());
   }
   void pairToMain() {

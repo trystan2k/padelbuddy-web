@@ -73,7 +73,7 @@ TEST("pairing expires after exactly 120 s and can be retried") {
   CHECK_EQ(phase(h), P(Phase::PairTimeout));
   CHECK_EQ(h.hid.count(Call::CancelPairing), 1u);
   // A success callback that arrives after expiry is stale: rejected, never bonded.
-  h.controller.onTransport(peerEvent(TransportEvent::Kind::PairingSucceeded, kPeer));
+  h.pairingSucceeds(kPeer);
   CHECK_EQ(phase(h), P(Phase::PairTimeout));
   CHECK(!h.bonds.bonded());
   CHECK_EQ(h.hid.count(Call::RejectPeer), 1u);
@@ -82,12 +82,90 @@ TEST("pairing expires after exactly 120 s and can be retried") {
   CHECK_EQ(phase(h), P(Phase::Pairing));
 }
 
+TEST("a pairing result that arrives after the deadline but before the next tick is not accepted") {
+  {  // success
+    Harness h;
+    h.boot();
+    h.controller.operatorStartPairing();
+    h.clock.advance(120000);  // deadline reached, tick() has not run yet
+    h.pairingSucceeds(kPeer);
+    CHECK_EQ(phase(h), P(Phase::PairTimeout));
+    CHECK(!h.bonds.bonded());
+    CHECK_EQ(h.hid.count(Call::RejectPeer), 1u);
+    CHECK_EQ(h.hid.count(Call::CancelPairing), 1u);
+    CHECK(h.hid.submissions().empty());
+    CHECK(!h.state().bonded);
+  }
+  {  // one millisecond before the deadline is still accepted
+    Harness h;
+    h.boot();
+    h.controller.operatorStartPairing();
+    h.clock.advance(119999);
+    h.pairingSucceeds(kPeer);
+    CHECK_EQ(phase(h), P(Phase::Paired));
+    CHECK(h.bonds.bonded().has_value());
+  }
+  {  // failure after the deadline: the window timed out, it did not "fail"
+    Harness h;
+    h.boot();
+    h.controller.operatorStartPairing();
+    h.clock.advance(120000);
+    h.pairingFails();
+    CHECK_EQ(phase(h), P(Phase::PairTimeout));
+    CHECK_EQ(h.hid.count(Call::CancelPairing), 1u);
+  }
+}
+
+TEST("pairing results carry the window they belong to; a late result of an old window changes nothing") {
+  Harness h;
+  h.boot();
+  h.controller.operatorStartPairing();
+  const std::uint32_t first = h.hid.lastPairingId();
+  h.controller.operatorCancelPairing();
+  h.controller.operatorStartPairing();  // a second window
+  const std::uint32_t second = h.hid.lastPairingId();
+  CHECK(second != first && second != 0);
+  const std::uint32_t before = h.controller.ignoredTransportEvents();
+
+  h.pairingFailsFor(first);  // late failure of the cancelled window
+  CHECK_EQ(phase(h), P(Phase::Pairing));
+  h.pairingSucceedsFor(first, "peer-late");  // late success of the cancelled window
+  CHECK_EQ(phase(h), P(Phase::Pairing));
+  CHECK(!h.bonds.bonded());
+  CHECK_EQ(h.hid.count(Call::RejectPeer), 1u);
+  CHECK_EQ(h.controller.ignoredTransportEvents(), before + 2);
+  h.pairingSucceedsFor(second + 7);  // an id that was never issued
+  CHECK_EQ(phase(h), P(Phase::Pairing));
+  CHECK(!h.bonds.bonded());
+
+  h.pairingSucceedsFor(second);  // the current window still works
+  CHECK_EQ(phase(h), P(Phase::Paired));
+  CHECK(h.bonds.bonded().has_value());
+}
+
+TEST("a result from a timed-out window cannot fail or bond the retry window") {
+  Harness h;
+  h.boot();
+  h.controller.operatorStartPairing();
+  const std::uint32_t expired = h.hid.lastPairingId();
+  h.clock.advance(120000);
+  h.controller.tick();
+  CHECK_EQ(phase(h), P(Phase::PairTimeout));
+  h.controller.operatorStartPairing();
+  CHECK(h.hid.lastPairingId() != expired);
+  h.pairingFailsFor(expired);
+  CHECK_EQ(phase(h), P(Phase::Pairing));
+  h.pairingSucceedsFor(expired);
+  CHECK_EQ(phase(h), P(Phase::Pairing));
+  CHECK(!h.bonds.bonded());
+}
+
 TEST("pairing failure, unsupported peer and bond-store failure never bond") {
   {
     Harness h;
     h.boot();
     h.controller.operatorStartPairing();
-    h.controller.onTransport(event(TransportEvent::Kind::PairingFailed));
+    h.pairingFails();
     CHECK_EQ(phase(h), P(Phase::PairFailed));
     h.controller.operatorStartPairing();  // exactly one way forward
     CHECK_EQ(phase(h), P(Phase::Pairing));
@@ -96,7 +174,7 @@ TEST("pairing failure, unsupported peer and bond-store failure never bond") {
     Harness h;
     h.boot();
     h.controller.operatorStartPairing();
-    h.controller.onTransport(peerEvent(TransportEvent::Kind::PairingSucceeded, "peer-x", PeerSupport::Unsupported));
+    h.pairingSucceeds("peer-x", PeerSupport::Unsupported);
     CHECK_EQ(phase(h), P(Phase::PairFailed));
     CHECK(!h.bonds.bonded());
     CHECK_EQ(h.hid.count(Call::RejectPeer), 1u);
@@ -107,7 +185,7 @@ TEST("pairing failure, unsupported peer and bond-store failure never bond") {
     h.boot();
     h.bonds.failSave = true;
     h.controller.operatorStartPairing();
-    h.controller.onTransport(peerEvent(TransportEvent::Kind::PairingSucceeded, kPeer));
+    h.pairingSucceeds(kPeer);
     CHECK_EQ(phase(h), P(Phase::PairFailed));
     CHECK(h.hid.submissions().empty());
   }
@@ -118,7 +196,7 @@ TEST("stale pairing result after cancel is rejected") {
   h.boot();
   h.controller.operatorStartPairing();
   h.controller.operatorCancelPairing();
-  h.controller.onTransport(peerEvent(TransportEvent::Kind::PairingSucceeded, kPeer));
+  h.pairingSucceeds(kPeer);
   CHECK_EQ(phase(h), P(Phase::NoBond));
   CHECK(!h.bonds.bonded());
   CHECK_EQ(h.hid.count(Call::RejectPeer), 1u);
@@ -128,7 +206,7 @@ TEST("pairing failed or timed out: Cancel returns to the unpaired screen; lost l
   Harness h;
   h.boot();
   h.controller.operatorStartPairing();
-  h.controller.onTransport(event(TransportEvent::Kind::PairingFailed));
+  h.pairingFails();
   h.controller.operatorCancelPairing();
   CHECK_EQ(phase(h), P(Phase::NoBond));
   h.controller.operatorStartPairing();
@@ -198,7 +276,7 @@ TEST("pairing success: neutral report first, then verification; Confirm locks, n
   Harness h;
   h.boot();
   h.controller.operatorStartPairing();
-  h.controller.onTransport(peerEvent(TransportEvent::Kind::PairingSucceeded, kPeer));
+  h.pairingSucceeds(kPeer);
   CHECK_EQ(phase(h), P(Phase::Paired));
   CHECK(h.bonds.bonded() && *h.bonds.bonded() == kPeer);
   const auto subs = h.hid.submissions();
@@ -229,7 +307,7 @@ TEST("neutral report failure or timeout: link not ready, no verification offered
     Harness h;
     h.boot();
     h.controller.operatorStartPairing();
-    h.controller.onTransport(peerEvent(TransportEvent::Kind::PairingSucceeded, kPeer));
+    h.pairingSucceeds(kPeer);
     h.reject(h.lastSubmit());
     CHECK_EQ(phase(h), P(Phase::LinkLost));
     CHECK(!h.state().linkUsable);
@@ -239,7 +317,7 @@ TEST("neutral report failure or timeout: link not ready, no verification offered
     Harness h;
     h.boot();
     h.controller.operatorStartPairing();
-    h.controller.onTransport(peerEvent(TransportEvent::Kind::PairingSucceeded, kPeer));
+    h.pairingSucceeds(kPeer);
     h.clock.advance(1999);
     h.controller.tick();
     CHECK_EQ(phase(h), P(Phase::Paired));

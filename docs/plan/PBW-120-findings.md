@@ -14,3 +14,10 @@
 | 5   | README says auto-accept on by default                       | related | fixed (docs), doc test                                                                                 |
 | 6   | `file(DOWNLOAD)` runs on every configure                    | related | dismissed as inaccurate (CMake skips a hash-matching file); extracted and locked in with offline tests |
 | 7   | Stale font converter reused after package file changes      | related | fixed, installer tests                                                                                 |
+
+## Copilot round 2
+
+| #   | Comment                                                                | Scope    | Status                                            |
+| --- | ---------------------------------------------------------------------- | -------- | ------------------------------------------------- |
+| 8   | Pairing success accepted after the 120 s deadline before the next tick | required | fixed, failing-first tests                        |
+| 9   | Pairing callbacks lack attempt identity                                | required | fixed, pairing ID on start call and events, tests |
