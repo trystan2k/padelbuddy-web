@@ -79,6 +79,8 @@ More simulator-only keys:
 | `Z` | reboot: new cold start on the same bond and settings stores    |
 | `J` | jump ahead 60 s (to reach dim and sleep without waiting)       |
 
+Firmware Bluetooth: `targets/firmware` pairs and sends the same reports as a real BLE HID keyboard (`Padel Remote-XXXX`, LE Secure Connections with Just Works, bonds kept by the BLE stack). The portable policy (`ble_hid_transport`) is host-tested with a fake radio in `-L firmware`; the ESP glue is compile-checked only, and pairing, reconnect and delivery to an iPad are **NOT RUN**. See [docs/firmware-flash.md](docs/firmware-flash.md).
+
 Persistence is process memory only: the settings store is in RAM, so `Z` proves the restore path but a restart of the process always starts from defaults (or from `--locale`). The firmware persists the same record in NVS (partition `padelcfg`); that path is host-tested with fakes and **NOT RUN** on hardware.
 
 ## Tests

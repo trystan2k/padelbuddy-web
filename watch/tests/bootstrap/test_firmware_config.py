@@ -18,7 +18,7 @@ PORTABLE = [
     "settings_codec", "touch_router", "ble_hid_transport", "peer_id",
 ]
 PORTABLE_HEADERS_ONLY = ["fault_codes.h", "kv_store.h", "ram_bond_store.h", "unavailable_hid_transport.h",
-                         "ble_hid_driver.h", "driver_bond_store.h"]
+                         "ble_hid_driver.h", "driver_bond_store.h", "keyboard_report_map.h"]
 FORBIDDEN_INCLUDE = re.compile(r'#\s*include\s*[<"](esp_[^>"]*|nvs[^>"]*|freertos/[^>"]*|driver/[^>"]*|bsp/[^>"]*)[>"]')
 
 
@@ -143,7 +143,40 @@ class FirmwareProject(unittest.TestCase):
         for path in firmware_sources():
             if path.suffix in {".cpp", ".h", ".c"} and api.search(path.read_text(encoding="utf-8")):
                 offenders.append(path.name)
-        self.assertEqual(sorted(offenders), ["esp_kv_store.cpp"])
+        # The BLE stack keeps its bonds in the default partition: one file starts it, never erases it.
+        self.assertEqual(sorted(offenders), ["esp_ble_hid_driver.cpp", "esp_kv_store.cpp"])
+
+    def test_ble_driver_never_erases_and_keeps_bonds_out_of_settings(self):
+        text = (ADAPTERS / "esp_ble_hid_driver.cpp").read_text(encoding="utf-8")
+        self.assertRegex(text, r"\bnvs_flash_init\s*\(\s*\)")             # the stack's default partition
+        self.assertNotRegex(text, r"\bnvs_flash_erase\w*\s*\(")
+        self.assertNotRegex(text, r"\bnvs_(?:open|erase_all|set|get)\w*\s*\(")
+        self.assertNotIn("padelcfg", text)
+        self.assertNotRegex(text, r"esp_ble_gap_clear_bond|clear_bond_device")  # forget removes one bond
+        # Never log an address, key or passkey.
+        for line in text.splitlines():
+            if "ESP_LOG" in line:
+                self.assertNotRegex(line, r"(?i)addr|passkey|key\b|peer|bda", line)
+
+    def test_bluetooth_kconfig(self):
+        defaults = kconfig(FIRMWARE / "sdkconfig.defaults")
+        self.assertEqual(defaults.get("BT_ENABLED"), "y")
+        self.assertEqual(defaults.get("BT_BLUEDROID_ENABLED"), "y")
+        self.assertEqual(defaults.get("BT_CLASSIC_ENABLED"), "n")
+        self.assertEqual(defaults.get("BT_BLE_SMP_ENABLE"), "y")
+        # esp_hidd advertises through the legacy APIs; BLE 5 extended features stay off.
+        self.assertEqual(defaults.get("BT_BLE_42_FEATURES_SUPPORTED"), "y")
+        self.assertEqual(defaults.get("BT_BLE_50_FEATURES_SUPPORTED"), "n")
+
+    def test_pairing_security_mode_is_documented(self):
+        # IO capability none is Just Works: no first-pairing MITM protection must be stated.
+        driver = (ADAPTERS / "esp_ble_hid_driver.cpp").read_text(encoding="utf-8")
+        self.assertIn("ESP_IO_CAP_NONE", driver)
+        self.assertIn("ESP_LE_AUTH_REQ_SC_BOND", driver)
+        for name in ("docs/firmware-flash.md", "docs/toolchain-handoff.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn("Just Works", text, name)
+            self.assertRegex(text, r"(?i)man-in-the-middle", name)
 
     def test_nvs_use_is_limited_to_the_settings_partition(self):
         text = (ADAPTERS / "esp_kv_store.cpp").read_text(encoding="utf-8")

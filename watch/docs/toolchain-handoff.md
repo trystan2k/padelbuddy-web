@@ -55,5 +55,14 @@ Reproduce everything from clean: `IDF_PATH=<ESP-IDF v5.5.5 checkout> watch/tools
 ## Open for later slices
 
 - Product LVGL config (`lv_conf.h`), font faces/subset and token/catalog generators pin with the UI build (PBW-120+).
-- Firmware tree `watch/targets/firmware/` with its own `dependencies.lock`: delivered by PBW-122 (build and artifact above; physical boot, wake, PMIC and NVS evidence **NOT RUN**, slice 11). BLE HID and bonds: slice 10.
+- Firmware tree `watch/targets/firmware/` with its own `dependencies.lock`: delivered by PBW-122 (build and artifact above; physical boot, wake, PMIC and NVS evidence **NOT RUN**, slice 11). BLE HID and bonds: delivered by PBW-123 (below).
 - HID-over-GATT on the actual Waveshare board and iPad: lab, NOT RUN.
+
+## BLE HID (PBW-123)
+
+- Stack: Bluedroid (BLE only) + `esp_hidd`, pinned by ESP-IDF v5.5.5 itself (no new registry component, so `dependencies.lock` is unchanged). `sdkconfig.defaults` enables BLE 4.2 advertising and SMP, disables Classic and BLE 5 extended features.
+- Security: LE Secure Connections + bonding with IO capability none, i.e. **Just Works**. The watch has no passkey or numeric-comparison screen, so **first pairing has no man-in-the-middle protection**; the explicit timed pairing window is the only control. Documented, not downgraded silently (ARCHITECTURE §6.2).
+- Bonds are in the stack's default `nvs` partition, apart from `padelcfg` settings. Forget removes that one bond only.
+- Restricted reconnect is non-discoverable advertising plus a bonded-only gate (a pairing request is refused outside the window, an unknown host is disconnected and its bond removed). A controller whitelist is not used: the iPad connects with a resolvable private address.
+- Build: `tools/firmware/build.sh` from a clean dir on ESP-IDF v5.5.5 passes; `dependencies.lock` unchanged. App image 1344512 bytes (0x148400) in the 4 MB `factory` partition (68% free), up from 848064 bytes without the BLE stack. Heap and stack use with the stack running: **NOT RUN**.
+- Evidence is compile and host tests only. Pairing, reconnect, subscription timing of the input report, address resolution of the bonded host, report delivery and RF: **NOT RUN** (slice 11).

@@ -194,6 +194,7 @@ padel_firmware_test(battery firmware/battery_test.cpp)
 padel_firmware_test(touch_router firmware/touch_router_test.cpp)
 padel_firmware_test(boot firmware/boot_test.cpp padel_ui)
 padel_firmware_test(ble_hid_transport firmware/ble_hid_transport_test.cpp)
+padel_firmware_test(report_map firmware/report_map_test.cpp)
 
 add_test(NAME watch.firmware.package COMMAND "${Python3_EXECUTABLE}" -m unittest -v test_package
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/firmware")
