@@ -76,6 +76,11 @@ struct Pen {
   }
 
   void dot(double ox, double oy) const { line({{ox - 0.2, oy}, {ox + 0.2, oy}}); }
+
+  void disc(double ox, double oy, double d) const {
+    const int rd = std::max(px(d), 2);
+    box(parent, {cx + px(ox) - rd / 2, cy + px(oy) - rd / 2, rd, rd}, ink, rd / 2);
+  }
 };
 
 }  // namespace
@@ -154,6 +159,58 @@ lv_obj_t* drawIcon(lv_obj_t* parent, Icon icon, std::uint32_t ink, int px, int c
       p.line({{0, -8}, {8, 6}, {-8, 6}, {0, -8}});
       p.line({{0, -2}, {0, 2}});
       p.dot(0, 4);
+      break;
+    case Icon::Back:
+      p.line({{3, -6}, {-3, 0}, {3, 6}});
+      break;
+    case Icon::Chevron:
+      p.line({{-2.5, -5}, {2.5, 0}, {-2.5, 5}});
+      break;
+    case Icon::Link:
+      p.outline(-3.5, 0, 10, 6.5, 3.2);
+      p.outline(3.5, 0, 10, 6.5, 3.2);
+      p.line({{-1.5, 0}, {1.5, 0}});
+      break;
+    case Icon::Sync:
+      p.arc(0, 0, 7, 200, 340);
+      p.line({{4.5, -7}, {7, -4}, {3.5, -3.2}});
+      p.arc(0, 0, 7, 20, 160);
+      p.line({{-4.5, 7}, {-7, 4}, {-3.5, 3.2}});
+      break;
+    case Icon::Globe:
+      p.outline(0, 0, 18, 18, 9);
+      p.outline(0, 0, 8, 18, 4);
+      p.line({{-9, 0}, {9, 0}});
+      break;
+    case Icon::Sun:
+      p.outline(0, 0, 8, 8, 4);
+      for (int i = 0; i < 8; ++i) {
+        const double a = i * M_PI / 4;
+        p.line({{6.2 * std::cos(a), 6.2 * std::sin(a)}, {9 * std::cos(a), 9 * std::sin(a)}});
+      }
+      break;
+    case Icon::Clock:
+      p.outline(0, 0, 18, 18, 9);
+      p.line({{0, -5}, {0, 0}, {4, 3}});
+      break;
+    case Icon::Vibrate:
+      p.outline(0, 0, 7, 13, 1.5);
+      p.line({{-6, -4}, {-6, 4}});
+      p.line({{6, -4}, {6, 4}});
+      p.line({{-9, -2.5}, {-9, 2.5}});
+      p.line({{9, -2.5}, {9, 2.5}});
+      break;
+    case Icon::Info:
+      p.outline(0, 0, 18, 18, 9);
+      p.dot(0, -4);
+      p.line({{0, -1}, {0, 5}});
+      break;
+    case Icon::RadioOff:
+      p.outline(0, 0, 20, 20, 10);
+      break;
+    case Icon::RadioOn:
+      p.outline(0, 0, 20, 20, 10);
+      p.disc(0, 0, 10);
       break;
     case Icon::Spinner:
     case Icon::None:

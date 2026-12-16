@@ -81,6 +81,7 @@ padel_hid_test(gestures core/gesture_test.cpp)
 padel_hid_test(controller application/remote_controller_test.cpp)
 padel_hid_test(settings_rules core/settings_test.cpp)
 padel_hid_test(settings application/settings_test.cpp)
+padel_hid_test(power application/power_test.cpp)
 padel_hid_test(contract contracts/hid_contract_test.cpp)
 
 add_test(NAME watch.hid.contract_json COMMAND "${Python3_EXECUTABLE}" -m unittest -v test_hid_contract

@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "core/settings.h"
+
 namespace padel::sim {
 
 using core::Target;
@@ -60,12 +62,95 @@ const std::vector<std::string>& fixtureIds() {
   return ids;
 }
 
+const std::vector<std::string>& pendingFixtureIds() {
+  static const std::vector<std::string> ids = {
+      "remoteDimmed", "dimmed",       "asleep",   "settingsRemote", "settings",
+      "language",     "brightness",   "dimBrightness", "dimTimeout", "sleepTimeout",
+      "settingsSaveErr", "about",     "lowbat",   "nobattery",
+  };
+  return ids;
+}
+
+namespace {
+
+void openPage(SimWorld& w, core::Route page) {
+  pairToMain(w);
+  w.controller.openSettings();
+  w.controller.openPage(page);
+}
+
+void sleepNow(SimWorld& w) {
+  w.clock.advance(300000);
+  w.controller.tick();
+}
+
+bool playSettingsFixture(SimWorld& w, const std::string& id) {
+  using core::Route;
+  if (id == "remoteDimmed") {
+    pairToMain(w);
+    arm(w);
+    tap(w, Target::DimButton);
+  } else if (id == "dimmed") {
+    pairToMain(w);
+    arm(w);
+    w.clock.advance(60000);
+    w.controller.tick();
+  } else if (id == "asleep") {
+    pairToMain(w);
+    arm(w);
+    sleepNow(w);
+  } else if (id == "settingsRemote") {
+    pairToMain(w);
+    arm(w);
+    tap(w, Target::SettingsButton);
+  } else if (id == "settings") {
+    pairToMain(w);
+    tap(w, Target::SettingsButton);
+  } else if (id == "language") {
+    openPage(w, Route::Language);
+  } else if (id == "brightness") {
+    openPage(w, Route::Brightness);
+  } else if (id == "dimBrightness") {
+    openPage(w, Route::DimBrightness);
+  } else if (id == "dimTimeout") {
+    openPage(w, Route::DimTimeout);
+  } else if (id == "sleepTimeout") {
+    openPage(w, Route::SleepTimeout);
+  } else if (id == "settingsSaveErr") {
+    w.settings.failNextSave = true;
+    openPage(w, Route::Brightness);
+    w.controller.setBrightness(80);
+  } else if (id == "about") {
+    openPage(w, Route::About);
+  } else if (id == "lowbat") {
+    pairToMain(w);
+    arm(w);
+    w.controller.onBattery(8);
+  } else if (id == "nobattery") {
+    pairToMain(w);
+    arm(w);
+    w.controller.onBattery(std::nullopt);
+  } else {
+    return false;
+  }
+  return true;
+}
+
+}  // namespace
+
 bool playFixture(SimWorld& w, const std::string& id) {
   const auto& ids = fixtureIds();
-  if (std::find(ids.begin(), ids.end(), id) == ids.end()) {
+  const auto& pending = pendingFixtureIds();
+  const bool settingsFixture = std::find(pending.begin(), pending.end(), id) != pending.end();
+  if (!settingsFixture && std::find(ids.begin(), ids.end(), id) == ids.end()) {
     return false;
   }
   w.clock.set(1000);
+  if (settingsFixture) {
+    playSettingsFixture(w, id);
+    w.clock.set(kFixtureTimeMs);
+    return true;
+  }
   if (id == "startup") {
     w.controller.start();
   } else if (id == "hwfail") {
@@ -89,9 +174,16 @@ bool playFixture(SimWorld& w, const std::string& id) {
     w.controller.operatorStartPairing();
     w.clock.advance(120000);
     w.controller.tick();
+    tap(w, Target::None);  // 120 s idle dimmed the display; the wake touch brings it back
   } else if (id == "verifyPwa") {
     pairToVerify(w);
-  } else if (id == "lock" || id == "remoteLocked") {
+  } else if (id == "lock") {
+    // Disarmed by sleep: arm, sleep 300 s, then the wake touch (swallowed) lands on the lock screen.
+    pairToMain(w);
+    arm(w);
+    sleepNow(w);
+    tap(w, Target::UnlockBar);
+  } else if (id == "remoteLocked") {
     pairToMain(w);
   } else if (id == "remote") {
     pairToMain(w);

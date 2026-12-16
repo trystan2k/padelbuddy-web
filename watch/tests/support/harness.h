@@ -6,6 +6,7 @@
 #include "adapters/manual_clock.h"
 #include "adapters/memory_bond_store.h"
 #include "adapters/memory_settings_store.h"
+#include "adapters/recording_display_power.h"
 #include "application/remote_controller.h"
 #include "support/test.h"
 
@@ -42,11 +43,12 @@ struct Harness {
   sim::ManualClock clock;
   sim::MemoryBondStore bonds;
   sim::MemorySettingsStore settings;
+  sim::RecordingDisplayPower power;
   sim::FakeHidTransport hid;
   application::RemoteController controller;
   int nextPointer = 1;
 
-  Harness() : controller(clock, hid, bonds, settings, application::RemoteControllerConfig::fromDesignTokens()) {
+  Harness() : controller(clock, hid, bonds, settings, power, application::RemoteControllerConfig::fromDesignTokens()) {
     hid.setSink([this](const TransportEvent& e) { controller.onTransport(e); });
   }
 

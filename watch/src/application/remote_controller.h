@@ -8,12 +8,14 @@
 #include <deque>
 #include <functional>
 #include <optional>
+#include <utility>
 #include <string>
 #include <vector>
 
 #include "core/remote_state.h"
 #include "ports/bond_store.h"
 #include "ports/clock.h"
+#include "ports/display_power.h"
 #include "ports/hid_transport.h"
 #include "ports/settings_store.h"
 
@@ -52,7 +54,8 @@ struct LogEvent {
 class RemoteController {
  public:
   RemoteController(const ports::Clock& clock, ports::HidTransport& transport,
-                   ports::BondStore& bonds, ports::SettingsStore& settings, RemoteControllerConfig config);
+                   ports::BondStore& bonds, ports::SettingsStore& settings, ports::DisplayPower& power,
+                   RemoteControllerConfig config);
 
   // All entry points are serialized: calls made while an event is being handled
   // (for example a synchronous fake transport) are queued and run in order.
@@ -69,7 +72,18 @@ class RemoteController {
   void setDimBrightness(int percent);
   void setDimTimeout(int seconds);
   void setSleepTimeout(int seconds);
-  void lock();
+  void lock();  // disarm, cancel the gesture and leave Settings
+  // Settings route (RAM only). Opening disarms and cancels the gesture; link events keep
+  // being processed while it is open.
+  void openSettings();
+  void openPage(core::Route page);  // from the Settings list to one of its pages
+  void back();                      // page -> Settings -> the phase screen
+  // Battery reading in percent; nullopt when the fuel gauge gives none. Never wakes or
+  // resets inactivity.
+  void onBattery(std::optional<int> percent);
+  // True while a wake touch (and any second finger during it) is still down: the UI must
+  // not treat those pointers as taps.
+  bool wakeTouchActive() const { return !wakePointers_.empty(); }
   void operatorStartPairing();
   void operatorCancelPairing();  // also leaves PairFailed / PairTimeout
   void operatorRetryLink();      // LinkLost with a bond: try the known host again
@@ -113,6 +127,13 @@ class RemoteController {
   void handleDisplay(DisplayEvent event);
   void handleTick();
 
+  void enterDim();
+  void enterSleep();
+  void wakeDisplay(std::uint64_t nowMs);
+  void runDisplayDeadlines(std::uint64_t nowMs);
+  void applyPower();
+  void openSettingsNow();
+
   void linkAccepted(const ports::PeerId& peer);
   void submitNeutral(NeutralPurpose purpose);
   void onNeutralAccepted(const Neutral& neutral);
@@ -137,6 +158,7 @@ class RemoteController {
   ports::HidTransport& transport_;
   ports::BondStore& bonds_;
   ports::SettingsStore& settings_;
+  ports::DisplayPower& power_;
   RemoteControllerConfig config_;
   core::RemoteState state_;
   core::GestureTracker gestures_;
@@ -145,6 +167,9 @@ class RemoteController {
   bool neutralDone_ = false; // a neutral report was accepted since the last uncertainty
   std::uint64_t pairingDeadlineMs_ = 0;
   std::uint64_t feedbackUntilMs_ = 0;
+  std::uint64_t lastInteractionMs_ = 0;  // last pointer Down/Move/Up or manual Dim
+  std::optional<std::pair<core::DisplayState, int>> powerApplied_;
+  std::vector<int> wakePointers_;  // pointers of the wake touch, consumed to their release
   std::optional<Attempt> attempt_;
   std::optional<Neutral> neutral_;
   std::uint32_t lastId_ = 0;

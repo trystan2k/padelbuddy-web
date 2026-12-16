@@ -14,10 +14,9 @@ UiHost::UiHost(lv_display_t* display, application::RemoteController& controller,
 }
 
 void UiHost::setLocale(i18n::Locale locale) {
-  controller_.onLocaleChanged();  // invalidates the gesture and disarms
+  controller_.changeLocale(i18n::localeTag(locale));  // invalidates the gesture and disarms
   tapActive_ = false;
   tapSwallowed_.clear();
-  context_.locale = locale;
   dirty_ = true;
 }
 
@@ -31,8 +30,10 @@ void UiHost::refresh(std::uint64_t nowMs) {
   }
   dirty_ = false;
   ++renderCount_;
-  if (next.kind != view_.kind) {
+  const int key = static_cast<int>(next.kind) * 16 + static_cast<int>(controller_.state().route);
+  if (key != screenKey_) {
     tapActive_ = false;  // a tap never survives a screen change
+    screenKey_ = key;
   }
   view_ = std::move(next);
   const int phase = static_cast<int>(nowMs % tokens::kMotionSpinnerTurn * 360 / tokens::kMotionSpinnerTurn);
@@ -50,14 +51,21 @@ const HitRegion* UiHost::hit(int x, int y) const {
 
 void UiHost::pointer(PointerEvent::Kind kind, int pointerId, int x, int y) {
   const HitRegion* region = hit(x, y);
-  const bool tapScreen = view_.kind == ViewModel::Kind::Message || view_.remote.check.has_value();
+  // The controller sees every pointer first: it alone decides whether a touch only wakes.
+  controller_.onPointer({kind, pointerId, region ? region->target : core::Target::None});
+  if (controller_.wakeTouchActive()) {
+    return;  // the wake touch, and any second finger during it, never taps
+  }
+  const bool tapScreen = view_.kind == ViewModel::Kind::Message || view_.kind == ViewModel::Kind::List ||
+                         view_.remote.check.has_value();
   if (!tapScreen) {
-    const core::Target target = region ? region->target : core::Target::None;
-    controller_.onPointer({kind, pointerId, target});
     return;
   }
 
-  // Message screen (or the operator check): a tap is a press and release inside the same enabled button.
+  // A tap is a press and release inside the same enabled region.
+  const int index = region ? static_cast<int>(region - built_.regions.data()) : -1;
+  const bool tappable = region && (region->kind == HitRegion::Kind::Primary ||
+                                   region->kind == HitRegion::Kind::Secondary || region->kind == HitRegion::Kind::Tap);
   const auto swallowed = std::find(tapSwallowed_.begin(), tapSwallowed_.end(), pointerId);
   switch (kind) {
     case PointerEvent::Kind::Down:
@@ -72,16 +80,16 @@ void UiHost::pointer(PointerEvent::Kind kind, int pointerId, int x, int y) {
         tapSwallowed_.push_back(pointerId);
         return;
       }
-      if (region && (region->kind == HitRegion::Kind::Primary || region->kind == HitRegion::Kind::Secondary)) {
+      if (tappable) {
         tapActive_ = true;
         tapId_ = pointerId;
-        tapKind_ = region->kind;
+        tapRegion_ = index;
       } else {
         tapSwallowed_.push_back(pointerId);
       }
       return;
     case PointerEvent::Kind::Move:
-      if (tapActive_ && tapId_ == pointerId && (!region || region->kind != tapKind_)) {
+      if (tapActive_ && tapId_ == pointerId && index != tapRegion_) {
         tapActive_ = false;
         tapSwallowed_.push_back(pointerId);
       }
@@ -100,21 +108,46 @@ void UiHost::pointer(PointerEvent::Kind kind, int pointerId, int x, int y) {
       }
       if (tapActive_ && tapId_ == pointerId) {
         tapActive_ = false;
-        if (region && region->kind == tapKind_) {
-          const auto& action = view_.kind == ViewModel::Kind::Remote ? view_.remote.check
-                               : tapKind_ == HitRegion::Kind::Primary ? view_.message.primary
-                                                                       : view_.message.secondary;
-          if (action) {
-            dispatch(action->command);
-          }
+        if (tappable && index == tapRegion_) {
+          dispatch(*region);
         }
       }
       return;
   }
 }
 
-void UiHost::dispatch(Command command) {
-  switch (command) {
+void UiHost::pick(int index) {
+  const auto at = [index](core::SettingOption option) -> std::optional<int> {
+    const auto values = core::optionValues(option);
+    if (index < 0 || index >= static_cast<int>(values.size())) return std::nullopt;
+    return values[static_cast<std::size_t>(index)];
+  };
+  switch (controller_.state().route) {
+    case core::Route::Language: {
+      const char* tags[] = {core::kLocaleSpanish, core::kLocaleEnglish, core::kLocalePortuguese};
+      if (index >= 0 && index < 3) {
+        setLocale(i18n::parseLocale(tags[index]));
+      }
+      return;
+    }
+    case core::Route::Brightness:
+      if (const auto v = at(core::SettingOption::Brightness)) controller_.setBrightness(*v);
+      return;
+    case core::Route::DimBrightness:
+      if (const auto v = at(core::SettingOption::DimBrightness)) controller_.setDimBrightness(*v);
+      return;
+    case core::Route::DimTimeout:
+      if (const auto v = at(core::SettingOption::DimTimeout)) controller_.setDimTimeout(*v);
+      return;
+    case core::Route::SleepTimeout:
+      if (const auto v = at(core::SettingOption::SleepTimeout)) controller_.setSleepTimeout(*v);
+      return;
+    default: return;
+  }
+}
+
+void UiHost::dispatch(const HitRegion& region) {
+  switch (region.command) {
     case Command::None: return;
     case Command::Pair: controller_.operatorStartPairing(); return;
     case Command::CancelPairing: controller_.operatorCancelPairing(); return;
@@ -124,6 +157,11 @@ void UiHost::dispatch(Command command) {
     case Command::RetryInit:
       if (retryInit_) retryInit_();
       return;
+    case Command::OpenSettings: controller_.openSettings(); return;
+    case Command::Back: controller_.back(); return;
+    case Command::OpenPage: controller_.openPage(static_cast<core::Route>(region.arg)); return;
+    case Command::Pick: pick(region.arg); return;
+    case Command::Lock: controller_.lock(); return;
   }
 }
 

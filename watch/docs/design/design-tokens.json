@@ -52,6 +52,9 @@
       "bg": "#45140F",
       "ink": "#FFB0A8"
     },
+    "selection": {
+      "bg": "#1B1530"
+    },
     "golden": {
       "bg": "#F2F4F7",
       "ink": "#05070A"
@@ -207,7 +210,16 @@
     "toast": [366, 32],
     "enableBar": [268, 48],
     "settingsIcon": [56, 48],
-    "dimButton": [150, 48]
+    "dimButton": [150, 48],
+    "settingsRow": 40,
+    "optionRow": 60,
+    "backButton": 52,
+    "listTop": 82,
+    "optionGap": 6,
+    "langGap": 8,
+    "wakeHintY": 382,
+    "listToastY": 436,
+    "wakeHintH": 34
   },
   "icon": {
     "plus": 52,

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(padel_watch LANGUAGES C CXX)
+project(padel_watch VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

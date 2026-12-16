@@ -27,7 +27,19 @@ enum class Phase : std::uint8_t {
   Main,           // remote controls; `armed` and `linkUsable` say what may happen
 };
 
-enum class Feedback : std::uint8_t { None, Sent, NotSent, Uncertain, Busy, SaveFailed };
+enum class Feedback : std::uint8_t { None, Sent, NotSent, Uncertain, Busy, SaveFailed, BatteryLow };
+
+// RAM-only Settings navigation. Never stored; sleep and Lock clear it.
+enum class Route : std::uint8_t {
+  None,
+  Settings,
+  Language,
+  Brightness,
+  DimBrightness,
+  DimTimeout,
+  SleepTimeout,
+  About,
+};
 
 enum class DisplayState : std::uint8_t { Bright, Dimmed, Asleep };
 
@@ -40,7 +52,9 @@ enum class Target : std::uint8_t {
   ButtonBPlus,
   ButtonBMinus,
   Card,   // non-interactive area of a team card
-  Other,  // anything else, e.g. footer or status bar
+  DimButton,       // footer Dim, a tap target like the buttons
+  SettingsButton,  // footer Settings (compact icon when disarmed)
+  Other,  // anything else, e.g. status bar
 };
 
 std::optional<hid_v2::Action> actionFor(Target target);
@@ -62,18 +76,22 @@ struct RemoteState {
   DisplayState display = DisplayState::Bright;
   std::string diagnosticCode;  // safe local code, only in InitFailed
   std::uint32_t epoch = 0;
+  Route route = Route::None;
+  std::optional<int> batteryPercent;  // nullopt: no reading, shown as unavailable
   Settings settings;  // validated preferences; loaded at start, never holds link or bond data
 };
 
 struct Eligibility {
   bool unlock = false;  // a disarmed hold may start
   bool action = false;  // armed buttons may start a press
+  bool footer = false;  // Dim / Settings taps
 };
 
 struct GestureResult {
-  enum class Kind : std::uint8_t { None, Unlock, Fire };
+  enum class Kind : std::uint8_t { None, Unlock, Fire, Tap };
   Kind kind = Kind::None;
   hid_v2::Action action = hid_v2::Action::AddPointA;
+  Target target = Target::None;  // the footer target of a Tap
 };
 
 // Pointer identity, original target and monotonic time. A completed hold or a press

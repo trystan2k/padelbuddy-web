@@ -37,6 +37,7 @@ class SimApp {
   std::optional<std::string> initFailCode_;
   std::uint64_t initAtMs_ = 0;
   bool initPending_ = false;
+  int batteryStep_ = 0;
 };
 
 }  // namespace padel::sim

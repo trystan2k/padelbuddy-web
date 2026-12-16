@@ -7,6 +7,7 @@
 #include "adapters/fake_hid.h"
 #include "adapters/memory_bond_store.h"
 #include "adapters/memory_settings_store.h"
+#include "adapters/recording_display_power.h"
 #include "application/remote_controller.h"
 #include "ports/clock.h"
 
@@ -21,6 +22,7 @@ class SimClock : public ports::Clock {
   }
   void advance(std::uint64_t ms) { baseMs_ += frozen_ ? ms : 0; }
   void set(std::uint64_t ms) { baseMs_ = ms; }
+  void skip(std::uint64_t ms) { baseMs_ += ms; }  // jump ahead, also while the clock runs
   void thaw() {
     if (frozen_) {
       thawedAtHostMs_ = hostMs();
@@ -49,6 +51,7 @@ class SimWorld {
   SimClock clock;
   MemoryBondStore bonds;
   MemorySettingsStore settings;
+  RecordingDisplayPower power;
   FakeHidTransport hid;
   application::RemoteController controller;
 

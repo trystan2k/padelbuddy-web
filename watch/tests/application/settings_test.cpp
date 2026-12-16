@@ -20,9 +20,10 @@ namespace {
 // A second controller on the same stores and clock: a reboot of the same device.
 struct Reboot {
   sim::FakeHidTransport hid;
+  sim::RecordingDisplayPower power;
   application::RemoteController controller;
   explicit Reboot(Harness& h)
-      : controller(h.clock, hid, h.bonds, h.settings, application::RemoteControllerConfig::fromDesignTokens()) {
+      : controller(h.clock, hid, h.bonds, h.settings, power, application::RemoteControllerConfig::fromDesignTokens()) {
     hid.setSink([this](const TransportEvent& e) { controller.onTransport(e); });
     controller.start();
     controller.onTransport(event(TransportEvent::Kind::Initialized));

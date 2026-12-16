@@ -22,11 +22,12 @@ RemoteControllerConfig RemoteControllerConfig::fromDesignTokens() {
 
 RemoteController::RemoteController(const ports::Clock& clock, ports::HidTransport& transport,
                                    ports::BondStore& bonds, ports::SettingsStore& settings,
-                                   RemoteControllerConfig config)
+                                   ports::DisplayPower& power, RemoteControllerConfig config)
     : clock_(clock),
       transport_(transport),
       bonds_(bonds),
       settings_(settings),
+      power_(power),
       config_(config),
       gestures_(config.holdToUnlockMs) {}
 
@@ -118,7 +119,52 @@ void RemoteController::lock() {
   run([this] {
     disarm();
     cancelGesture();
+    state_.route = core::Route::None;
   });
+}
+void RemoteController::openSettings() {
+  run([this] { openSettingsNow(); });
+}
+void RemoteController::openPage(core::Route page) {
+  run([this, page] {
+    if (state_.route == core::Route::Settings && page != core::Route::None && page != core::Route::Settings) {
+      state_.route = page;
+    }
+  });
+}
+void RemoteController::back() {
+  run([this] {
+    if (state_.route == core::Route::Settings) {
+      state_.route = core::Route::None;
+    } else if (state_.route != core::Route::None) {
+      state_.route = core::Route::Settings;
+    }
+  });
+}
+void RemoteController::onBattery(std::optional<int> percent) {
+  run([this, percent] {
+    std::optional<int> next;
+    if (percent) {
+      next = std::clamp(*percent, 0, 100);
+    }
+    const auto low = [](const std::optional<int>& p) { return p && *p <= tokens::kDefaultsLowBatteryPercent; };
+    const bool crossed = low(next) && !low(state_.batteryPercent);
+    state_.batteryPercent = next;
+    if (crossed && state_.feedback == Feedback::None) {
+      setFeedback(Feedback::BatteryLow, config_.toastMs);  // send and save feedback keep priority
+    }
+  });
+}
+
+void RemoteController::openSettingsNow() {
+  const bool phaseOk = state_.phase == Phase::Main || state_.phase == Phase::Reconnecting ||
+                       state_.phase == Phase::LinkLost;
+  if (!phaseOk || state_.display != core::DisplayState::Bright || state_.route != core::Route::None) {
+    return;
+  }
+  disarm();
+  cancelGesture();
+  state_.route = core::Route::Settings;
 }
 void RemoteController::tick() {
   run([this] { handleTick(); });
@@ -232,6 +278,7 @@ void RemoteController::pickOption(core::SettingOption option, int value) {
     case core::SettingOption::DimTimeout: state_.settings.dimAfterSec = value; break;
     case core::SettingOption::SleepTimeout: state_.settings.sleepAfterSec = value; break;
   }
+  applyPower();  // a brightness change shows at once, before the save
   persistSettings();
 }
 
@@ -244,11 +291,26 @@ void RemoteController::persistSettings() {
 // --- boot --------------------------------------------------------------------
 
 void RemoteController::handleStart() {
+  const auto battery = state_.batteryPercent;  // a reading belongs to the device, not to a boot
   state_ = core::RemoteState{};
+  state_.batteryPercent = battery;
+  // A cold start: nothing of an earlier run (link, attempt, timers, pointers) survives.
+  gestures_ = core::GestureTracker(config_.holdToUnlockMs);
+  linkActive_ = false;
+  neutralDone_ = false;
+  pairingDeadlineMs_ = 0;
+  pairingId_ = 0;
+  feedbackUntilMs_ = 0;
+  attempt_.reset();
+  neutral_.reset();
+  lastInteractionMs_ = clock_.nowMs();
+  powerApplied_.reset();
+  wakePointers_.clear();
   // Preferences load before the transport starts; load never writes back and never
   // touches the bond.
   const auto stored = settings_.load();
   state_.settings = core::sanitize(stored ? &*stored : nullptr).settings;
+  applyPower();
   state_.bonded = bonds_.bonded().has_value();
   transport_.initialize();
 }
@@ -491,40 +553,94 @@ void RemoteController::linkLost(bool terminal) {
 
 void RemoteController::handleDisplay(DisplayEvent event) {
   switch (event) {
-    case DisplayEvent::Dim:
-      if (state_.display == core::DisplayState::Bright) {
-        state_.display = core::DisplayState::Dimmed;  // arm state is preserved
-        cancelGesture();
-      }
-      break;
-    case DisplayEvent::Sleep:
-      state_.display = core::DisplayState::Asleep;
-      disarm();
-      cancelGesture();
-      break;
-    case DisplayEvent::Wake:
-      if (state_.display != core::DisplayState::Bright) {
-        state_.display = core::DisplayState::Bright;
-        cancelGesture();
-      }
-      break;
+    case DisplayEvent::Dim: enterDim(); break;
+    case DisplayEvent::Sleep: enterSleep(); break;
+    case DisplayEvent::Wake: wakeDisplay(clock_.nowMs()); break;
+  }
+}
+
+void RemoteController::applyPower() {
+  const auto& s = state_.settings;
+  const int percent = state_.display == core::DisplayState::Bright   ? s.brightnessPercent
+                      : state_.display == core::DisplayState::Dimmed ? s.dimBrightnessPercent
+                                                                     : 0;
+  if (powerApplied_ && powerApplied_->first == state_.display && powerApplied_->second == percent) {
+    return;
+  }
+  powerApplied_ = std::make_pair(state_.display, percent);
+  power_.apply(state_.display, percent);
+}
+
+void RemoteController::enterDim() {
+  if (state_.display != core::DisplayState::Bright) {
+    return;
+  }
+  state_.display = core::DisplayState::Dimmed;  // the arm is kept
+  cancelGesture();
+  applyPower();
+}
+
+void RemoteController::enterSleep() {
+  state_.display = core::DisplayState::Asleep;
+  disarm();  // sleep always disarms; an in-flight attempt still runs to its release
+  cancelGesture();
+  state_.route = core::Route::None;
+  applyPower();
+}
+
+void RemoteController::wakeDisplay(std::uint64_t nowMs) {
+  if (state_.display == core::DisplayState::Bright) {
+    return;
+  }
+  state_.display = core::DisplayState::Bright;
+  lastInteractionMs_ = nowMs;
+  cancelGesture();
+  applyPower();
+}
+
+// Fire the dim and sleep deadlines that are due at `nowMs`. A pointer runs this first, so a
+// touch exactly at a deadline is classified against the state that deadline produces.
+void RemoteController::runDisplayDeadlines(std::uint64_t nowMs) {
+  if (state_.display == core::DisplayState::Asleep) {
+    return;
+  }
+  const auto& s = state_.settings;
+  if (s.sleepAfterSec != core::kSleepNever && nowMs >= lastInteractionMs_ + s.sleepAfterSec * 1000ull) {
+    enterSleep();
+    return;
+  }
+  if (state_.display == core::DisplayState::Bright && nowMs >= lastInteractionMs_ + s.dimAfterSec * 1000ull) {
+    enterDim();
   }
 }
 
 core::Eligibility RemoteController::eligibility() const {
   const bool ready = state_.phase == Phase::Main && state_.linkUsable && state_.pwaVerified &&
                      !state_.uncertain && !state_.busy &&
-                     state_.display == core::DisplayState::Bright;
-  return {ready && !state_.armed, ready && state_.armed};
+                     state_.display == core::DisplayState::Bright && state_.route == core::Route::None;
+  const bool footer = state_.phase == Phase::Main && state_.display == core::DisplayState::Bright &&
+                      state_.route == core::Route::None;
+  return {ready && !state_.armed, ready && state_.armed, footer};
 }
 
 void RemoteController::handlePointer(const PointerEvent& event) {
   using Kind = PointerEvent::Kind;
   const std::uint64_t now = clock_.nowMs();
+  runDisplayDeadlines(now);
+  const auto consumed = [this](int id) {
+    return std::find(wakePointers_.begin(), wakePointers_.end(), id) != wakePointers_.end();
+  };
   switch (event.kind) {
     case Kind::Down:
+      lastInteractionMs_ = now;
       if (state_.display != core::DisplayState::Bright) {
-        state_.display = core::DisplayState::Bright;  // first touch only wakes
+        wakeDisplay(now);  // the whole touch only wakes
+        wakePointers_.push_back(event.pointerId);
+        gestures_.swallow(event.pointerId);
+        return;
+      }
+      if (!wakePointers_.empty()) {  // a second finger during the wake touch
+        wakePointers_.push_back(event.pointerId);
         gestures_.swallow(event.pointerId);
         return;
       }
@@ -536,12 +652,20 @@ void RemoteController::handlePointer(const PointerEvent& event) {
       gestures_.onDown(event.pointerId, event.target, now, eligibility());
       return;
     case Kind::Move:
+      lastInteractionMs_ = now;
       gestures_.onMove(event.pointerId, event.target);
       return;
     case Kind::Cancel:
+      wakePointers_.erase(std::remove(wakePointers_.begin(), wakePointers_.end(), event.pointerId),
+                          wakePointers_.end());
       gestures_.onCancel(event.pointerId);
       return;
     case Kind::Up: {
+      lastInteractionMs_ = now;
+      if (consumed(event.pointerId)) {
+        wakePointers_.erase(std::remove(wakePointers_.begin(), wakePointers_.end(), event.pointerId),
+                            wakePointers_.end());
+      }
       const core::GestureResult result = gestures_.onUp(event.pointerId, event.target, now);
       if (result.kind == core::GestureResult::Kind::Unlock && eligibility().unlock) {
         state_.armed = true;
@@ -549,6 +673,12 @@ void RemoteController::handlePointer(const PointerEvent& event) {
         feedbackUntilMs_ = 0;
       } else if (result.kind == core::GestureResult::Kind::Fire) {
         requestAction(result.action);
+      } else if (result.kind == core::GestureResult::Kind::Tap && eligibility().footer) {
+        if (result.target == core::Target::DimButton) {
+          enterDim();
+        } else if (result.target == core::Target::SettingsButton) {
+          openSettingsNow();
+        }
       }
       return;
     }
@@ -570,6 +700,7 @@ bool RemoteController::expirePairingIfDue() {
 void RemoteController::handleTick() {
   const std::uint64_t now = clock_.nowMs();
   expirePairingIfDue();
+  runDisplayDeadlines(now);
   if (neutral_ && now >= neutral_->deadlineMs) {
     const Neutral expired = *neutral_;
     neutral_.reset();
@@ -608,6 +739,15 @@ std::optional<std::uint64_t> RemoteController::nextDeadlineMs() const {
   }
   if (feedbackUntilMs_ != 0) {
     consider(feedbackUntilMs_);
+  }
+  const auto& s = state_.settings;
+  if (state_.display != core::DisplayState::Asleep) {
+    if (s.sleepAfterSec != core::kSleepNever) {
+      consider(lastInteractionMs_ + s.sleepAfterSec * 1000ull);
+    }
+    if (state_.display == core::DisplayState::Bright) {
+      consider(lastInteractionMs_ + s.dimAfterSec * 1000ull);
+    }
   }
   return next;
 }
