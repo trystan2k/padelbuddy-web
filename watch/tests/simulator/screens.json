@@ -1,0 +1,172 @@
+{
+  "policy": {
+    "radius": 2,
+    "tolerance": 32,
+    "globalMaxPercent": 5.0,
+    "regionMaxPercent": 15.0
+  },
+  "locales": {
+    "es-ES": "es",
+    "en": "en",
+    "pt-BR": "pt"
+  },
+  "fixtures": {
+    "startup": {
+      "reference": "startup.png",
+      "regions": {
+        "hero": [155, 117, 100, 100],
+        "copy": [20, 226, 370, 87]
+      }
+    },
+    "hwfail": {
+      "reference": "hwfail.png",
+      "regions": {
+        "hero": [155, 89, 100, 100],
+        "copy": [20, 197, 370, 69],
+        "actions": [40, 362, 330, 68]
+      }
+    },
+    "pair": {
+      "reference": "pair.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "hero": [155, 110, 100, 100],
+        "copy": [20, 218, 370, 124],
+        "actions": [40, 410, 330, 68]
+      }
+    },
+    "pairing": {
+      "reference": "pairing.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "hero": [155, 116, 100, 100],
+        "copy": [20, 224, 370, 124],
+        "actions": [40, 422, 330, 56]
+      }
+    },
+    "paired": {
+      "reference": "paired.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "hero": [155, 128, 100, 100],
+        "copy": [20, 236, 370, 88],
+        "actions": [40, 410, 330, 68]
+      }
+    },
+    "pairfail": {
+      "reference": "pairfail.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "hero": [155, 106, 100, 100],
+        "copy": [20, 214, 370, 69],
+        "actions": [40, 348, 330, 130]
+      }
+    },
+    "pairtimeout": {
+      "reference": "pairtimeout.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "hero": [155, 124, 100, 100],
+        "copy": [20, 216, 370, 67],
+        "actions": [40, 348, 330, 130]
+      }
+    },
+    "verifyPwa": {
+      "reference": "verifyPwa.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "hero": [155, 63, 100, 100],
+        "copy": [20, 172, 370, 155],
+        "actions": [40, 348, 330, 130]
+      }
+    },
+    "lock": {
+      "reference": "remoteLocked.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28],
+        "cardA": [12, 76, 386, 176],
+        "cardB": [12, 260, 386, 176],
+        "footer": [0, 440, 410, 62]
+      }
+    },
+    "remoteLocked": {
+      "reference": "remoteLocked.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28],
+        "cardA": [12, 76, 386, 176],
+        "cardB": [12, 260, 386, 176],
+        "footer": [0, 440, 410, 62]
+      }
+    },
+    "remote": {
+      "reference": "remote.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28],
+        "cardA": [12, 76, 386, 176],
+        "cardB": [12, 260, 386, 176],
+        "footer": [0, 440, 410, 62]
+      }
+    },
+    "remoteSent": {
+      "reference": "remoteSent.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28],
+        "cardA": [12, 76, 386, 176],
+        "cardB": [12, 260, 386, 176],
+        "footer": [0, 440, 410, 62]
+      }
+    },
+    "remoteBusy": {
+      "reference": "remoteBusy.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28],
+        "cardA": [12, 76, 386, 176],
+        "cardB": [12, 260, 386, 176],
+        "footer": [0, 440, 410, 62]
+      }
+    },
+    "remoteNotSent": {
+      "reference": "remoteNotSent.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28],
+        "cardA": [12, 76, 386, 176],
+        "cardB": [12, 260, 386, 176],
+        "footer": [0, 440, 410, 62]
+      }
+    },
+    "remoteOff": {
+      "reference": "remoteOff.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28],
+        "cardA": [12, 76, 386, 176],
+        "cardB": [12, 260, 386, 176],
+        "footer": [0, 440, 410, 62]
+      }
+    },
+    "lost": {
+      "reference": "lost.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "hero": [155, 106, 100, 100],
+        "copy": [20, 214, 370, 69],
+        "actions": [40, 348, 330, 130]
+      }
+    },
+    "reconnect": {
+      "reference": "reconnect.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "hero": [155, 143, 100, 100],
+        "copy": [20, 251, 370, 69],
+        "actions": [40, 422, 330, 56]
+      }
+    }
+  }
+}

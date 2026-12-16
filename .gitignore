@@ -34,3 +34,9 @@ videos/**/.DS_Store
 docs/plan/*-bundle.md
 docs/plan/*.diff
 .opencode/state/
+
+# Native watch simulator build tree and fetched dependencies
+watch/build/
+
+# Python bytecode from the watch tooling tests
+__pycache__/

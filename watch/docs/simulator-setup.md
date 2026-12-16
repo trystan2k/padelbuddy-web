@@ -4,7 +4,7 @@ Pinned versions and build results: [toolchain-handoff.md](toolchain-handoff.md).
 
 The watch is an **ESP32-S3 device**, not an Apple Watch or Wear OS device. **Install the desktop LVGL/SDL2 toolchain first.** No watchOS/iOS Simulator, Android Studio, ESP-IDF, BLE radio, signing or watch hardware is needed to run the desktop watch simulator.
 
-This checkout has specs/assets, not the product watch simulator or firmware build. You can view the [watch fixture screenshots](design/ui-spec.md#8-screen-states), run an upstream LVGL smoke test after installing prerequisites, and run the existing iPad app separately. Product commands below are planned, not runnable from `watch/` today. `design/reference/Watch.dc.html` references a missing `support.js`; use the checked-in PNGs as the dependable preview.
+This checkout has the Phase 1 (score-free HID) desktop simulator under `watch/` — see [../README.md](../README.md) — plus specs and assets; there is no firmware build yet. You can [view the watch fixture screenshots](design/ui-spec.md#8-screen-states), run the simulator, run an upstream LVGL smoke test, and run the existing iPad app separately. `design/reference/Watch.dc.html` references a missing `support.js`; use the checked-in PNGs as the dependable preview.
 
 ## 1. Desktop watch simulator — Mac and Linux
 
@@ -57,18 +57,22 @@ cmake --build build --target run
 
 Pass: SDL opens a visible widgets demo and accepts mouse clicks. If configure says SDL2 or LVGL missing, check provider detection and submodules, then reconfigure a clean build directory. This upstream demo has no app scoring, pairing or iPad integration. Commands follow the [upstream LVGL README](https://github.com/lvgl/lv_port_pc_vscode). Result on the inspected Mac, 2026-12-15: **PASS** with the Ninja generator (593 targets); the window is titled LVGL Simulator and shows the widgets demo; mouse clicks accepted. Upstream now carries only the `lvgl` submodule (no separate `lv_drivers`); the SDL2 driver is built into LVGL and switched on by `LV_USE_SDL 1` in `lv_conf.h`, and CMake located SDL2 through `find_package` (`sdl2-compat` ships CMake config), not only pkg-config.
 
-### Run the product simulator after bootstrap
+### Run the product simulator
 
-From `watch/` in this repo, follow its future lockfiles and README. The [architecture](PRDs/ARCHITECTURE.md#102-reference-commands-to-implement-in-repo) names these planned commands:
+From `watch/` in this repo (details, command line, mock controls and the screenshot gate are in [../README.md](../README.md)):
 
 ```sh
-cmake --preset host-debug
+cmake --preset host-debug                      # first run fetches the pinned sources (network)
 cmake --build --preset host-debug
 ctest --preset host-debug --output-on-failure
-# Start padel-watch-sim at the executable path documented by bootstrap.
+build/host-debug/bin/padel-watch-sim --locale en
 ```
 
-Phase 1 smoke path: 410 × 502 portrait → locked startup → mock pair/verify PWA → hold to unlock → tap each action and inspect intent log (no score) → dim/wake/sleep → switch locales. Phase 2 adds sync mocks: open confirmed `initial` and `p1530`, exercise pending/ACK/NACK, reconnect and `saveFailed`. Fixture selectors and executable locations are bootstrap deliverables; don't assume flags yet. Match `design/screens/{es,en,pt}/<fixture>.png` by name and actual image resolution. Mouse is simulated touch; mock scores are supplied by fixture or mock authority, not inferred by firmware.
+- Extra tools: Python 3.13 and Node 24.14.1 (`lv_font_conv` is installed from a lockfile into the build tree); Pillow 13.0.0 is installed from hashed requirements into `build/host-debug/screenshot-venv` for the screenshot gate. Linux packages: `build-essential cmake ninja-build pkg-config git` (SDL2 is built from the pinned source, static, and runs headless with `SDL_VIDEODRIVER=dummy`; an installed SDL2 is an explicit opt-in with `--preset host-debug-system-sdl2`).
+- After one successful configure, rebuild without network with `-DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+- Fixtures are selected with `--fixture <id>` and captured with `--capture <png>`; IDs match `design/screens/{es,en,pt}/<id>.png`. The 17 Phase 1 IDs are listed by `--list-fixtures`.
+- Smoke path today: 410 × 502 portrait → startup → no bond → pair (mock key `P`) → verify the PWA (button) → locked → hold 900 ms to arm → tap each action and read the stdout intent log (no score). Dim/wake/sleep, settings and locale persistence are the next slice (PBW-121); `C` switches locale at run time.
+- Phase 2 adds sync mocks (`initial`, `p1530`, pending/ACK/NACK, reconnect, `saveFailed`); those fixtures and selectors are not built yet. Mouse is simulated touch; mock scores are supplied by fixture or mock authority, never inferred by firmware.
 
 ## 2. Run the iPad side separately
 

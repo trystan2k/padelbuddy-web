@@ -1,0 +1,11 @@
+{
+  "name": "padel-watch-font-tools",
+  "private": true,
+  "description": "Pinned lv_font_conv for the watch LVGL font generator",
+  "dependencies": {
+    "lv_font_conv": "1.5.3"
+  },
+  "engines": {
+    "node": "24.14.1"
+  }
+}

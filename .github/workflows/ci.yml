@@ -25,6 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
+      watch_changed: ${{ steps.classify.outputs.watch_changed }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -45,6 +46,7 @@ jobs:
           ALL_CHANGED_FILES: ${{ steps.changed.outputs.all_changed_files }}
         run: |
           docs_only=true
+          watch_changed=false
           has_files=false
 
           while IFS= read -r file; do
@@ -54,12 +56,19 @@ jobs:
 
             has_files=true
 
+            if [[ "$file" =~ ^watch/ || "$file" == ".github/workflows/ci.yml" ]]; then
+              watch_changed=true
+            fi
+
+            if [[ "$docs_only" == "false" ]]; then
+              continue
+            fi
+
             if [[ "$file" =~ ^docs/ || "$file" =~ ^[^/]+\.md$ || "$file" =~ ^\.github/.+\.md$ ]]; then
               continue
             fi
 
             docs_only=false
-            break
           done <<< "$ALL_CHANGED_FILES"
 
           if [[ "$has_files" == "false" ]]; then
@@ -67,11 +76,13 @@ jobs:
           fi
 
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+          echo "watch_changed=$watch_changed" >> "$GITHUB_OUTPUT"
 
           {
             echo "## Change classification"
             echo ""
             echo "- docs_only: $docs_only"
+            echo "- watch_changed: $watch_changed"
             echo "- files: ${ALL_CHANGED_FILES:-none}"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -220,6 +231,56 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  watch_host:
+    name: Watch host simulator
+    needs: detect_changes
+    if: needs.detect_changes.outputs.watch_changed == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: watch
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      # Host toolchain for the native simulator. Apple smoke-test pins (Homebrew) are in
+      # watch/docs/toolchain-handoff.md; Linux installs the distribution packages below.
+      - name: Install host build tools
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y build-essential cmake ninja-build pkg-config git
+          cmake --version
+          ninja --version
+
+      - name: Set up Node.js (lv_font_conv)
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: 3.13.7
+
+      - name: Configure (fetches pinned LVGL, SDL2, fonts and hashed Pillow)
+        run: cmake --preset host-debug
+
+      - name: Build
+        run: cmake --build --preset host-debug
+
+      - name: Test (bootstrap, hid, view, screenshot)
+        run: ctest --preset host-debug --no-tests=error --output-on-failure
+
+      - name: Upload screenshot evidence
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          if-no-files-found: ignore
+          name: watch-screenshots-${{ github.sha }}
+          path: watch/build/host-debug/screenshot-artifacts/
+          retention-days: 7
+
   ci:
     name: CI
     needs:
@@ -227,6 +288,7 @@ jobs:
       - docs_checks
       - full_checks
       - e2e_tests
+      - watch_host
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -234,10 +296,17 @@ jobs:
         shell: bash
         env:
           DOCS_ONLY: ${{ needs.detect_changes.outputs.docs_only }}
+          WATCH_CHANGED: ${{ needs.detect_changes.outputs.watch_changed }}
+          WATCH_RESULT: ${{ needs.watch_host.result }}
           DOCS_RESULT: ${{ needs.docs_checks.result }}
           FULL_RESULT: ${{ needs.full_checks.result }}
           E2E_RESULT: ${{ needs.e2e_tests.result }}
         run: |
+          if [[ "$WATCH_CHANGED" == "true" && "$WATCH_RESULT" != "success" ]]; then
+            echo "Watch host CI failed with result: $WATCH_RESULT"
+            exit 1
+          fi
+
           if [[ "$DOCS_ONLY" == "true" ]]; then
             if [[ "$DOCS_RESULT" != "success" ]]; then
               echo "Docs-only CI failed with result: $DOCS_RESULT"

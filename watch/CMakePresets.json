@@ -1,0 +1,41 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "host-debug",
+      "displayName": "Host debug (SDL2 + LVGL simulator)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/host-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "host-debug-system-sdl2",
+      "displayName": "Host debug using an installed SDL2 (opt-in, e.g. Homebrew sdl2-compat)",
+      "inherits": "host-debug",
+      "binaryDir": "${sourceDir}/build/host-debug-system-sdl2",
+      "cacheVariables": { "PADEL_WATCH_SYSTEM_SDL2": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "host-debug", "configurePreset": "host-debug" },
+    { "name": "host-debug-system-sdl2", "configurePreset": "host-debug-system-sdl2" }
+  ],
+  "testPresets": [
+    {
+      "name": "host-debug",
+      "configurePreset": "host-debug",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    },
+    {
+      "name": "host-debug-system-sdl2",
+      "configurePreset": "host-debug-system-sdl2",
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    }
+  ]
+}
