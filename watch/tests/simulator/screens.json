@@ -167,6 +167,154 @@
         "copy": [20, 251, 370, 69],
         "actions": [40, 422, 330, 56]
       }
+    },
+    "remoteDimmed": {
+      "reference": "remoteDimmed.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28],
+        "cardA": [12, 76, 386, 176],
+        "cardB": [12, 260, 386, 176],
+        "footer": [0, 440, 410, 62],
+        "wakeHint": [100, 380, 210, 38]
+      }
+    },
+    "dimmed": {
+      "reference": "remoteDimmed.png",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28],
+        "cardA": [12, 76, 386, 176],
+        "cardB": [12, 260, 386, 176],
+        "footer": [0, 440, 410, 62],
+        "wakeHint": [100, 380, 210, 38]
+      }
+    },
+    "asleep": {
+      "reference": "asleep.png",
+      "regions": {
+        "frame": [0, 0, 410, 502]
+      }
+    },
+    "settingsRemote": {
+      "reference": "settingsRemote.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "row1": [0, 82, 410, 40],
+        "row2": [0, 122, 410, 40],
+        "row3": [0, 162, 410, 40],
+        "row4": [0, 202, 410, 40],
+        "row5": [0, 242, 410, 40],
+        "row6": [0, 282, 410, 40],
+        "row7": [0, 322, 410, 40],
+        "row8": [0, 362, 410, 40],
+        "row9": [0, 402, 410, 40],
+        "row10": [0, 442, 410, 40]
+      }
+    },
+    "settings": {
+      "reference": "settingsRemote.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "row1": [0, 82, 410, 40],
+        "row2": [0, 122, 410, 40],
+        "row3": [0, 162, 410, 40],
+        "row4": [0, 202, 410, 40],
+        "row5": [0, 242, 410, 40],
+        "row6": [0, 282, 410, 40],
+        "row7": [0, 322, 410, 40],
+        "row8": [0, 362, 410, 40],
+        "row9": [0, 402, 410, 40],
+        "row10": [0, 442, 410, 40]
+      }
+    },
+    "language": {
+      "reference": "language.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "row1": [20, 82, 370, 76],
+        "row2": [20, 166, 370, 76],
+        "row3": [20, 250, 370, 76]
+      }
+    },
+    "brightness": {
+      "reference": "brightness.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "row1": [20, 82, 370, 60],
+        "row2": [20, 148, 370, 60],
+        "row3": [20, 214, 370, 60],
+        "row4": [20, 280, 370, 60],
+        "row5": [20, 346, 370, 60]
+      }
+    },
+    "dimBrightness": {
+      "reference": "dimBrightness.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "row1": [20, 82, 370, 60],
+        "row2": [20, 148, 370, 60],
+        "row3": [20, 214, 370, 60],
+        "row4": [20, 280, 370, 60],
+        "row5": [20, 346, 370, 60]
+      }
+    },
+    "dimTimeout": {
+      "reference": "dimTimeout.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "row1": [20, 82, 370, 60],
+        "row2": [20, 148, 370, 60],
+        "row3": [20, 214, 370, 60],
+        "row4": [20, 280, 370, 60]
+      }
+    },
+    "sleepTimeout": {
+      "reference": "sleepTimeout.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "row1": [20, 82, 370, 60],
+        "row2": [20, 148, 370, 60],
+        "row3": [20, 214, 370, 60],
+        "row4": [20, 280, 370, 60],
+        "row5": [20, 346, 370, 60]
+      }
+    },
+    "settingsSaveErr": {
+      "reference": "settingsSaveErr.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "row1": [20, 82, 370, 60],
+        "row2": [20, 148, 370, 60],
+        "row3": [20, 214, 370, 60],
+        "row4": [20, 280, 370, 60],
+        "row5": [20, 346, 370, 60],
+        "toast": [22, 436, 366, 32]
+      }
+    },
+    "about": {
+      "reference": "about.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "row1": [0, 82, 410, 54],
+        "row2": [0, 136, 410, 54]
+      }
+    },
+    "lowbat": {
+      "reference": "lowbat.png",
+      "mode": "regions-only",
+      "regions": {
+        "status": [0, 0, 410, 48],
+        "strip": [0, 48, 410, 28]
+      }
+    },
+    "nobattery": {
+      "reference": "nobattery.png",
+      "mode": "regions-only",
+      "regions": {
+        "status": [0, 0, 410, 48]
+      },
+      "note": "Status bar only: the reference message strip shows sync match content (SET 2, SETS/GAMES) that a HID-only build never has. Strip comparison is deferred to the sync slice (owner decision 3, amended)."
     }
   }
 }

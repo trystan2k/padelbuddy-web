@@ -104,6 +104,46 @@ class Comparator(unittest.TestCase):
             ref().crop((0, 0, 410, 400)).save(size)
             self.assertEqual(subprocess.run([*base, "--actual", str(size)], capture_output=True).returncode, 1)
 
+    def test_regions_only_ignores_the_rest_of_the_frame_but_not_its_regions(self):
+        regions = {"status": (0, 0, 410, 48), "strip": (0, 48, 410, 28)}
+        other = ref()
+        ImageDraw.Draw(other).rectangle((0, 200, 410, 440), fill=(255, 255, 255))  # far outside both regions
+        full = cmp.compare(other, ref(), regions)
+        self.assertTrue(full["failures"])  # global ceiling trips in full mode
+        only = cmp.compare(other, ref(), regions, regions_only=True)
+        self.assertEqual(only["failures"], [])
+        self.assertEqual(only["mode"], "regions-only")
+        broken = ref()
+        ImageDraw.Draw(broken).rectangle((0, 0, 410, 40), fill=(255, 0, 255))  # wrecks the status bar
+        self.assertTrue(cmp.compare(broken, ref(), regions, regions_only=True)["failures"])
+        with self.assertRaises(cmp.Mismatch):
+            cmp.compare(ref(), ref(), {}, regions_only=True)  # nothing authored, nothing proven
+
+    def test_regions_only_is_limited_to_the_allow_list(self):
+        self.assertEqual(cmp.REGIONS_ONLY_ALLOWED, {"lowbat", "nobattery"})
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = json.loads(json.dumps(MANIFEST))
+            manifest["fixtures"]["remote"]["mode"] = "regions-only"
+            path = Path(tmp) / "screens.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            run = subprocess.run(
+                [sys.executable, str(SCRIPT), "fixture", "--exe", os.environ["PADEL_SIM_EXE"], "--locale", "en",
+                 "--fixture", "remote", "--manifest", str(path), "--screens-dir", str(SCREENS)],
+                capture_output=True, text=True)
+            self.assertEqual(run.returncode, 2)
+            self.assertIn("not allowed", run.stderr)
+            manifest["fixtures"]["remote"]["mode"] = "bogus"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            run = subprocess.run(
+                [sys.executable, str(SCRIPT), "fixture", "--exe", os.environ["PADEL_SIM_EXE"], "--locale", "en",
+                 "--fixture", "remote", "--manifest", str(path), "--screens-dir", str(SCREENS)],
+                capture_output=True, text=True)
+            self.assertEqual(run.returncode, 2)
+
+    def test_a_dimmed_frame_is_not_the_bright_one(self):
+        dimmed = cmp.load_rgb(SCREENS / "en" / "remoteDimmed.png")
+        self.assertTrue(cmp.compare(dimmed, ref(), REGIONS)["failures"])
+
     def test_translation_diff_artifact_marks_mismatch(self):
         report = cmp.compare(shifted(ref(), 0, 6), ref(), REGIONS)
         ua, ub = report["_masks"]

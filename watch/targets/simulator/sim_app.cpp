@@ -18,8 +18,11 @@ std::unique_ptr<SimApp> SimApp::create(i18n::Locale locale, std::string& error) 
   if (!app->display) {
     return nullptr;
   }
+  // The language lives in the settings store; --locale seeds it before the first boot.
+  core::Settings seeded = core::defaultSettings();
+  seeded.locale = i18n::localeTag(locale);
+  app->world.settings.record = core::toStored(seeded);
   ui::ViewContext context;
-  context.locale = locale;
   app->ui = std::make_unique<ui::UiHost>(app->display->display(), app->world.controller, context);
   app->ui->setRetryInit([raw = app.get()] { raw->restart(); });
   return app;
@@ -40,7 +43,9 @@ const char* SimApp::helpText() {
          "  P pairing succeeds   U pairing with an unsupported host   X pairing fails\n"
          "  N accept last report R reject last report   A toggle auto-accept\n"
          "  L link down   K link up (known host)   E link error\n"
-         "  G forget host   C next locale\n";
+         "  G forget host   C next locale\n"
+         "  B battery 82% -> 8% -> unavailable   W toggle settings write fault\n"
+         "  Z reboot (same bond and settings)   J skip ahead 60 s\n";
 }
 
 void SimApp::handleKey(int sym) {
@@ -62,6 +67,23 @@ void SimApp::handleKey(int sym) {
       std::printf("locale %s\n", i18n::localeTag(next));
       break;
     }
+    case SDLK_b: {
+      static constexpr int kSteps = 3;
+      batteryStep_ = (batteryStep_ + 1) % kSteps;
+      world.controller.onBattery(batteryStep_ == 0 ? std::optional<int>(82)
+                                 : batteryStep_ == 1 ? std::optional<int>(8)
+                                                     : std::nullopt);
+      break;
+    }
+    case SDLK_w:
+      world.settings.failSave = !world.settings.failSave;
+      std::printf("settings write fault %s\n", world.settings.failSave ? "on" : "off");
+      break;
+    case SDLK_z:
+      std::printf("reboot\n");
+      startBoot(std::nullopt);  // a cold start on the same bond and settings stores
+      break;
+    case SDLK_j: world.clock.skip(60000); break;
     default: break;
   }
 }

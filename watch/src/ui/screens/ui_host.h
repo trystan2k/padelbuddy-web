@@ -18,10 +18,10 @@ class UiHost {
  public:
   UiHost(lv_display_t* display, application::RemoteController& controller, ViewContext context);
 
-  // Runtime locale swap: cancels any gesture and disarms through the controller, then
-  // redraws. Link state and reports are untouched.
+  // Runtime language pick: goes through the controller (disarm, cancel the gesture, save),
+  // then redraws. Link state and reports are untouched.
   void setLocale(i18n::Locale locale);
-  i18n::Locale locale() const { return context_.locale; }
+  i18n::Locale locale() const { return i18n::parseLocale(controller_.state().settings.locale.c_str()); }
 
   // Render if the state changed or something animates.
   void refresh(std::uint64_t nowMs);
@@ -37,7 +37,8 @@ class UiHost {
 
  private:
   const HitRegion* hit(int x, int y) const;
-  void dispatch(Command command);
+  void dispatch(const HitRegion& region);
+  void pick(int index);
 
   lv_obj_t* screen_;
   application::RemoteController& controller_;
@@ -48,10 +49,12 @@ class UiHost {
   std::uint32_t renderCount_ = 0;
   std::function<void()> retryInit_;
 
-  // Message-screen tap: one pointer, release inside the same button.
+  // Tap screens (messages, lists, the operator check): one pointer, release inside the
+  // region it went down on.
   bool tapActive_ = false;
   int tapId_ = 0;
-  HitRegion::Kind tapKind_ = HitRegion::Kind::Primary;
+  int tapRegion_ = -1;
+  int screenKey_ = 0;
   std::vector<int> tapSwallowed_;
 };
 

@@ -10,6 +10,9 @@ nothing here loosens a threshold to hide a wrong colour, layout, state or copy.
 
   compare-screenshot.py compare --actual A.png --expected E.png [--regions JSON-OBJECT]
                                 [--artifacts DIR --name NAME]
+  A manifest entry with "mode": "regions-only" applies the unchanged region ceiling to its
+  authored regions and skips the global one; only fixtures in REGIONS_ONLY_ALLOWED may use it.
+
   compare-screenshot.py fixture --exe SIM --locale L --fixture F --manifest screens.json
                                 --screens-dir DIR [--artifacts DIR]
 
@@ -34,6 +37,10 @@ GLOBAL_MAX = 5.0
 REGION_MAX = 15.0
 
 Rect = tuple[int, int, int, int]  # x, y, w, h
+
+# Fixtures whose HID frame legitimately differs from a sync-only reference outside the status
+# bar and message strip. They compare those regions only; nothing else may use this mode.
+REGIONS_ONLY_ALLOWED = frozenset({"lowbat", "nobattery"})
 
 
 class Mismatch(Exception):
@@ -78,7 +85,7 @@ def unmatched_pixels(a: Image.Image, b: Image.Image) -> set[tuple[int, int]]:
     return out
 
 
-def compare(actual: Image.Image, expected: Image.Image, regions: dict[str, Rect]) -> dict:
+def compare(actual: Image.Image, expected: Image.Image, regions: dict[str, Rect], regions_only: bool = False) -> dict:
     if actual.size != expected.size:
         raise Mismatch(f"size {actual.size} != reference {expected.size}")
     w, h = actual.size
@@ -103,7 +110,10 @@ def compare(actual: Image.Image, expected: Image.Image, regions: dict[str, Rect]
         "limits": {"global": GLOBAL_MAX, "region": REGION_MAX, "radius": RADIUS, "tolerance": TOLERANCE},
     }
     failures = []
-    if report["global"] > GLOBAL_MAX:
+    if regions_only and not regions:
+        raise Mismatch("regions-only comparison needs authored regions")
+    report["mode"] = "regions-only" if regions_only else "full"
+    if report["global"] > GLOBAL_MAX and not regions_only:
         failures.append(f"global {report['global']}% > {GLOBAL_MAX}%")
     for name, value in report["regions"].items():
         if value > REGION_MAX:
@@ -165,6 +175,13 @@ def cmd_fixture(args: argparse.Namespace) -> int:
     if entry is None or folder is None:
         print(f"ERROR unknown fixture/locale {args.fixture}/{args.locale}", file=sys.stderr)
         return 2
+    regions_only = entry.get("mode") == "regions-only"
+    if entry.get("mode") not in (None, "regions-only"):
+        print(f"ERROR unknown compare mode {entry.get('mode')!r} for {args.fixture}", file=sys.stderr)
+        return 2
+    if regions_only and args.fixture not in REGIONS_ONLY_ALLOWED:
+        print(f"ERROR regions-only mode is not allowed for {args.fixture}", file=sys.stderr)
+        return 2
     reference = Path(args.screens_dir) / folder / entry["reference"]
     name = f"{args.locale}.{args.fixture}"
     artifacts = Path(args.artifacts) if args.artifacts else None
@@ -177,7 +194,7 @@ def cmd_fixture(args: argparse.Namespace) -> int:
             if a.size != b.size or ImageChops.difference(a, b).getbbox() is not None:
                 raise Mismatch("two fresh-process captures differ")
             expected = load_rgb(reference)
-            report = compare(a, expected, parse_regions(entry["regions"]))
+            report = compare(a, expected, parse_regions(entry["regions"]), regions_only)
         except Mismatch as err:
             if artifacts:
                 artifacts.mkdir(parents=True, exist_ok=True)
@@ -189,7 +206,7 @@ def cmd_fixture(args: argparse.Namespace) -> int:
         if artifacts and (report["failures"] or args.always):
             write_artifacts(artifacts, name, a, expected, report)
     summary = {k: v for k, v in report.items() if not k.startswith("_")}
-    print(f"{name}: global {summary['global']}% regions {summary['regions']}")
+    print(f"{name}: {summary['mode']} global {summary['global']}% regions {summary['regions']}")
     if report["failures"]:
         print("MISMATCH " + "; ".join(report["failures"]), file=sys.stderr)
         return 1

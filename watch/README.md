@@ -34,11 +34,13 @@ padel-watch-sim [--locale es-ES|en|pt-BR] [--fixture <id>] [--capture <png>]
 | `--capture <png>` | With `--fixture`: render one frame, write a native 410 × 502 PNG and exit.                      |
 | `--init-fail <c>` | Normal boot, but startup fails with that safe diagnostic code.                                  |
 | `--smoke`         | Render once, check the window and buffer are 410 × 502, print a summary and exit.               |
-| `--list-fixtures` | Print the 17 fixture IDs.                                                                       |
+| `--list-fixtures` | Print the 31 fixture IDs.                                                                       |
 
 `SDL_VIDEODRIVER=dummy` runs the same path with no display (used by CI). Default launch goes through mock startup and the no-bond flow.
 
-Fixtures: `startup hwfail pair pairing paired pairfail pairtimeout verifyPwa lock remoteLocked remote remoteSent remoteBusy remoteNotSent remoteOff lost reconnect`. They use the names of `docs/design/screens/<es|en|pt>/<id>.png`. `lock` renders the locked remote layout and is compared with `remoteLocked.png` (owner decision; `lock.png` stays a synchronized design asset).
+Fixtures: `startup hwfail pair pairing paired pairfail pairtimeout verifyPwa lock remoteLocked remote remoteSent remoteBusy remoteNotSent remoteOff lost reconnect`. They use the names of `docs/design/screens/<es|en|pt>/<id>.png`. Settings, power and battery fixtures: `remoteDimmed dimmed asleep settingsRemote settings language brightness dimBrightness dimTimeout sleepTimeout settingsSaveErr about lowbat nobattery`.
+
+Owner decisions on references: `lock` is reached through arm → sleep → wake touch and compared with `remoteLocked.png`; `dimmed` (the 60 s timer path) is compared with the score-free `remoteDimmed.png` (`dimmed.png` stays a synchronized asset); `settings` is compared with `settingsRemote.png`; `lowbat` and `nobattery` compare only regions of their sync references (`lowbat`: status bar and strip; `nobattery`: status bar only). `settingsAuto` needs the Automatic mode and is deferred to PBW-132.
 
 ## Using the simulator
 
@@ -66,7 +68,18 @@ outcome sent (local link accepted both reports)
 
 Verifying the PWA is a human check, so it is a button on the `verifyPwa` screen (Confirm / Cancel), never an automatic result. Auto-accept is **off by default**: the mock link answers nothing until you press `N` (accept) or `R` (reject), so the `paired` screen, a report in flight (busy) and an unknown outcome are all visible. Press `A` to have the mock link accept every report immediately.
 
-Dim and Settings are drawn but inert in this slice; settings and power belong to PBW-121.
+**Settings, display power and battery.** Footer `Dim` dims at once (the arm is kept); `Settings` opens the list (it disarms). Both are real taps. `Back` and `Lock` return to the locked main screen. The list sets language, brightness, dim brightness, dim timeout and sleep timeout; every pick saves at once, and a failed save shows a message and keeps the value for the session only. Connection, Control mode and Vibration are drawn but inert in this slice. The display dims after 60 s of no touch (arm kept) and sleeps after 300 s (disarms); the touch that wakes the screen is eaten whole, and after sleep a separate 900 ms hold re-arms.
+
+More simulator-only keys:
+
+| Key | Mock event                                                     |
+| --- | -------------------------------------------------------------- |
+| `B` | battery cycle: 82 % → 8 % (low toast) → unavailable (`—`)      |
+| `W` | toggle a settings write fault (next picks show the save error) |
+| `Z` | reboot: new cold start on the same bond and settings stores    |
+| `J` | jump ahead 60 s (to reach dim and sleep without waiting)       |
+
+Persistence is process memory only: the settings store is in RAM, so `Z` proves the restore path but a restart of the process always starts from defaults (or from `--locale`). The real NVS store belongs to a later slice.
 
 ## Tests
 
@@ -77,7 +90,7 @@ ctest --preset host-debug                    # everything
 ctest --preset host-debug -L bootstrap       # pins, generators, fonts, SDL window
 ctest --preset host-debug -L hid             # controller, gestures, HID report contract
 ctest --preset host-debug -L view            # screens, geometry, SDL input, CLI
-ctest --preset host-debug -L screenshot      # 51 named fixtures + manifest + comparator
+ctest --preset host-debug -L screenshot      # 93 named fixtures (31 x 3 locales) + manifest + comparator
 cmake --build --preset host-debug --target i18n-check
 ```
 
@@ -87,9 +100,13 @@ cmake --build --preset host-debug --target i18n-check
 
 These are ceilings. A failure is a real difference in colour, layout, state or copy: fix the renderer, or change an approved reference only with design sign-off. Nothing rebaselines automatically, and `tests/simulator/test_comparator.py` proves that a 6 px shift, a missing control, a wrong colour, an extra element and a dimension change all fail. Semantics (copy, geometry, input guards, no score or ACK widgets) are checked separately in `-L view`, because a pixel tolerance cannot prove them.
 
+`lowbat` and `nobattery` use an explicit **regions-only** mode: the unchanged 15 % ceiling applies to their authored regions only, because their sync references show a score the HID build never has. `lowbat` compares the status bar `[0,0,410,48]` and message strip `[0,48,410,28]`. `nobattery` compares the **status bar only**: its reference strip is sync match content ("SET 2", "SETS / GAMES"), which a HID-only build can't show, so the strip comparison is deferred to the sync slice (owner decision). The comparator allows the mode for those two fixtures and rejects it for any other; `test_comparator.py` proves both. Semantic checks in `-L view` cover the rest of those frames, including the dash and the empty outline.
+
 Failures write `actual`, `expected`, `diff` and a `report.json` with the mismatch counts into `build/host-debug/screenshot-artifacts/`. CI uploads that folder.
 
-Latest local result (macOS): 51/51 pass; worst global 0.92 % unmatched and worst region 3.04 %.
+Latest local result (macOS): all screenshot fixtures pass.
+
+`fonts.check` also prints the generated font asset sizes (host evidence for NFR-12 / T-26). Firmware size and heap are **NOT RUN**.
 
 ## CI
 
@@ -112,4 +129,5 @@ docs/                      PRDs, design, toolchain handoff
 - Host only. No ESP-IDF target, no BLE, no physical watch or iPad evidence.
 - Icons are hand-drawn vector strokes close to the design; they are not the design's exact glyph masks.
 - Linux CI was not run locally; the Linux image gate depends on the same pinned fonts and software renderer.
-- Dimmed, asleep, settings, mode and synchronized screens are other slices.
+- Mode, connection, set-up and synchronized screens are other slices; so are `settingsAuto` (PBW-132) and the real NVS store.
+- Panel brightness is simulated: bright frames always draw at full intensity, and dim is a black scrim. The real PWM/AMOLED levels and the display-wake path are hardware work (**NOT RUN**).

@@ -48,6 +48,8 @@ std::unique_ptr<sim::SimApp> appAt(const std::string& fixture, Locale locale) {
   return app;
 }
 
+std::vector<std::string> allFixtures() { return sim::fixtureIds(); }
+
 std::string T(Locale l, Key k) { return i18n::rawText(l, k); }
 
 const HitRegion* region(const sim::SimApp& app, Target target) {
@@ -157,6 +159,17 @@ std::set<std::string> allowedTexts(const ViewModel& vm) {
   add(vm.remote.teamA);
   add(vm.remote.teamB);
   if (vm.remote.toast) add(vm.remote.toast->text);
+  add(vm.list.title);
+  for (const auto& row : vm.list.rows) {
+    add(row.label);
+    add(row.value);
+  }
+  for (const auto& option : vm.list.options) {
+    add(option.label);
+    add(option.sublabel);
+  }
+  if (vm.list.toast) add(vm.list.toast->text);
+  add(vm.wakeHint);
   return out;
 }
 
@@ -241,7 +254,7 @@ TEST("lock and remoteLocked render the same locked layout; the others differ in 
 }
 
 TEST("captures are deterministic across fresh worlds, 410 x 502") {
-  for (const std::string& id : sim::fixtureIds()) {
+  for (const std::string& id : allFixtures()) {
     auto a = appAt(id, Locale::PtBR);
     auto b = appAt(id, Locale::PtBR);
     CHECK(equalFrames(*a, *b));
@@ -301,7 +314,7 @@ TEST("remote layout: four non-overlapping targets at token sizes, no scroll, not
 
 TEST("labels fit: one-line hold bar, footer pills, toast, tags and titles are not clipped, in every locale") {
   for (Locale locale : kLocales) {
-    for (const std::string& id : sim::fixtureIds()) {
+    for (const std::string& id : allFixtures()) {
       auto app = appAt(id, locale);
       lv_obj_update_layout(app->ui->screen());
       for (lv_obj_t* label : labels(app->ui->screen())) {
@@ -352,7 +365,7 @@ TEST("message buttons stay on screen and primary sits above secondary") {
 
 TEST("no widget on any HID screen can show a score, set, game or acknowledgement") {
   for (Locale locale : kLocales) {
-    for (const std::string& id : sim::fixtureIds()) {
+    for (const std::string& id : allFixtures()) {
       auto app = appAt(id, locale);
       const auto allowed = allowedTexts(app->ui->view());
       for (lv_obj_t* label : labels(app->ui->screen())) {
@@ -499,28 +512,440 @@ TEST("SDL: the card, a drag between buttons and a second pointer on a button sen
   CHECK(app->world.hid.submissions().empty());
 }
 
-TEST("Dim and Settings are inert in this slice: no transport call, no state change") {
+const HitRegion* byCommand(const sim::SimApp& app, ui::Command command, int arg = -1) {
+  for (const auto& r : app.ui->regions()) {
+    if (r.kind == HitRegion::Kind::Tap && r.command == command && (arg < 0 || r.arg == arg)) return &r;
+  }
+  return nullptr;
+}
+
+const HitRegion* regionOfKind(const sim::SimApp& app, HitRegion::Kind kind, int nth = 0) {
+  for (const auto& r : app.ui->regions()) {
+    if (r.kind == kind && nth-- == 0) return &r;
+  }
+  return nullptr;
+}
+
+using core::Route;
+
+TEST("Dim dims keeping the arm; Settings opens disarmed; both are real taps through the controller") {
+  {
+    auto app = appAt("remote", Locale::En);
+    const std::size_t calls = app->world.hid.calls().size();
+    clickRegion(*app, *region(*app, Target::DimButton));
+    CHECK(app->world.controller.state().display == core::DisplayState::Dimmed);
+    CHECK(app->world.controller.state().armed);
+    CHECK(app->ui->view().dimmed);
+    CHECK_EQ(app->world.hid.calls().size(), calls);
+  }
+  {  // armed footer
+    auto app = appAt("remote", Locale::En);
+    clickRegion(*app, *region(*app, Target::SettingsButton));
+    CHECK(app->world.controller.state().route == Route::Settings);
+    CHECK(!app->world.controller.state().armed);
+    CHECK(app->ui->view().kind == ViewModel::Kind::List);
+    CHECK(!app->ui->view().status.visible);
+  }
+  {  // disarmed compact icon
+    auto app = appAt("remoteLocked", Locale::En);
+    clickRegion(*app, *region(*app, Target::SettingsButton));
+    CHECK(app->world.controller.state().route == Route::Settings);
+  }
+}
+
+TEST("Settings opens from Reconnecting and LinkLost; link events keep processing while it is open") {
+  for (const char* id : {"reconnect", "lost"}) {
+    auto app = appAt(id, Locale::En);
+    const HitRegion* settings = regionOfKind(*app, HitRegion::Kind::Secondary);
+    CHECK(settings != nullptr);
+    if (!settings) continue;
+    CHECK(settings->command == ui::Command::OpenSettings);
+    const std::size_t calls = app->world.hid.calls().size();
+    clickRegion(*app, *settings);
+    CHECK(app->world.controller.state().route == Route::Settings);
+    CHECK_EQ(app->world.hid.calls().size(), calls);  // no transport call from opening it
+  }
+  auto app = appAt("reconnect", Locale::En);
+  clickRegion(*app, *regionOfKind(*app, HitRegion::Kind::Secondary));
+  app->world.linkUp();
+  app->world.acceptLast();  // the link comes up behind the open list
+  CHECK(app->world.controller.state().route == Route::Settings);
+  CHECK(app->world.controller.state().phase == Phase::VerifyPwa);
+  clickRegion(*app, *byCommand(*app, ui::Command::Back));
+  CHECK(app->ui->view().kind == ViewModel::Kind::Message);
+}
+
+TEST("operator-check footer has a working Settings icon") {
   auto app = appAt("remote", Locale::En);
-  const std::size_t calls = app->world.hid.calls().size();
-  int inert = 0;
-  for (const auto& r : app->ui->regions()) {
-    if (r.kind == HitRegion::Kind::Inert) {
-      ++inert;
-      clickRegion(*app, r);
+  clickRegion(*app, *region(*app, Target::ButtonAPlus));  // down submitted
+  app->world.acceptLast();
+  app->world.clock.advance(40);
+  app->world.controller.tick();  // release submitted
+  app->world.rejectLast();       // outcome unknown: uncertain, a recovery neutral goes out
+  app->world.acceptLast();       // neutral accepted: the operator may check
+  app->frame();
+  const HitRegion* settings = byCommand(*app, ui::Command::OpenSettings);
+  CHECK(settings != nullptr);
+  if (settings) {
+    clickRegion(*app, *settings);
+    CHECK(app->world.controller.state().route == Route::Settings);
+  }
+}
+
+TEST("Back and Lock return to the phase screen, disarmed; pages go back one level") {
+  auto app = appAt("settingsRemote", Locale::En);
+  CHECK(app->ui->view().kind == ViewModel::Kind::List);
+  clickRegion(*app, *byCommand(*app, ui::Command::OpenPage, static_cast<int>(Route::Brightness)));
+  CHECK(app->world.controller.state().route == Route::Brightness);
+  clickRegion(*app, *byCommand(*app, ui::Command::Back));
+  CHECK(app->world.controller.state().route == Route::Settings);
+  clickRegion(*app, *byCommand(*app, ui::Command::Back));
+  CHECK(app->world.controller.state().route == Route::None);
+  CHECK(!app->world.controller.state().armed);
+  CHECK(app->ui->view().kind == ViewModel::Kind::Remote);
+  CHECK(app->ui->view().remote.footer == ui::Footer::HoldToUnlock);
+
+  auto lock = appAt("settings", Locale::En);
+  clickRegion(*lock, *byCommand(*lock, ui::Command::Lock));
+  CHECK(lock->world.controller.state().route == Route::None);
+  CHECK(!lock->world.controller.state().armed);
+}
+
+TEST("settings list: exact rows, Connection and Control mode inert, Vibration disabled, no status bar") {
+  for (Locale locale : kLocales) {
+    auto app = appAt("settings", locale);
+    const auto& list = app->ui->view().list;
+    CHECK(!app->ui->view().status.visible);
+    CHECK(list.title == T(locale, Key::SettingsTitle));
+    CHECK_EQ(list.rows.size(), 10u);  // no Set history row in HID
+    CHECK(list.rows[0].label == T(locale, Key::SettingsConnection));
+    CHECK(list.rows[0].value == T(locale, Key::ConnectionBluetooth));
+    CHECK(list.rows[1].label == T(locale, Key::SettingsMode));
+    CHECK(list.rows[1].value == T(locale, Key::SettingsModeRemoteOnly));
+    CHECK(list.rows[2].value == T(locale, locale == Locale::En ? Key::LocaleEn : locale == Locale::PtBR ? Key::LocalePtBR : Key::LocaleEsES));
+    CHECK(list.rows[3].value == "60%" && list.rows[4].value == "15%");
+    CHECK(list.rows[5].value.find("1") == 0 && list.rows[6].value.find("5") == 0);
+    CHECK(list.rows[7].label == T(locale, Key::SettingsHaptics) && !list.rows[7].enabled);
+    CHECK(list.rows[7].value == T(locale, Key::CommonUnavailable));
+    CHECK(list.rows[8].label == T(locale, Key::ControlLock));
+    CHECK(list.rows[9].label == T(locale, Key::SettingsAbout) && list.rows[9].value == "v0.1.0");
+    // Inert: Connection, Control mode and Vibration produce no command and no state change.
+    int inert = 0;
+    for (const auto& r : app->ui->regions()) inert += r.kind == HitRegion::Kind::Inert ? 1 : 0;
+    CHECK_EQ(inert, 3);
+    const std::size_t calls = app->world.hid.calls().size();
+    for (const auto& r : app->ui->regions()) {
+      if (r.kind == HitRegion::Kind::Inert) clickRegion(*app, r);
+    }
+    CHECK_EQ(app->world.hid.calls().size(), calls);
+    CHECK(app->world.controller.state().route == Route::Settings);
+    CHECK_EQ(app->world.settings.writes, 0);
+  }
+}
+
+TEST("settings rows fit one screen without scrolling and stay inside it") {
+  for (Locale locale : kLocales) {
+    auto app = appAt("settings", locale);
+    for (const auto& r : app->ui->regions()) {
+      CHECK(r.rect.y >= 0 && r.rect.y + r.rect.h <= 502 && r.rect.x >= 0 && r.rect.x + r.rect.w <= 410);
     }
   }
-  CHECK_EQ(inert, 2);
-  CHECK_EQ(app->world.hid.calls().size(), calls);
-  CHECK(app->world.controller.state().armed);
+}
+
+TEST("option pages: selected = current, rule-disabled rows visible and inert, picks save") {
+  auto app = appAt("brightness", Locale::En);
+  auto& list = app->ui->view().list;
+  CHECK_EQ(list.options.size(), 5u);
+  CHECK(list.options[2].selected && list.options[2].label == "60%");
+  CHECK(list.options[0].enabled && list.options[4].enabled);
+  clickRegion(*app, *byCommand(*app, ui::Command::Pick, 3));
+  CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 80);
+  CHECK(app->world.controller.state().route == Route::Brightness);  // the list stays open
+  CHECK(app->ui->view().list.options[3].selected);
+  CHECK(app->world.settings.record && app->world.settings.record->brightnessPercent == 80);
+
+  auto dim = appAt("dimBrightness", Locale::En);
+  const auto writes = dim->world.settings.writes;
+  clickRegion(*dim, *byCommand(*dim, ui::Command::Pick, 4));  // 40 is below 60: allowed
+  CHECK_EQ(dim->world.controller.state().settings.dimBrightnessPercent, 40);
+  CHECK_EQ(dim->world.settings.writes, writes + 1);
+
+  auto sleep = appAt("sleepTimeout", Locale::En);
+  const auto& opts = sleep->ui->view().list.options;
+  CHECK_EQ(opts.size(), 5u);
+  CHECK(!opts[4].enabled && opts[4].label == T(Locale::En, Key::SettingsNever));
+  CHECK(opts[4].sublabel == T(Locale::En, Key::CommonUnavailable));
+  bool inertNever = false;
+  for (const auto& r : sleep->ui->regions()) inertNever |= r.kind == HitRegion::Kind::Inert;
+  CHECK(inertNever);
+  const auto w = sleep->world.settings.writes;
+  for (const auto& r : sleep->ui->regions()) {
+    if (r.kind == HitRegion::Kind::Inert) clickRegion(*sleep, r);
+  }
+  CHECK_EQ(sleep->world.settings.writes, w);
+  CHECK_EQ(sleep->world.settings.saveAttempts, w);
+  CHECK_EQ(sleep->world.controller.state().settings.sleepAfterSec, 300);
+}
+
+TEST("a row held while the display dims or sleeps never completes a pick") {
+  for (const std::uint64_t idleMs : {60000ull, 300000ull}) {
+    auto app = appAt("brightness", Locale::En);
+    int x, y;
+    center(*byCommand(*app, ui::Command::Pick, 3), x, y);
+    mouse(*app, SDL_MOUSEBUTTONDOWN, x, y);
+    app->world.clock.advance(idleMs);  // the release itself runs the dim or sleep deadline
+    mouse(*app, SDL_MOUSEBUTTONUP, x, y);
+    CHECK(app->world.controller.state().display != core::DisplayState::Bright);
+    CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 60);
+    CHECK_EQ(app->world.settings.saveAttempts, 0);
+    // The next separate touch only wakes, whatever it lands on.
+    mouse(*app, SDL_MOUSEBUTTONDOWN, x, y);
+    mouse(*app, SDL_MOUSEBUTTONUP, x, y);
+    CHECK(app->world.controller.state().display == core::DisplayState::Bright);
+    CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 60);
+    if (idleMs == 60000ull) {  // dim keeps the list; sleep cleared the route, so only dim can pick again
+      clickRegion(*app, *byCommand(*app, ui::Command::Pick, 3));
+      CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 80);
+    } else {
+      CHECK(app->world.controller.state().route == Route::None);
+    }
+  }
+}
+
+TEST("a held row dimmed and woken by a second finger leaves no stale tap") {
+  auto app = appAt("brightness", Locale::En);
+  int x, y;
+  center(*byCommand(*app, ui::Command::Pick, 3), x, y);
+  mouse(*app, SDL_MOUSEBUTTONDOWN, x, y);
+  app->world.clock.advance(60000);
+  finger(*app, SDL_FINGERDOWN, 5, x, y);  // wakes; the held mouse tap must not survive
   CHECK(app->world.controller.state().display == core::DisplayState::Bright);
-  auto rec = appAt("reconnect", Locale::En);
-  const std::size_t before = rec->world.hid.calls().size();
-  const HitRegion* settings = nullptr;
-  for (const auto& r : rec->ui->regions()) settings = r.kind == HitRegion::Kind::Inert ? &r : settings;
-  CHECK(settings != nullptr);
-  if (settings) clickRegion(*rec, *settings);
-  CHECK_EQ(rec->world.hid.calls().size(), before);
-  CHECK_EQ(static_cast<int>(rec->world.controller.state().phase), static_cast<int>(Phase::Reconnecting));
+  finger(*app, SDL_FINGERUP, 5, x, y);
+  mouse(*app, SDL_MOUSEBUTTONUP, x, y);
+  CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 60);
+  CHECK_EQ(app->world.settings.saveAttempts, 0);
+  // The next plain tap is a fresh first pointer and picks.
+  clickRegion(*app, *byCommand(*app, ui::Command::Pick, 3));
+  CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 80);
+}
+
+TEST("a rule-disabled option is visible and inert") {
+  auto app = appAt("dimTimeout", Locale::En);
+  app->world.controller.setSleepTimeout(120);  // 15 s, 30 s, 60 s stay below; 120 s is now not below sleep
+  app->frame();
+  const auto& opts = app->ui->view().list.options;
+  CHECK(!opts[3].enabled);
+  CHECK(opts[3].label == "2 min");
+  const auto writes = app->world.settings.writes;
+  for (const auto& r : app->ui->regions()) {
+    if (r.kind == HitRegion::Kind::Inert) clickRegion(*app, r);
+  }
+  CHECK_EQ(app->world.settings.writes, writes);
+  CHECK_EQ(app->world.settings.saveAttempts, writes);
+  CHECK_EQ(app->world.controller.state().settings.dimAfterSec, 60);
+}
+
+TEST("language pick refreshes every visible string with no transport call") {
+  auto app = appAt("language", Locale::EsES);
+  const std::size_t calls = app->world.hid.calls().size();
+  CHECK(app->ui->view().list.title == T(Locale::EsES, Key::SettingsLanguage));
+  CHECK(app->ui->view().list.options[0].selected);
+  clickRegion(*app, *byCommand(*app, ui::Command::Pick, 2));  // Portuguese
+  app->frame();
+  CHECK(app->ui->view().list.title == T(Locale::PtBR, Key::SettingsLanguage));
+  CHECK(app->ui->view().list.options[2].selected);
+  CHECK(app->world.settings.record && app->world.settings.record->locale == "pt-BR");
+  CHECK_EQ(app->world.hid.calls().size(), calls);
+  clickRegion(*app, *byCommand(*app, ui::Command::Back));
+  CHECK(app->ui->view().list.rows[2].label == T(Locale::PtBR, Key::SettingsLanguage));
+}
+
+TEST("a failed save shows the message at the list bottom and keeps the value") {
+  for (Locale locale : kLocales) {
+    auto app = appAt("settingsSaveErr", locale);
+    const auto& list = app->ui->view().list;
+    CHECK(list.toast && list.toast->text == T(locale, Key::SettingsSaveFailed));
+    CHECK(list.options[3].selected);
+    CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 80);
+    CHECK(!app->world.settings.record || app->world.settings.record->brightnessPercent != 80);
+  }
+}
+
+TEST("About shows the build version and the advertised name, nothing secret") {
+  for (Locale locale : kLocales) {
+    auto app = appAt("about", locale);
+    const auto& list = app->ui->view().list;
+    CHECK(list.title == T(locale, Key::SettingsAbout));
+    CHECK_EQ(list.rows.size(), 2u);
+    CHECK(list.rows[0].label == T(locale, Key::SettingsFirmwareVersion) && list.rows[0].value == "v0.1.0");
+    CHECK(list.rows[1].label == T(locale, Key::ConnectionBluetooth) && list.rows[1].value == "Padel Remote-3F2A");
+  }
+}
+
+// --- power and battery frames ---------------------------------------------------------------
+
+TEST("asleep is an all-black frame with no widget; dimmed scales the screen but not the hint") {
+  for (Locale locale : kLocales) {
+    auto asleep = appAt("asleep", locale);
+    CHECK(asleep->ui->view().kind == ViewModel::Kind::Off);
+    CHECK_EQ(litPixels(*asleep), 0u);
+    CHECK(labels(asleep->ui->screen()).empty());
+    CHECK(asleep->ui->regions().empty());
+
+    auto dimmed = appAt("dimmed", locale);
+    auto bright = appAt("remote", locale);
+    CHECK(dimmed->ui->view().dimmed && dimmed->ui->view().wakeHint == T(locale, Key::ControlWakeHint));
+    // A team A plus-button pixel is scaled to (255 - 184) / 255 of the bright one.
+    const auto px = [](const sim::SimApp& a, int x, int y) {
+      return a.display->frame() + y * a.display->frameStride() + x * 4;
+    };
+    const std::uint8_t* b = px(*bright, 300, 160);
+    const std::uint8_t* d = px(*dimmed, 300, 160);
+    for (int c = 0; c < 3; ++c) CHECK(d[c] * 255 <= b[c] * 75 + 255);
+    CHECK(d[0] > 0 || d[1] > 0 || d[2] > 0);
+    // The hint pill keeps its surface colour (unscaled it is ~34, scaled by the scrim ~9).
+    const std::uint8_t* pill = px(*dimmed, 205 - 60, tokens::kSizeWakeHintY + 2);
+    CHECK(std::max({pill[0], pill[1], pill[2]}) >= 0x20);
+  }
+}
+
+TEST("dimmed and remoteDimmed share the same frame; neither has a command target") {
+  auto a = appAt("dimmed", Locale::En);
+  auto b = appAt("remoteDimmed", Locale::En);
+  CHECK(equalFrames(*a, *b));
+  CHECK(a->world.controller.state().armed);  // the 60 s dim keeps the arm
+  // The overlay itself is not a region: it adds no tap target.
+  const auto remoteRegions = appAt("remote", Locale::En)->ui->regions().size();
+  CHECK_EQ(a->ui->regions().size(), remoteRegions);
+}
+
+TEST("battery: unavailable is a dash and an empty outline; low is coral and toasts once") {
+  for (Locale locale : kLocales) {
+    auto none = appAt("nobattery", locale);
+    CHECK(!none->ui->view().status.batteryAvailable);
+    CHECK(none->ui->view().status.battery == "—");
+    auto low = appAt("lowbat", locale);
+    CHECK(low->ui->view().status.batteryLow);
+    CHECK(low->ui->view().status.battery == "8%");
+    CHECK(low->ui->view().remote.toast && low->ui->view().remote.toast->text == T(locale, Key::BatteryLow));
+    auto normal = appAt("remote", locale);
+    CHECK(!normal->ui->view().status.batteryLow && normal->ui->view().status.batteryAvailable);
+    CHECK(normal->ui->view().status.battery == "82%");
+  }
+}
+
+TEST("a toast is gone at the next tick, the low-battery state stays") {
+  auto app = appAt("lowbat", Locale::En);
+  app->world.clock.thaw();
+  app->world.clock.skip(2000);
+  app->world.controller.tick();
+  app->frame();
+  CHECK(!app->ui->view().remote.toast);
+  CHECK(app->ui->view().status.batteryLow);
+}
+
+// --- wake touch through SDL --------------------------------------------------------------------
+
+TEST("SDL: a wake touch over A+ emits nothing; a separate tap then scores") {
+  auto app = appAt("dimmed", Locale::En);
+  const HitRegion& plus = *region(*app, Target::ButtonAPlus);
+  app->world.hid.clearCalls();
+  clickRegion(*app, plus);
+  CHECK(app->world.controller.state().display == core::DisplayState::Bright);
+  CHECK(app->world.controller.state().armed);
+  CHECK(app->world.hid.submissions().empty());
+  clickRegion(*app, *region(*app, Target::ButtonAPlus));
+  CHECK_EQ(app->world.hid.submissions().size(), 1u);
+}
+
+TEST("SDL: after sleep the wake touch never arms, a separate 900 ms hold does") {
+  auto app = appAt("asleep", Locale::En);
+  CHECK(app->ui->regions().empty());
+  app->world.clock.advance(1);
+  // The Off frame has no regions, so the wake touch lands on nothing and is eaten.
+  mouse(*app, SDL_MOUSEBUTTONDOWN, 200, 470);
+  app->world.clock.advance(1200);
+  mouse(*app, SDL_MOUSEBUTTONUP, 200, 470);
+  app->frame();
+  CHECK(app->world.controller.state().display == core::DisplayState::Bright);
+  CHECK(!app->world.controller.state().armed);
+  holdOnBar(*app, 899);
+  CHECK(!app->world.controller.state().armed);
+  holdOnBar(*app, 900);
+  CHECK(app->world.controller.state().armed);
+}
+
+TEST("SDL: a wake touch on a list row does nothing; a second finger on a row does nothing; drag out cancels") {
+  {
+    auto app = appAt("brightness", Locale::En);
+    app->world.controller.onDisplay(application::DisplayEvent::Dim);
+    app->frame();
+    clickRegion(*app, *byCommand(*app, ui::Command::Pick, 3));  // the wake touch
+    CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 60);
+    CHECK(app->world.controller.state().display == core::DisplayState::Bright);
+    clickRegion(*app, *byCommand(*app, ui::Command::Pick, 3));  // a separate tap picks
+    CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 80);
+  }
+  {
+    auto app = appAt("brightness", Locale::En);
+    int x, y, x2, y2;
+    center(*byCommand(*app, ui::Command::Pick, 3), x, y);
+    center(*byCommand(*app, ui::Command::Pick, 4), x2, y2);
+    finger(*app, SDL_FINGERDOWN, 1, x, y);
+    finger(*app, SDL_FINGERDOWN, 2, x2, y2);
+    finger(*app, SDL_FINGERUP, 2, x2, y2);
+    finger(*app, SDL_FINGERUP, 1, x, y);
+    CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 60);
+  }
+  {
+    auto app = appAt("brightness", Locale::En);
+    int x, y, x2, y2;
+    center(*byCommand(*app, ui::Command::Pick, 3), x, y);
+    center(*byCommand(*app, ui::Command::Pick, 4), x2, y2);
+    mouse(*app, SDL_MOUSEBUTTONDOWN, x, y);
+    mouse(*app, SDL_MOUSEMOTION, x2, y2);
+    mouse(*app, SDL_MOUSEMOTION, x, y);
+    mouse(*app, SDL_MOUSEBUTTONUP, x, y);
+    CHECK_EQ(app->world.controller.state().settings.brightnessPercent, 60);
+  }
+}
+
+TEST("SDL: a language pick mid-attempt keeps the neutral release and sends nothing extra") {
+  auto app = appAt("remote", Locale::En);
+  app->world.hid.clearCalls();
+  clickRegion(*app, *region(*app, Target::ButtonAPlus));
+  CHECK_EQ(app->world.hid.submissions().size(), 1u);
+  app->ui->setLocale(Locale::PtBR);
+  app->world.acceptLast();
+  app->world.clock.advance(40);
+  app->world.controller.tick();
+  app->world.acceptLast();
+  CHECK_EQ(app->world.hid.submissions().size(), 2u);  // one down, one neutral release
+  CHECK(app->world.hid.submissions().back().report == hid_v2::kNeutralReleaseReport);
+}
+
+TEST("every glyph of every drawn label exists in its font, including the version, dash and device name") {
+  for (Locale locale : kLocales) {
+    for (const std::string& id : allFixtures()) {
+      auto app = appAt(id, locale);
+      for (lv_obj_t* label : labels(app->ui->screen())) {
+        const lv_font_t* font = lv_obj_get_style_text_font(label, LV_PART_MAIN);
+        const std::string text = lv_label_get_text(label);
+        for (std::size_t i = 0; i < text.size();) {
+          const auto lead = static_cast<std::uint8_t>(text[i]);
+          const int len = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4;
+          std::uint32_t cp = len == 1 ? lead : lead & (0xFF >> (len + 1));
+          for (int k = 1; k < len && i + k < text.size(); ++k) cp = (cp << 6) | (text[i + k] & 0x3F);
+          i += len;
+          if (cp == '\n') continue;
+          lv_font_glyph_dsc_t dsc;
+          const bool ok = lv_font_get_glyph_dsc(font, &dsc, cp, 0);
+          CHECK(ok);
+          if (!ok) std::fprintf(stderr, "    missing glyph U+%04X in '%s' (%s/%s)\n", cp, text.c_str(), id.c_str(), i18n::localeTag(locale));
+        }
+      }
+    }
+  }
 }
 
 TEST("message screens: taps become operator commands; drag out cancels; no resend ever") {

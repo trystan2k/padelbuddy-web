@@ -70,8 +70,8 @@ build/host-debug/bin/padel-watch-sim --locale en
 
 - Extra tools: Python 3.13 and Node 24.14.1 (`lv_font_conv` is installed from a lockfile into the build tree); Pillow 13.0.0 is installed from hashed requirements into `build/host-debug/screenshot-venv` for the screenshot gate. Linux packages: `build-essential cmake ninja-build pkg-config git` (SDL2 is built from the pinned source, static, and runs headless with `SDL_VIDEODRIVER=dummy`; an installed SDL2 is an explicit opt-in with `--preset host-debug-system-sdl2`).
 - After one successful configure, rebuild without network with `-DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
-- Fixtures are selected with `--fixture <id>` and captured with `--capture <png>`; IDs match `design/screens/{es,en,pt}/<id>.png`. The 17 Phase 1 IDs are listed by `--list-fixtures`.
-- Smoke path today: 410 × 502 portrait → startup → no bond → pair (mock key `P`) → verify the PWA (button) → locked → hold 900 ms to arm → tap each action and read the stdout intent log (no score). Dim/wake/sleep, settings and locale persistence are the next slice (PBW-121); `C` switches locale at run time.
+- Fixtures are selected with `--fixture <id>` and captured with `--capture <png>`; IDs match `design/screens/{es,en,pt}/<id>.png`. The 31 Phase 1 IDs (connection, remote, settings, power and battery screens) are listed by `--list-fixtures`.
+- Smoke path today: 410 × 502 portrait → startup → no bond → pair (mock key `P`) → verify the PWA (button) → locked → hold 900 ms to arm → tap each action and read the stdout intent log (no score). Dim/wake/sleep, settings, battery and locale persistence run on the host: `B` battery, `W` settings write fault, `Z` reboot with the same bond and settings (persistence is process memory, not disk), `J` jump 60 s; `C` switches locale at run time. See [../README.md](../README.md).
 - Phase 2 adds sync mocks (`initial`, `p1530`, pending/ACK/NACK, reconnect, `saveFailed`); those fixtures and selectors are not built yet. Mouse is simulated touch; mock scores are supplied by fixture or mock authority, never inferred by firmware.
 
 ## 2. Run the iPad side separately

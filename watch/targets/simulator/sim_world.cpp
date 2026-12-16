@@ -44,9 +44,10 @@ void SimWorld::post(ports::TransportEvent::Kind kind) {
 }
 
 SimWorld::SimWorld()
-    : controller(clock, hid, bonds, application::RemoteControllerConfig::fromDesignTokens()) {
+    : controller(clock, hid, bonds, settings, power, application::RemoteControllerConfig::fromDesignTokens()) {
   hid.setSink([this](const TransportEvent& e) { controller.onTransport(e); });
   controller.setLogSink([this](const application::LogEvent& e) { logEvent(e); });
+  controller.onBattery(82);  // mock fuel gauge; the B key cycles it
 }
 
 void SimWorld::logEvent(const application::LogEvent& e) {

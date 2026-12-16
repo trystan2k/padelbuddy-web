@@ -310,6 +310,12 @@ def main(argv: list[str]) -> int:
                 raise CatalogError(f"{name} missing")
             if sha256_file(path) != manifest["outputs"].get(name):
                 raise CatalogError(f"{name} altered")
+        # Host evidence for the font-asset size budget (NFR-12 / T-26). Firmware flash size and
+        # heap are NOT RUN here.
+        sizes = {n: (args.out / n).stat().st_size for n in expected if n.endswith(".c")}
+        for name, size in sorted(sizes.items()):
+            print(f"fonts: size {name} {size} bytes")
+        print(f"fonts: size total {sum(sizes.values())} bytes in {len(sizes)} generated fonts")
         print("fonts: OK generated fonts current")
         return 0
     except (CatalogError, subprocess.CalledProcessError) as err:

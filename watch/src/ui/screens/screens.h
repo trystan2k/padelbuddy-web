@@ -12,10 +12,14 @@ namespace padel::ui {
 // Where pointer input lands, in screen coordinates. The UI maps a pointer to one of
 // these and hands the result to the controller; it never sends anything itself.
 struct HitRegion {
-  enum class Kind : std::uint8_t { Remote, Primary, Secondary, Inert };
+  // Remote: reported to the controller as a target. Primary/Secondary/Tap: a tap that ends in
+  // `command`. Inert: shown, never acts.
+  enum class Kind : std::uint8_t { Remote, Primary, Secondary, Inert, Tap };
   Kind kind = Kind::Inert;
   core::Target target = core::Target::None;
   Rect rect;
+  Command command = Command::None;
+  int arg = 0;
 };
 
 struct BuiltScreen {

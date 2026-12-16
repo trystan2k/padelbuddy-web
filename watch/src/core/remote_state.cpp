@@ -50,7 +50,8 @@ void GestureTracker::onDown(int pointerId, Target target, std::uint64_t nowMs,
   if (target == Target::UnlockBar && eligibility.unlock) {
     active_ = true;
     mode_ = Mode::Unlock;
-  } else if (actionFor(target) && eligibility.action) {
+  } else if ((actionFor(target) && eligibility.action) ||
+             ((target == Target::DimButton || target == Target::SettingsButton) && eligibility.footer)) {
     active_ = true;
     mode_ = Mode::Press;
   } else {
@@ -83,11 +84,14 @@ GestureResult GestureTracker::onUp(int pointerId, Target target, std::uint64_t n
   }
   if (mode_ == Mode::Unlock) {
     if (nowMs - startMs_ >= holdMs_) {
-      return {GestureResult::Kind::Unlock, hid_v2::Action::AddPointA};
+      return {GestureResult::Kind::Unlock, hid_v2::Action::AddPointA, Target::None};
     }
     return {};
   }
-  return {GestureResult::Kind::Fire, *actionFor(origin_)};
+  if (const auto action = actionFor(origin_)) {
+    return {GestureResult::Kind::Fire, *action, Target::None};
+  }
+  return {GestureResult::Kind::Tap, hid_v2::Action::AddPointA, origin_};
 }
 
 void GestureTracker::onCancel(int pointerId) {

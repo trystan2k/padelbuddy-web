@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "core/remote_state.h"
 
@@ -27,6 +28,17 @@ enum class Icon : std::uint8_t {
   Dim,
   Lock,
   Alert,
+  Back,
+  Chevron,
+  Link,
+  Sync,
+  Globe,
+  Sun,
+  Clock,
+  Vibrate,
+  Info,
+  RadioOff,
+  RadioOn,
 };
 
 // Operator command a message button asks for. The UI never talks to the transport.
@@ -38,12 +50,18 @@ enum class Command : std::uint8_t {
   CancelPwa,
   RetryInit,
   RetryLink,
+  OpenSettings,  // Settings secondary action and the compact footer icon
+  Back,
+  OpenPage,      // arg: core::Route of the page
+  Pick,          // arg: option index on the open page
+  Lock,
 };
 
 struct ActionView {
   std::string label;
   Command command = Command::None;
-  bool enabled = true;  // false: shown, inert (Settings is out of this slice)
+  bool enabled = true;  // false: shown, inert
+  int arg = 0;          // OpenPage / Pick payload
 };
 
 struct StatusView {
@@ -53,6 +71,8 @@ struct StatusView {
   std::uint32_t ink = 0;
   std::string battery;  // localized "82%"
   int batteryPercent = 0;
+  bool batteryAvailable = true;  // false: "—" and an empty outline, never an invented level
+  bool batteryLow = false;       // at or below the low-battery threshold: coral
 };
 
 struct MessageView {
@@ -98,12 +118,44 @@ struct RemoteView {
   std::string teamB;
 };
 
+// Settings list or option page. Rows show icon, label, value and chevron; options are
+// radio rows. Disabled entries stay visible and inert.
+struct ListRow {
+  Icon icon = Icon::None;
+  std::string label;
+  std::string value;
+  bool chevron = false;
+  bool enabled = true;
+  Command command = Command::None;
+  int arg = 0;
+};
+
+struct ListOption {
+  std::string label;
+  std::string sublabel;  // locale tag, or the reason a row is disabled
+  bool selected = false;
+  bool enabled = true;
+};
+
+struct ListView {
+  enum class Layout : std::uint8_t { Rows, Options, Language };
+  Layout layout = Layout::Rows;
+  std::string title;
+  std::string backLabel;  // hidden label of the back button (common.back)
+  std::vector<ListRow> rows;
+  std::vector<ListOption> options;
+  std::optional<ToastView> toast;
+};
+
 struct ViewModel {
-  enum class Kind : std::uint8_t { Message, Remote };
+  enum class Kind : std::uint8_t { Message, Remote, List, Off };
   Kind kind = Kind::Message;
   StatusView status;
   MessageView message;
   RemoteView remote;
+  ListView list;
+  bool dimmed = false;  // scrim over the current screen, plus the wake hint
+  std::string wakeHint;
 };
 
 }  // namespace padel::ui

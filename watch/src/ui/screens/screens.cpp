@@ -13,12 +13,17 @@ using core::Target;
 using theme::Text;
 
 constexpr int kScreenW = 410;
+constexpr int kScreenH = 502;
 constexpr int kBandW = kScreenW - 2 * kSpaceBandInset;
 constexpr int kBorder = 2;
 constexpr int kBandInner = kSpaceMd + kBorder;  // content inset inside a band
 constexpr int kBottomInset = kSpaceXxl;
 
 void leftAlign(lv_obj_t* label) { lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_LEFT, 0); }
+lv_obj_t* leftAlign2(lv_obj_t* label) {
+  leftAlign(label);
+  return label;
+}
 
 // --- status bar ---------------------------------------------------------------
 
@@ -41,11 +46,13 @@ void statusBar(lv_obj_t* parent, const StatusView& s, int phaseDeg) {
   const int outlineW = 27;
   const int outlineH = 14;
   const int outlineX = kScreenW - kSpaceStatusInset - outlineW;
-  box(parent, {outlineX, cy - outlineH / 2, outlineW, outlineH}, kColorBg, 4, 2, kColorTextSecondary);
-  const int fill = (outlineW - 6) * std::clamp(s.batteryPercent, 0, 100) / 100;
-  box(parent, {outlineX + 3, cy - outlineH / 2 + 3, std::max(fill, 1), outlineH - 6}, kColorTextSecondary, 1);
-  lv_obj_t* pct = text(parent, {outlineX - kSpaceXs - 80, cy - 12, 80, 24}, s.battery, Text::Status,
-                       kColorTextSecondary);
+  const std::uint32_t batteryInk = s.batteryLow ? kColorErrorBase : kColorTextSecondary;
+  box(parent, {outlineX, cy - outlineH / 2, outlineW, outlineH}, kColorBg, 4, 2, batteryInk);
+  if (s.batteryAvailable) {  // unavailable stays an empty outline, never an invented level
+    const int fill = (outlineW - 6) * std::clamp(s.batteryPercent, 0, 100) / 100;
+    box(parent, {outlineX + 3, cy - outlineH / 2 + 3, std::max(fill, 1), outlineH - 6}, batteryInk, 1);
+  }
+  lv_obj_t* pct = text(parent, {outlineX - kSpaceXs - 80, cy - 12, 80, 24}, s.battery, Text::Status, batteryInk);
   lv_obj_set_style_text_align(pct, LV_TEXT_ALIGN_RIGHT, 0);
 }
 
@@ -63,8 +70,10 @@ void actionButton(lv_obj_t* parent, const ActionView& a, bool primary, Rect r, B
   region.rect = r;
   if (a.enabled && a.command != Command::None) {
     region.kind = primary ? HitRegion::Kind::Primary : HitRegion::Kind::Secondary;
+    region.command = a.command;
+    region.arg = a.arg;
   } else {
-    region.kind = HitRegion::Kind::Inert;  // shown, never acts (Settings is a later slice)
+    region.kind = HitRegion::Kind::Inert;  // shown, never acts
     region.target = Target::Other;
   }
   built.regions.push_back(region);
@@ -149,6 +158,17 @@ void messageScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScr
   if (m.secondary) actionButton(parent, *m.secondary, false, secondary, built);
 }
 
+void toastPill(lv_obj_t* parent, Rect rect, const ToastView& toast) {
+  box(parent, rect, toast.bg, kRadiusToast);
+  const int textW = textWidth(toast.text, Text::Status);
+  const int group = kIconToast + kSpaceXs + textW;
+  const int startX = rect.x + (rect.w - group) / 2;
+  const int midY = rect.y + rect.h / 2;
+  drawIcon(parent, toast.icon, toast.ink, kIconToast, startX + kIconToast / 2, midY);
+  leftAlign(text(parent, {startX + kIconToast + kSpaceXs, rect.y, textW + 4, rect.h}, toast.text, Text::Status,
+                 toast.ink));
+}
+
 // --- remote screen -----------------------------------------------------------
 
 struct TeamStyle {
@@ -225,16 +245,7 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
 
   // Tag under the status bar, replaced by the one active toast.
   if (r.toast) {
-    const int cx = kScreenW / 2;
-    const Rect rect{kSpaceXl, kSizeStatusBar - 2, kSizeToastW, kSizeToastH};
-    box(parent, rect, r.toast->bg, kRadiusToast);
-    const int textW = textWidth(r.toast->text, Text::Status);
-    const int group = kIconToast + kSpaceXs + textW;
-    const int startX = cx - group / 2;
-    const int midY = rect.y + rect.h / 2;
-    drawIcon(parent, r.toast->icon, r.toast->ink, kIconToast, startX + kIconToast / 2, midY);
-    leftAlign(text(parent, {startX + kIconToast + kSpaceXs, rect.y, textW + 4, rect.h}, r.toast->text,
-                   Text::Status, r.toast->ink));
+    toastPill(parent, {kSpaceXl, kSizeStatusBar - 2, kSizeToastW, kSizeToastH}, *r.toast);
   } else {
     const int w = textWidth(r.tag, Text::Micro) + 2 * kSpaceMd;
     box(parent, {kSpaceXl, kSizeStatusBar + 2, w, 24}, r.tagBg, kRadiusTile);
@@ -286,8 +297,9 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
     const int x0 = (kScreenW - (2 * kSizeDimButtonW + kSpaceMd)) / 2;
     const Rect dim{x0, footerY, kSizeDimButtonW, kSizeDimButtonH};
     const Rect settings{x0 + kSizeDimButtonW + kSpaceMd, footerY, kSizeDimButtonW, kSizeDimButtonH};
-    const struct { Rect rect; Icon icon; const std::string* label; } pills[2] = {
-        {dim, Icon::Dim, &r.dimLabel}, {settings, Icon::Settings, &r.settingsLabel}};
+    const struct { Rect rect; Icon icon; const std::string* label; Target target; } pills[2] = {
+        {dim, Icon::Dim, &r.dimLabel, Target::DimButton},
+        {settings, Icon::Settings, &r.settingsLabel, Target::SettingsButton}};
     for (const auto& pill : pills) {
       box(parent, pill.rect, kColorSurface2, kRadiusPill, 1, kColorLine1);
       const int textW = textWidth(*pill.label, Text::Button);
@@ -297,7 +309,7 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
                 pill.rect.y + pill.rect.h / 2);
       leftAlign(text(parent, {startX + kIconToast + kSpaceXs, pill.rect.y, textW + 4, pill.rect.h},
                      *pill.label, Text::Button, kColorTextSecondary));
-      built.regions.push_back({HitRegion::Kind::Inert, Target::Other, pill.rect});  // Dim/Settings: later slice
+      built.regions.push_back({HitRegion::Kind::Remote, pill.target, pill.rect});
     }
   } else if (r.footer == Footer::OperatorCheck && r.check) {
     const int x0 = (kScreenW - (kSizeSettingsIconW + kSpaceMd + kSizeEnableBarW)) / 2;
@@ -306,10 +318,10 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
     box(parent, settings, kColorSurface2, kRadiusPill, 1, kColorLine1);
     drawIcon(parent, Icon::Settings, kColorTextSecondary, kIconToast, settings.x + settings.w / 2,
              settings.y + settings.h / 2);
-    built.regions.push_back({HitRegion::Kind::Inert, Target::Other, settings});
+    built.regions.push_back({HitRegion::Kind::Tap, Target::None, settings, Command::OpenSettings});
     box(parent, confirm, kColorTextPrimary, kRadiusPill);
     text(parent, confirm, r.check->label, Text::Button, kColorBg);
-    built.regions.push_back({HitRegion::Kind::Primary, Target::None, confirm});
+    built.regions.push_back({HitRegion::Kind::Primary, Target::None, confirm, r.check->command});
   } else {
     const int x0 = (kScreenW - (kSizeSettingsIconW + kSpaceMd + kSizeEnableBarW)) / 2;
     const Rect settings{x0, footerY, kSizeSettingsIconW, kSizeSettingsIconH};
@@ -317,7 +329,7 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
     box(parent, settings, kColorSurface2, kRadiusPill, 1, kColorLine1);
     drawIcon(parent, Icon::Settings, kColorTextSecondary, kIconToast, settings.x + settings.w / 2,
               settings.y + settings.h / 2);
-    built.regions.push_back({HitRegion::Kind::Inert, Target::Other, settings});
+    built.regions.push_back({HitRegion::Kind::Remote, Target::SettingsButton, settings});
     box(parent, hold, kColorBg, kRadiusPill, kBorder, kColorTextPrimary);
     if (r.holdProgressPermille > 0) {
       const int inner = (hold.w - 2 * kBorder) * r.holdProgressPermille / 1000;
@@ -337,6 +349,111 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
   built.regions.insert(built.regions.end(), cards.begin(), cards.end());
 }
 
+// --- settings lists ------------------------------------------------------------
+
+void ellipsis(lv_obj_t* label) { lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS); }
+
+void listHeader(lv_obj_t* parent, const ListView& v, BuiltScreen& built) {
+  const Rect back{kSpaceXl + kSpaceMd, kSpaceLg + 4, kSizeBackButton, kSizeBackButton};
+  box(parent, back, kColorSurface1, kSizeBackButton / 2, 1, kColorLine1);
+  drawIcon(parent, Icon::Back, kColorTextPrimary, kIconToast + 6, back.x + back.w / 2, back.y + back.h / 2);
+  built.regions.push_back({HitRegion::Kind::Tap, Target::None, back, Command::Back});
+  const int titleX = back.x + back.w + kSpaceMd;
+  ellipsis(leftAlign2(text(parent, {titleX, back.y, kScreenW - titleX - kSpaceXl, back.h}, v.title, Text::Title,
+                           kColorTextPrimary)));
+}
+
+void settingsRows(lv_obj_t* parent, const ListView& v, BuiltScreen& built) {
+  constexpr int kLabelX = 68;
+  constexpr int kChevronCx = 367;
+  constexpr int kValueRight = 376;
+  int y = kSizeListTop;
+  for (const ListRow& row : v.rows) {
+    const Rect rect{kSpaceXl - 2, y, kScreenW - 2 * (kSpaceXl - 2), kSizeSettingsRow};
+    const int midY = y + kSizeSettingsRow / 2;
+    const std::uint32_t labelInk = row.enabled ? kColorTextPrimary : kColorTextDisabled;
+    drawIcon(parent, row.icon, row.enabled ? kColorTextSecondary : kColorTextDisabled, kIconRow, 44, midY);
+    const int valueRight = row.chevron ? kChevronCx - kSpaceXs - kSpaceXxs : kValueRight;
+    const int valueW = row.value.empty() ? 0 : std::min(textWidth(row.value, Text::Status), 190);
+    ellipsis(leftAlign2(text(parent, {kLabelX, y, valueRight - valueW - kSpaceXs - kLabelX, kSizeSettingsRow},
+                             row.label, Text::ButtonLg, labelInk)));
+    if (valueW > 0) {
+      lv_obj_t* value = text(parent, {valueRight - valueW, y, valueW + 2, kSizeSettingsRow}, row.value,
+                             Text::Status, row.enabled ? kColorTextTertiary : kColorTextDisabled);
+      lv_obj_set_style_text_align(value, LV_TEXT_ALIGN_RIGHT, 0);
+    }
+    if (row.chevron) {
+      drawIcon(parent, Icon::Chevron, kColorTextSecondary, kIconStatus, kChevronCx, midY);
+    }
+    HitRegion region{HitRegion::Kind::Inert, Target::Other, rect};
+    if (row.enabled && row.command != Command::None) {
+      region = {HitRegion::Kind::Tap, Target::None, rect, row.command, row.arg};
+    }
+    built.regions.push_back(region);
+    y += kSizeSettingsRow;
+  }
+}
+
+void optionRows(lv_obj_t* parent, const ListView& v, BuiltScreen& built) {
+  const bool language = v.layout == ListView::Layout::Language;
+  const int rowH = language ? kSizeLangRow : kSizeOptionRow;
+  const int gap = language ? kSizeLangGap : kSizeOptionGap;
+  int y = kSizeListTop;
+  int index = 0;
+  for (const ListOption& option : v.options) {
+    const Rect rect{kSpaceXl - 2, y, kScreenW - 2 * (kSpaceXl - 2), rowH};
+    const int midY = y + rowH / 2;
+    if (option.selected) {
+      box(parent, rect, kColorSelectionBg, kRadiusToast, kBorder, kColorTextPrimary);
+    } else {
+      box(parent, rect, kColorSurface1, kRadiusToast, 1, kColorLine1);
+    }
+    drawIcon(parent, option.selected ? Icon::RadioOn : Icon::RadioOff,
+             option.selected ? kColorTextPrimary : (option.enabled ? kColorLine2 : kColorLine1), 26, 48, midY);
+    const std::uint32_t ink = option.enabled ? kColorTextPrimary : kColorTextDisabled;
+    if (language) {
+      ellipsis(leftAlign2(text(parent, {74, y + 15, 290, 30}, option.label, Text::ButtonLg, ink)));
+      ellipsis(leftAlign2(text(parent, {74, y + 42, 290, 22}, option.sublabel, Text::Status, kColorTextTertiary)));
+    } else {
+      ellipsis(leftAlign2(text(parent, {74, y, 190, rowH}, option.label, Text::ButtonLg, ink)));
+      if (!option.sublabel.empty()) {
+        lv_obj_t* hint = text(parent, {206, y, 160, rowH}, option.sublabel, Text::Status, kColorTextDisabled);
+        lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_RIGHT, 0);
+      }
+    }
+    if (option.enabled) {
+      built.regions.push_back({HitRegion::Kind::Tap, Target::None, rect, Command::Pick, index});
+    } else {
+      built.regions.push_back({HitRegion::Kind::Inert, Target::Other, rect});
+    }
+    y += rowH + gap;
+    ++index;
+  }
+}
+
+void listScreen(lv_obj_t* parent, const ViewModel& vm, BuiltScreen& built) {
+  const ListView& v = vm.list;
+  listHeader(parent, v, built);
+  if (v.layout == ListView::Layout::Rows) {
+    settingsRows(parent, v, built);
+  } else {
+    optionRows(parent, v, built);
+  }
+  if (v.toast) {
+    toastPill(parent, {kSpaceXl, kSizeListToastY, kSizeToastW, kSizeToastH}, *v.toast);
+  }
+}
+
+// Dim: a black scrim over whatever is drawn, and the wake hint above it, undimmed.
+void dimOverlay(lv_obj_t* parent, const ViewModel& vm) {
+  lv_obj_t* scrim = box(parent, {0, 0, kScreenW, kScreenH}, kColorDimScrimColor, 0);
+  lv_obj_set_style_bg_opa(scrim, static_cast<lv_opa_t>(kColorDimScrimOpa), 0);
+  const int w = textWidth(vm.wakeHint, Text::Status) + 2 * kSpaceLg;
+  const Rect pill{(kScreenW - w) / 2, kSizeWakeHintY, w, kSizeWakeHintH};
+  box(parent, pill, kColorSurface2, kSizeWakeHintH / 2, 1, kColorLine1);
+  text(parent, pill, vm.wakeHint, Text::Status, kColorTextPrimary);
+}
+
 }  // namespace
 
 BuiltScreen buildScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg) {
@@ -345,11 +462,22 @@ BuiltScreen buildScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg) {
   lv_obj_set_style_bg_opa(parent, LV_OPA_COVER, 0);
   lv_obj_remove_flag(parent, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE));
   BuiltScreen built;
-  if (vm.kind == ViewModel::Kind::Remote) {
-    remoteScreen(parent, vm, phaseDeg, built);
-  } else {
-    statusBar(parent, vm.status, phaseDeg);
-    messageScreen(parent, vm, phaseDeg, built);
+  switch (vm.kind) {
+    case ViewModel::Kind::Off:
+      return built;  // a black frame: no widget at all
+    case ViewModel::Kind::Remote:
+      remoteScreen(parent, vm, phaseDeg, built);
+      break;
+    case ViewModel::Kind::List:
+      listScreen(parent, vm, built);
+      break;
+    case ViewModel::Kind::Message:
+      statusBar(parent, vm.status, phaseDeg);
+      messageScreen(parent, vm, phaseDeg, built);
+      break;
+  }
+  if (vm.dimmed) {
+    dimOverlay(parent, vm);
   }
   return built;
 }

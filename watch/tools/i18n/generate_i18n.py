@@ -141,7 +141,9 @@ def _flatten(node: object, path: tuple[str, ...], out: list[tuple[str, object]])
                 continue
             _flatten(value, path + (key,), out)
     elif isinstance(node, list):
-        if all(isinstance(v, int) and not isinstance(v, bool) for v in node) and len(node) == 2:
+        if path[:2] == ("settings", "options") and all(isinstance(v, int) and not isinstance(v, bool) for v in node):
+            out.append(("".join(pascal(p) for p in path), ("array", node)))
+        elif all(isinstance(v, int) and not isinstance(v, bool) for v in node) and len(node) == 2:
             _flatten(node[0], path + ("w",), out)
             _flatten(node[1], path + ("h",), out)
         # other arrays (glyph range lists, flexible sizes) are not constants
@@ -167,7 +169,7 @@ def render_tokens(tokens: dict, inputs_digest: str) -> str:
     }
     _flatten({"font": font}, (), font_consts)
     seen: set[str] = set()
-    lines = [BANNER, f"// inputs sha256: {inputs_digest}\n", "#pragma once\n\n#include <cstdint>\n\n"]
+    lines = [BANNER, f"// inputs sha256: {inputs_digest}\n", "#pragma once\n\n#include <array>\n#include <cstdint>\n\n"]
     lines.append("namespace padel::tokens {\n\n")
     for name, (kind, value) in consts + font_consts:
         ident = "k" + name
@@ -178,6 +180,9 @@ def render_tokens(tokens: dict, inputs_digest: str) -> str:
             lines.append(f"inline constexpr std::uint32_t {ident} = 0x{value:06X};\n")
         elif kind == "int":
             lines.append(f"inline constexpr std::int32_t {ident} = {value};\n")
+        elif kind == "array":
+            items = ", ".join(str(v) for v in value)
+            lines.append(f"inline constexpr std::array<std::int32_t, {len(value)}> {ident} = {{{items}}};\n")
         else:
             lines.append(f"inline constexpr double {ident} = {value!r};\n")
     lines.append("\n}  // namespace padel::tokens\n")
