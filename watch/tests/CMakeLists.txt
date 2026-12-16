@@ -81,3 +81,26 @@ add_test(NAME watch.hid.contract_json COMMAND "${Python3_EXECUTABLE}" -m unittes
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/contracts")
 set_tests_properties(watch.hid.contract_json PROPERTIES LABELS hid
   ENVIRONMENT "PADEL_WATCH_ROOT=${PROJECT_SOURCE_DIR}")
+
+# --- shared LVGL screens and interactive host (label: view) ---
+set(PADEL_UPPER_LIST "${CMAKE_BINARY_DIR}/generated/upper.txt")
+add_custom_command(
+  OUTPUT "${PADEL_UPPER_LIST}"
+  COMMAND "${Python3_EXECUTABLE}" "${PADEL_FONT_TOOL}/generate_fonts.py" list-upper
+    --tokens "${PADEL_TOKENS_FILE}" --catalogs "${PADEL_CATALOG_DIR}" --out "${PADEL_UPPER_LIST}"
+  DEPENDS ${PADEL_CATALOG_FILES} "${PADEL_TOKENS_FILE}" "${PADEL_FONT_TOOL}/generate_fonts.py"
+  VERBATIM)
+add_custom_target(padel_upper_list DEPENDS "${PADEL_UPPER_LIST}")
+
+add_executable(view_tests view/view_tests.cpp)
+target_include_directories(view_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(view_tests PRIVATE padel_sim)
+target_compile_options(view_tests PRIVATE -Wall -Wextra -Werror)
+add_dependencies(view_tests padel_upper_list)
+add_test(NAME watch.view.screens COMMAND view_tests "${PADEL_UPPER_LIST}")
+set_tests_properties(watch.view.screens PROPERTIES LABELS view ENVIRONMENT "SDL_VIDEODRIVER=dummy")
+
+add_test(NAME watch.view.cli COMMAND "${Python3_EXECUTABLE}" -m unittest -v test_cli
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/view")
+set_tests_properties(watch.view.cli PROPERTIES LABELS view
+  ENVIRONMENT "PADEL_SIM_EXE=$<TARGET_FILE:padel-watch-sim>")

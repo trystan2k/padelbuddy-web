@@ -63,6 +63,14 @@ SdlDisplay::~SdlDisplay() {
   SDL_QuitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS);
 }
 
+void SdlDisplay::toLogical(int windowX, int windowY, int& x, int& y) const {
+  float lx = 0;
+  float ly = 0;
+  SDL_RenderWindowToLogical(renderer_, windowX, windowY, &lx, &ly);
+  x = static_cast<int>(lx);
+  y = static_cast<int>(ly);
+}
+
 void SdlDisplay::present() {
   SDL_UpdateTexture(texture_, nullptr, drawBuffer_->data, static_cast<int>(frameStride()));
   SDL_RenderClear(renderer_);

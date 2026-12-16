@@ -1,0 +1,327 @@
+#include "ui/screens/screens.h"
+
+#include <algorithm>
+
+#include "design_tokens.gen.h"
+
+namespace padel::ui {
+
+namespace {
+
+using namespace padel::tokens;
+using core::Target;
+using theme::Text;
+
+constexpr int kScreenW = 410;
+constexpr int kScreenH = 502;
+constexpr int kBandW = kScreenW - 2 * kSpaceBandInset;
+constexpr int kBorder = 2;
+constexpr int kBandInner = kSpaceMd + kBorder;  // content inset inside a band
+constexpr int kBottomInset = kSpaceXxl;
+
+void leftAlign(lv_obj_t* label) { lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_LEFT, 0); }
+
+// --- status bar ---------------------------------------------------------------
+
+void statusBar(lv_obj_t* parent, const StatusView& s, int phaseDeg) {
+  if (!s.visible) {
+    return;
+  }
+  const int cy = kSizeStatusBar - kSpaceLg;
+  const int iconCx = kSpaceStatusInset + kIconStatus / 2;
+  if (s.icon == Icon::Spinner) {
+    spinnerArc(parent, {iconCx - kIconStatus / 2, cy - kIconStatus / 2, kIconStatus, kIconStatus}, s.ink,
+               2, phaseDeg, false);
+  } else {
+    iconGlyph(parent, s.icon, s.ink, kIconStatus, iconCx, cy);
+  }
+  const int labelX = kSpaceStatusInset + kIconStatus + kSpaceXs;
+  leftAlign(text(parent, {labelX, cy - 12, 200, 24}, s.label, Text::Status, s.ink));
+
+  // Battery: localized percent and a 27 x 14 outline with a proportional fill.
+  const int outlineW = 27;
+  const int outlineH = 14;
+  const int outlineX = kScreenW - kSpaceStatusInset - outlineW;
+  box(parent, {outlineX, cy - outlineH / 2, outlineW, outlineH}, kColorBg, 4, 2, kColorTextSecondary);
+  const int fill = (outlineW - 6) * std::clamp(s.batteryPercent, 0, 100) / 100;
+  box(parent, {outlineX + 3, cy - outlineH / 2 + 3, std::max(fill, 1), outlineH - 6}, kColorTextSecondary, 1);
+  lv_obj_t* pct = text(parent, {outlineX - kSpaceXs - 80, cy - 12, 80, 24}, s.battery, Text::Status,
+                       kColorTextSecondary);
+  lv_obj_set_style_text_align(pct, LV_TEXT_ALIGN_RIGHT, 0);
+}
+
+// --- message screen ----------------------------------------------------------
+
+void actionButton(lv_obj_t* parent, const ActionView& a, bool primary, Rect r, BuiltScreen& built) {
+  if (primary) {
+    box(parent, r, kColorTextPrimary, r.h / 2);
+    text(parent, r, a.label, Text::ButtonLg, kColorBg);
+  } else {
+    box(parent, r, kColorBg, r.h / 2, kBorder, kColorLine1);
+    text(parent, r, a.label, Text::Button, kColorTextSecondary);
+  }
+  HitRegion region;
+  region.rect = r;
+  if (a.enabled && a.command != Command::None) {
+    region.kind = primary ? HitRegion::Kind::Primary : HitRegion::Kind::Secondary;
+  } else {
+    region.kind = HitRegion::Kind::Inert;  // shown, never acts (Settings is a later slice)
+    region.target = Target::Other;
+  }
+  built.regions.push_back(region);
+}
+
+void messageScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScreen& built) {
+  const MessageView& m = vm.message;
+  const int regionTop = vm.status.visible ? kSizeStatusBar : 0;
+
+  // Actions are anchored to the bottom, primary above secondary.
+  const int cx = kScreenW / 2;
+  const int bottom = kScreenH - kBottomInset;
+  int actionsTop = bottom;
+  Rect secondary{cx - kSizeSecondaryActionW / 2, bottom - kSizeSecondaryActionH, kSizeSecondaryActionW,
+                 kSizeSecondaryActionH};
+  Rect primary{cx - kSizePrimaryActionW / 2, bottom - kSizePrimaryActionH, kSizePrimaryActionW,
+               kSizePrimaryActionH};
+  if (m.secondary) {
+    actionsTop = secondary.y;
+    primary.y = secondary.y - kSpaceSm - kSizePrimaryActionH;
+  }
+  if (m.primary) {
+    actionsTop = primary.y;
+  }
+
+  // Content block (ring, title, body, device chip) is centred above the actions.
+  const lv_font_t* titleFont = theme::font(Text::Title);
+  const lv_font_t* bodyFont = theme::font(Text::Body);
+  const int titleLine = lv_font_get_line_height(titleFont);
+  constexpr int kTitleW = 360;  // long titles wrap to a second line, like the reference
+  int titleLines = 1;
+  {
+    lv_point_t size;
+    lv_text_get_size(&size, m.title.c_str(), titleFont, 0, 0, kTitleW, LV_TEXT_FLAG_NONE);
+    titleLines = std::clamp(size.y / std::max(1, titleLine), 1, 2);
+  }
+  const int titleH = titleLines * titleLine;
+  const int bodyH = lv_font_get_line_height(bodyFont);
+  int bodyLines = 0;
+  if (!m.body.empty()) {
+    lv_point_t size;
+    lv_text_get_size(&size, m.body.c_str(), bodyFont, 0, 0, 300, LV_TEXT_FLAG_NONE);
+    bodyLines = std::max(1, size.y / std::max(1, bodyH));
+  }
+  const int chipH = 42;
+  int blockH = kSizeIconRing + kSpaceMd + titleH;
+  if (bodyLines > 0) blockH += kSpaceMd + bodyLines * bodyH;
+  if (!m.chip.empty()) blockH += kSpaceMd + chipH;
+  if (m.loadingBar) blockH += kSpaceMd + 4;
+  int y = regionTop + (actionsTop - kSpaceMd - regionTop - blockH) / 2;
+
+  const Rect ring{cx - kSizeIconRing / 2, y, kSizeIconRing, kSizeIconRing};
+  box(parent, ring, m.halo ? m.halo : kColorBg, kSizeIconRing / 2, 3, m.ring);
+  if (m.ringArc) {
+    spinnerArc(parent, ring, *m.ringArc, 3, phaseDeg, false);
+  }
+  iconGlyph(parent, m.icon, m.iconInk, kIconHero, cx, y + kSizeIconRing / 2);
+  y += kSizeIconRing + kSpaceMd;
+
+  text(parent, {cx - kTitleW / 2, y, kTitleW, titleH}, m.title, Text::Title, kColorTextPrimary, titleLines > 1);
+  y += titleH;
+  if (bodyLines > 0) {
+    y += kSpaceMd;
+    text(parent, {cx - 150, y, 300, bodyLines * bodyH}, m.body, Text::Body, kColorTextSecondary, true);
+    y += bodyLines * bodyH;
+  }
+  if (!m.chip.empty()) {
+    y += kSpaceMd;
+    const int w = textWidth(m.chip, Text::Title) + 2 * kSpaceXl;
+    box(parent, {cx - w / 2, y, w, chipH}, kColorSurface1, kSpaceMd, 1, kColorLine1);
+    text(parent, {cx - w / 2, y, w, chipH}, m.chip, Text::Title, kColorTextPrimary);
+    y += chipH;
+  }
+  if (m.loadingBar) {
+    y += kSpaceMd;
+    box(parent, {cx - 60, y, 120, 4}, kColorSurface3, 2);
+  }
+
+  if (m.primary) actionButton(parent, *m.primary, true, primary, built);
+  if (m.secondary) actionButton(parent, *m.secondary, false, secondary, built);
+}
+
+// --- remote screen -----------------------------------------------------------
+
+struct TeamStyle {
+  std::uint32_t fill;
+  std::uint32_t on;
+  std::uint32_t tint;
+  std::uint32_t pressedGlyph;
+  int badgeRadius;
+  const char* letter;
+};
+
+void bar(lv_obj_t* parent, Rect r, std::uint32_t ink) { box(parent, r, ink, 1); }
+
+void plusGlyph(lv_obj_t* parent, Rect r, std::uint32_t ink) {
+  const int t = 5;
+  const int cx = r.x + r.w / 2;
+  const int cy = r.y + r.h / 2;
+  bar(parent, {cx - kIconPlus / 2, cy - t / 2, kIconPlus, t}, ink);
+  bar(parent, {cx - t / 2, cy - kIconPlus / 2, t, kIconPlus}, ink);
+}
+
+void minusGlyph(lv_obj_t* parent, Rect r, std::uint32_t ink) {
+  const int t = 5;
+  bar(parent, {r.x + (r.w - kIconMinus) / 2, r.y + (r.h - t) / 2, kIconMinus, t}, ink);
+}
+
+void control(lv_obj_t* parent, Rect r, bool plus, const TeamStyle& team, bool enabled, bool pressed,
+             bool pending, int phaseDeg) {
+  std::uint32_t fill;
+  std::uint32_t border = 0;
+  int borderW = 0;
+  std::uint32_t glyph;
+  if (pressed || pending) {
+    fill = plus ? team.tint : kColorSurface3;
+    glyph = plus ? team.pressedGlyph : kColorTextPrimary;
+  } else if (enabled) {
+    fill = plus ? team.fill : kColorSurface2;
+    glyph = plus ? team.on : kColorTextPrimary;
+    borderW = plus ? 0 : kBorder;
+    border = kColorLine2;
+  } else {
+    fill = kColorSurface1;
+    glyph = kColorLine1;
+    borderW = kBorder;
+    border = kColorSurface3;
+  }
+  box(parent, r, fill, plus ? kRadiusPlus : kRadiusMinus, borderW, border);
+  if (pending) {
+    const int d = 44;
+    spinnerArc(parent, {r.x + (r.w - d) / 2, r.y + (r.h - d) / 2, d, d}, glyph, 4, phaseDeg, false);
+  } else if (plus) {
+    plusGlyph(parent, r, glyph);
+  } else {
+    minusGlyph(parent, r, glyph);
+  }
+}
+
+void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScreen& built) {
+  const RemoteView& r = vm.remote;
+  statusBar(parent, vm.status, phaseDeg);
+
+  // Tag under the status bar, replaced by the one active toast.
+  if (r.toast) {
+    const int cx = kScreenW / 2;
+    const Rect rect{kSpaceXl, kSizeStatusBar - 2, kSizeToastW, kSizeToastH};
+    box(parent, rect, r.toast->bg, kRadiusToast);
+    const int textW = textWidth(r.toast->text, Text::Status);
+    const int group = kIconToast + kSpaceXs + textW;
+    const int startX = cx - group / 2;
+    const int midY = rect.y + rect.h / 2;
+    iconGlyph(parent, r.toast->icon, r.toast->ink, kIconToast, startX + kIconToast / 2, midY);
+    leftAlign(text(parent, {startX + kIconToast + kSpaceXs, rect.y, textW + 4, rect.h}, r.toast->text,
+                   Text::Status, r.toast->ink));
+  } else {
+    const int w = textWidth(r.tag, Text::Micro) + 2 * kSpaceMd;
+    box(parent, {kSpaceXl, kSizeStatusBar + 2, w, 24}, r.tagBg, kRadiusTile);
+    text(parent, {kSpaceXl, kSizeStatusBar + 2, w, 24}, r.tag, Text::Micro, r.tagInk);
+  }
+
+  const TeamStyle teams[2] = {
+      {kColorTeamAContent, kColorTeamAOn, kColorTeamATint, kColorTeamAPressedGlyph, 14, "A"},
+      {kColorTeamBContent, kColorTeamBOn, kColorTeamBTint, kColorTeamBPressedGlyph, 7, "B"},
+  };
+  const Target plusTargets[2] = {Target::ButtonAPlus, Target::ButtonBPlus};
+  const Target minusTargets[2] = {Target::ButtonAMinus, Target::ButtonBMinus};
+  const std::string* names[2] = {&r.teamA, &r.teamB};
+  std::vector<HitRegion> cards;
+
+  for (int i = 0; i < 2; ++i) {
+    const int bandY = kSizeStatusBar + kSizeStrip + i * (kSizeBand + kSpaceXs);
+    const Rect band{kSpaceBandInset, bandY, kBandW, kSizeBand};
+    box(parent, band, kColorSurface1, kRadiusBand, kBorder, teams[i].fill);
+    box(parent, {band.x + kBandInner, bandY + kBandInner, kSizeBadge, kSizeBadge}, teams[i].fill,
+        teams[i].badgeRadius);
+    text(parent, {band.x + kBandInner, bandY + kBandInner, kSizeBadge, kSizeBadge}, teams[i].letter,
+         Text::Status, teams[i].on);
+    leftAlign(text(parent, {band.x + kBandInner + kSizeBadge + kSpaceSm, bandY + kBandInner, 260, kSizeBadge},
+                   *names[i], Text::Team, kColorTextPrimary));
+
+    const int rowY = bandY + kSizeBand - kBandInner - kSizeControl;
+    const Rect minus{band.x + kBandInner, rowY, kSizeMinusRemoteW, kSizeControl};
+    const int plusX = minus.x + minus.w + kSpaceSm;
+    const Rect plus{plusX, rowY, band.x + band.w - kBandInner - plusX, kSizeControl};
+    const auto state = [&](Target t, bool& pressed, bool& pending) {
+      pressed = r.pressed && *r.pressed == t;
+      pending = r.pending && *r.pending == t;
+    };
+    bool pressed = false;
+    bool pending = false;
+    state(minusTargets[i], pressed, pending);
+    control(parent, minus, false, teams[i], r.controlsEnabled, pressed, pending, phaseDeg);
+    built.regions.push_back({HitRegion::Kind::Remote, minusTargets[i], minus});
+    state(plusTargets[i], pressed, pending);
+    control(parent, plus, true, teams[i], r.controlsEnabled, pressed, pending, phaseDeg);
+    built.regions.push_back({HitRegion::Kind::Remote, plusTargets[i], plus});
+    cards.push_back({HitRegion::Kind::Remote, Target::Card, band});
+  }
+
+  // Footer.
+  const int footerY = kSizeStatusBar + kSizeStrip + 2 * kSizeBand + kSpaceXs + kSpaceSm;
+  if (r.footer == Footer::DimSettings) {
+    const int x0 = (kScreenW - (2 * kSizeDimButtonW + kSpaceMd)) / 2;
+    const Rect dim{x0, footerY, kSizeDimButtonW, kSizeDimButtonH};
+    const Rect settings{x0 + kSizeDimButtonW + kSpaceMd, footerY, kSizeDimButtonW, kSizeDimButtonH};
+    const struct { Rect rect; Icon icon; const std::string* label; } pills[2] = {
+        {dim, Icon::Dim, &r.dimLabel}, {settings, Icon::Settings, &r.settingsLabel}};
+    for (const auto& pill : pills) {
+      box(parent, pill.rect, kColorSurface2, kRadiusPill, 1, kColorLine1);
+      const int textW = textWidth(*pill.label, Text::Button);
+      const int group = kIconToast + kSpaceXs + textW;
+      const int startX = pill.rect.x + (pill.rect.w - group) / 2;
+      iconGlyph(parent, pill.icon, kColorTextSecondary, kIconToast, startX + kIconToast / 2,
+                pill.rect.y + pill.rect.h / 2);
+      leftAlign(text(parent, {startX + kIconToast + kSpaceXs, pill.rect.y, textW + 4, pill.rect.h},
+                     *pill.label, Text::Button, kColorTextSecondary));
+      built.regions.push_back({HitRegion::Kind::Inert, Target::Other, pill.rect});  // Dim/Settings: later slice
+    }
+  } else {
+    const int x0 = (kScreenW - (kSizeSettingsIconW + kSpaceMd + kSizeEnableBarW)) / 2;
+    const Rect settings{x0, footerY, kSizeSettingsIconW, kSizeSettingsIconH};
+    const Rect hold{x0 + kSizeSettingsIconW + kSpaceMd, footerY, kSizeEnableBarW, kSizeEnableBarH};
+    box(parent, settings, kColorSurface2, kRadiusPill, 1, kColorLine1);
+    iconGlyph(parent, Icon::Settings, kColorTextSecondary, kIconToast, settings.x + settings.w / 2,
+              settings.y + settings.h / 2);
+    built.regions.push_back({HitRegion::Kind::Inert, Target::Other, settings});
+    box(parent, hold, kColorBg, kRadiusPill, kBorder, kColorTextPrimary);
+    if (r.holdProgressPermille > 0) {
+      const int inner = (hold.w - 2 * kBorder) * r.holdProgressPermille / 1000;
+      box(parent, {hold.x + kBorder, hold.y + kBorder, std::max(inner, 1), hold.h - 2 * kBorder},
+          kColorSurface3, kRadiusPill - kBorder);
+    }
+    text(parent, hold, r.holdLabel, Text::Button, kColorTextPrimary);
+    built.regions.push_back({HitRegion::Kind::Remote, Target::UnlockBar, hold});
+  }
+
+  // Cards last: a button or footer region always wins the hit test.
+  built.regions.insert(built.regions.end(), cards.begin(), cards.end());
+}
+
+}  // namespace
+
+BuiltScreen buildScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg) {
+  lv_obj_clean(parent);
+  lv_obj_set_style_bg_color(parent, theme::color(kColorBg), 0);
+  lv_obj_set_style_bg_opa(parent, LV_OPA_COVER, 0);
+  lv_obj_remove_flag(parent, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE));
+  BuiltScreen built;
+  if (vm.kind == ViewModel::Kind::Remote) {
+    remoteScreen(parent, vm, phaseDeg, built);
+  } else {
+    statusBar(parent, vm.status, phaseDeg);
+    messageScreen(parent, vm, phaseDeg, built);
+  }
+  return built;
+}
+
+}  // namespace padel::ui

@@ -112,11 +112,26 @@ void RemoteController::operatorStartPairing() {
 
 void RemoteController::operatorCancelPairing() {
   run([this] {
+    if (state_.phase == Phase::PairFailed || state_.phase == Phase::PairTimeout) {
+      state_.phase = Phase::NoBond;  // back to the unpaired screen; the window is already closed
+      return;
+    }
     if (state_.phase != Phase::Pairing) {
       return;
     }
     transport_.cancelPairing();
     state_.phase = Phase::NoBond;
+  });
+}
+
+void RemoteController::operatorRetryLink() {
+  run([this] {
+    const auto bond = bonds_.bonded();
+    if (state_.phase != Phase::LinkLost || !bond) {
+      return;
+    }
+    state_.phase = Phase::Reconnecting;
+    transport_.startReconnect(*bond);  // reconnect only; nothing is resent
   });
 }
 
@@ -156,7 +171,7 @@ void RemoteController::operatorForgetHost(bool confirmed) {
       state_.uncertain = true;  // an outcome we never saw stays unresolved
       state_.feedback = Feedback::Uncertain;
     }
-    attempt_.reset();
+    clearAttempt();
     neutral_.reset();
     linkActive_ = false;
     neutralDone_ = false;
@@ -282,7 +297,7 @@ void RemoteController::handleTransport(const TransportEvent& event) {
       }
       if (attempt_->stage == AttemptStage::UpPending && event.stage == ReportStage::Up) {
         if (accepted) {
-          attempt_.reset();
+          clearAttempt();
           state_.busy = false;
           setFeedback(Feedback::Sent, config_.sentToastMs);
           emit({LogEvent::Kind::Outcome, {}, ReportStage::Up, Feedback::Sent});
@@ -338,6 +353,7 @@ void RemoteController::requestAction(hid_v2::Action action) {
   const std::uint32_t id = nextId();
   attempt_ = Attempt{id, action, AttemptStage::DownPending, clock_.nowMs() + config_.submitWatchdogMs, 0};
   state_.busy = true;
+  state_.inFlight = action;
   state_.feedback = Feedback::None;
   feedbackUntilMs_ = 0;
   emit({LogEvent::Kind::Intent, action, ReportStage::Down, Feedback::None});
@@ -353,7 +369,7 @@ void RemoteController::submitUp() {
 }
 
 void RemoteController::attemptFailedDefinitively() {
-  attempt_.reset();
+  clearAttempt();
   state_.busy = false;
   disarm();
   setFeedback(Feedback::NotSent, config_.toastMs);
@@ -361,7 +377,7 @@ void RemoteController::attemptFailedDefinitively() {
 }
 
 void RemoteController::enterUncertain() {
-  attempt_.reset();
+  clearAttempt();
   state_.busy = false;
   state_.uncertain = true;
   neutralDone_ = false;
@@ -377,7 +393,7 @@ void RemoteController::enterUncertain() {
 void RemoteController::linkLost(bool terminal) {
   const bool wasMain = state_.phase == Phase::Main;
   if (attempt_) {
-    attempt_.reset();
+    clearAttempt();
     state_.busy = false;
     state_.uncertain = true;
     state_.feedback = Feedback::Uncertain;
@@ -516,6 +532,11 @@ std::optional<std::uint64_t> RemoteController::nextDeadlineMs() const {
     consider(feedbackUntilMs_);
   }
   return next;
+}
+
+void RemoteController::clearAttempt() {
+  attempt_.reset();
+  state_.inFlight.reset();
 }
 
 void RemoteController::disarm() { state_.armed = false; }

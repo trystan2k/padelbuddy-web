@@ -33,6 +33,9 @@ class SdlDisplay {
   std::uint32_t frameWidth() const { return drawBuffer_->header.w; }
   std::uint32_t frameHeight() const { return drawBuffer_->header.h; }
 
+  // Window pixel to the 410 x 502 logical screen (identity at 1x).
+  void toLogical(int windowX, int windowY, int& x, int& y) const;
+
   // Copy the composed frame to the window.
   void present();
 

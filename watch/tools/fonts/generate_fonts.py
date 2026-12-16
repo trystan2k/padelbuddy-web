@@ -4,6 +4,7 @@
   generate_fonts.py generate --tokens F --catalogs D --font-dir D --out D --work D
   generate_fonts.py check    --tokens F --catalogs D --font-dir D --out D
   generate_fonts.py list-glyphs --tokens F --catalogs D [--out FILE]   # "style codepoint" per line
+  generate_fonts.py list-upper  --tokens F --catalogs D [--out FILE]   # "text<TAB>TEXT" per line
 
 Inputs: pinned Barlow Semi Condensed TTFs (hash-checked against fonts.lock.json),
 the design tokens, the catalogs and the style list. Output: one `pb_font_<style>.c`
@@ -224,7 +225,7 @@ def collect(args: argparse.Namespace):
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=("generate", "check", "list-glyphs"))
+    parser.add_argument("command", choices=("generate", "check", "list-glyphs", "list-upper"))
     parser.add_argument("--tokens", required=True, type=Path)
     parser.add_argument("--catalogs", required=True, type=Path)
     parser.add_argument("--font-dir", type=Path)
@@ -232,6 +233,16 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--work", type=Path, help="build-tree cache for the converter install")
     args = parser.parse_args(argv)
     try:
+        if args.command == "list-upper":
+            cat = load_catalogs(args.catalogs, load_tokens(args.tokens))
+            pairs = sorted({t for loc in LOCALES for t in cat.texts[loc].values()})
+            body = "".join(f"{t}\t{t.upper()}\n" for t in pairs)
+            if args.out:
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(body, encoding="utf-8")
+            else:
+                sys.stdout.write(body)
+            return 0
         if args.command == "list-glyphs":
             lock = load_json(HERE / "fonts.lock.json")
             tokens = load_tokens(args.tokens)

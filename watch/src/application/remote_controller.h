@@ -62,7 +62,8 @@ class RemoteController {
   void onLocaleChanged();
   void lock();
   void operatorStartPairing();
-  void operatorCancelPairing();
+  void operatorCancelPairing();  // also leaves PairFailed / PairTimeout
+  void operatorRetryLink();      // LinkLost with a bond: try the known host again
   void operatorConfirmPwa();  // also the operator check that clears uncertainty
   void operatorCancelPwa();
   void operatorForgetHost(bool confirmed);
@@ -110,6 +111,7 @@ class RemoteController {
   void enterUncertain();
   void linkLost(bool terminal);
   void disarm();
+  void clearAttempt();
   void cancelGesture();
   void setFeedback(core::Feedback feedback, std::uint32_t durationMs);
   core::Eligibility eligibility() const;

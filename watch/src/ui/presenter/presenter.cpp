@@ -1,0 +1,235 @@
+#include "ui/presenter/presenter.h"
+
+#include <algorithm>
+
+#include "design_tokens.gen.h"
+
+namespace padel::ui {
+
+namespace {
+
+using core::Feedback;
+using core::Phase;
+using i18n::Key;
+using i18n::Locale;
+using namespace padel::tokens;
+
+std::string text(Locale locale, Key key) { return i18n::rawText(locale, key); }
+
+StatusView status(const core::RemoteState& s, const ViewContext& c) {
+  StatusView v;
+  if (s.phase == Phase::Booting || s.phase == Phase::InitFailed) {
+    return v;  // no status bar until the link layer exists
+  }
+  v.visible = true;
+  switch (s.phase) {
+    case Phase::Pairing:
+      v.icon = Icon::Spinner;
+      v.label = text(c.locale, Key::ConnectionConnecting);
+      v.ink = kColorWarningBase;
+      break;
+    case Phase::Reconnecting:
+      v.icon = Icon::Spinner;
+      v.label = text(c.locale, Key::ConnectionReconnecting);
+      v.ink = kColorWarningBase;
+      break;
+    case Phase::Paired:
+    case Phase::VerifyPwa:
+      v.icon = Icon::Bluetooth;
+      v.label = text(c.locale, Key::ConnectionBluetooth);
+      v.ink = kColorTextSecondary;
+      break;
+    case Phase::Main:
+      if (s.linkUsable) {
+        v.icon = Icon::Bluetooth;
+        v.label = text(c.locale, Key::ConnectionBluetooth);
+        v.ink = kColorTextSecondary;
+        break;
+      }
+      [[fallthrough]];
+    default:
+      v.icon = Icon::NoLink;
+      v.label = text(c.locale, Key::ConnectionDisconnected);
+      v.ink = kColorErrorBase;
+      break;
+  }
+  v.batteryPercent = c.batteryPercent;
+  v.battery = *i18n::format(c.locale, Key::BatteryPercent,
+                            {{i18n::Placeholder::Percent, std::to_string(c.batteryPercent)}});
+  return v;
+}
+
+ActionView action(Locale locale, Key label, Command command, bool enabled = true) {
+  return {text(locale, label), command, enabled};
+}
+
+MessageView message(const core::RemoteState& s, const ViewContext& c) {
+  const Locale l = c.locale;
+  MessageView m;
+  m.ring = kColorLine1;
+  m.iconInk = kColorTextSecondary;
+  switch (s.phase) {
+    case Phase::Booting:
+      m.icon = Icon::Product;
+      m.iconInk = kColorTextPrimary;
+      m.ring = kColorSurface3;
+      m.title = kProductTitle;
+      m.body = text(l, Key::StartupLoading);
+      m.loadingBar = true;
+      break;
+    case Phase::InitFailed:
+      m.icon = Icon::Chip;
+      m.iconInk = m.ring = kColorErrorBase;
+      m.halo = kColorErrorBg;
+      m.title = text(l, Key::StartupFailed);
+      m.body = *i18n::format(l, Key::StartupHardwareErrorCode,
+                             {{i18n::Placeholder::Code, s.diagnosticCode}});
+      m.primary = action(l, Key::CommonRetry, Command::RetryInit);
+      break;
+    case Phase::NoBond:
+      m.icon = Icon::Bluetooth;
+      m.title = text(l, Key::ConnectionPair);
+      m.body = text(l, Key::ConnectionPairingInstructions);
+      m.chip = c.deviceName;
+      m.primary = action(l, Key::ConnectionPair, Command::Pair);
+      break;
+    case Phase::Pairing:
+      m.icon = Icon::Bluetooth;
+      m.ring = kColorSurface3;
+      m.ringArc = kColorWarningBase;
+      m.title = text(l, Key::ConnectionPairing);
+      m.body = text(l, Key::ConnectionPairingInstructions);
+      m.chip = c.deviceName;
+      m.secondary = action(l, Key::CommonCancel, Command::CancelPairing);
+      break;
+    case Phase::Paired:
+      m.icon = Icon::Check;
+      m.iconInk = m.ring = kColorSuccessBase;
+      m.halo = kColorSuccessBg;
+      m.title = text(l, Key::ConnectionPairingSuccess);
+      m.chip = c.deviceName;
+      m.primary = action(l, Key::CommonOk, Command::None);  // advances when the link accepts the neutral report
+      break;
+    case Phase::PairFailed:
+      m.icon = Icon::Close;
+      m.iconInk = m.ring = kColorErrorBase;
+      m.halo = kColorErrorBg;
+      m.title = text(l, Key::ConnectionPairingFailed);
+      m.body = text(l, Key::ConnectionForgetIpad);
+      m.primary = action(l, Key::CommonRetry, Command::Pair);
+      m.secondary = action(l, Key::CommonCancel, Command::CancelPairing);
+      break;
+    case Phase::PairTimeout:
+      m.icon = Icon::Timer;
+      m.iconInk = m.ring = kColorWarningBase;
+      m.halo = kColorWarningBg;
+      m.title = text(l, Key::ConnectionPairingTimeout);
+      m.primary = action(l, Key::CommonRetry, Command::Pair);
+      m.secondary = action(l, Key::CommonCancel, Command::CancelPairing);
+      break;
+    case Phase::VerifyPwa:
+      m.icon = Icon::Keyboard;
+      m.title = text(l, Key::ConnectionVerifyPwa);
+      m.body = text(l, Key::ConnectionBleConnected);  // Bluetooth connected, never "app ready"
+      m.chip = c.deviceName;
+      m.primary = action(l, Key::CommonConfirm, Command::ConfirmPwa);
+      m.secondary = action(l, Key::CommonCancel, Command::CancelPwa);
+      break;
+    case Phase::Reconnecting:
+      m.icon = Icon::Bluetooth;
+      m.iconInk = kColorWarningBase;
+      m.ring = kColorSurface3;
+      m.ringArc = kColorWarningBase;
+      m.title = text(l, Key::ConnectionReconnecting);
+      m.body = text(l, Key::ControlLocked);
+      m.secondary = action(l, Key::SettingsTitle, Command::None, false);
+      break;
+    case Phase::LinkLost:
+      m.icon = Icon::NoLink;
+      m.iconInk = m.ring = kColorErrorBase;
+      m.halo = kColorErrorBg;
+      m.title = text(l, Key::ConnectionError);
+      m.body = text(l, Key::ControlLocked);
+      m.primary = action(l, Key::CommonRetry, Command::RetryLink);
+      m.secondary = action(l, Key::SettingsTitle, Command::None, false);
+      break;
+    case Phase::Main:
+      break;
+  }
+  return m;
+}
+
+std::optional<core::Target> targetFor(hid_v2::Action a) {
+  switch (a) {
+    case hid_v2::Action::AddPointA: return core::Target::ButtonAPlus;
+    case hid_v2::Action::RemovePointA: return core::Target::ButtonAMinus;
+    case hid_v2::Action::AddPointB: return core::Target::ButtonBPlus;
+    case hid_v2::Action::RemovePointB: return core::Target::ButtonBMinus;
+  }
+  return std::nullopt;
+}
+
+std::optional<ToastView> toast(const core::RemoteState& s, Locale l) {
+  switch (s.feedback) {
+    case Feedback::Sent:
+      return ToastView{Icon::Upload, text(l, Key::FeedbackSent), kColorSurface3, kColorTextPrimary};
+    case Feedback::NotSent:
+      return ToastView{Icon::Close, text(l, Key::FeedbackNotSent), kColorErrorBg, kColorErrorInk};
+    case Feedback::Uncertain:
+      return ToastView{Icon::Chip, text(l, Key::FeedbackUncertain), kColorWarningBg, kColorWarningInk};
+    case Feedback::Busy:
+      return ToastView{Icon::Timer, text(l, Key::FeedbackBusy), kColorSurface3, kColorTextPrimary};
+    case Feedback::None:
+      return std::nullopt;
+  }
+  return std::nullopt;
+}
+
+RemoteView remote(const core::RemoteState& s, const ViewContext& c) {
+  const Locale l = c.locale;
+  RemoteView r;
+  if (s.linkUsable) {
+    r.tag = text(l, Key::ModeRemoteOnly);
+    r.tagInk = kColorTextSecondary;
+    r.tagBg = kColorSurface3;
+  } else {
+    r.tag = text(l, Key::ConnectionDisconnected);
+    r.tagInk = kColorErrorInk;
+    r.tagBg = kColorErrorBg;
+  }
+  r.controlsEnabled = s.linkUsable && s.armed && !s.busy && !s.uncertain;
+  // With no usable link there is nothing to unlock, so the armed footer stays up.
+  r.footer = (s.linkUsable && !s.armed) ? Footer::HoldToUnlock : Footer::DimSettings;
+  r.holdLabel = text(l, Key::ControlHoldToUnlock);
+  if (s.holdActive && c.nowMs >= s.holdStartMs) {
+    const std::uint64_t held = c.nowMs - s.holdStartMs;
+    r.holdProgressPermille = static_cast<int>(std::min<std::uint64_t>(1000, held * 1000 / kMotionHold));
+  }
+  r.toast = toast(s, l);
+  r.pressed = s.pressed;
+  if (s.inFlight) {
+    r.pending = targetFor(*s.inFlight);
+  }
+  r.settingsLabel = text(l, Key::SettingsTitle);
+  r.dimLabel = text(l, Key::ControlDim);
+  r.teamA = text(l, Key::TeamA);
+  r.teamB = text(l, Key::TeamB);
+  return r;
+}
+
+}  // namespace
+
+ViewModel present(const core::RemoteState& state, const ViewContext& context) {
+  ViewModel vm;
+  vm.status = status(state, context);
+  if (state.phase == Phase::Main) {
+    vm.kind = ViewModel::Kind::Remote;
+    vm.remote = remote(state, context);
+  } else {
+    vm.kind = ViewModel::Kind::Message;
+    vm.message = message(state, context);
+  }
+  return vm;
+}
+
+}  // namespace padel::ui

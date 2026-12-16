@@ -70,13 +70,26 @@ add_dependencies(padel_tokens padel_generated)
 add_dependencies(padel_i18n padel_generated)
 add_dependencies(padel_fonts padel_generated)
 
-add_library(padel_sim_display STATIC sdl_display.cpp placeholder_screen.cpp)
-target_include_directories(padel_sim_display PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(padel_sim_display PUBLIC lvgl ${PADEL_SDL2_TARGET} padel_i18n padel_fonts padel_tokens)
-target_compile_options(padel_sim_display PRIVATE -Wall -Wextra -Werror)
+add_library(padel_ui STATIC
+  "${PROJECT_SOURCE_DIR}/src/ui/i18n/case.cpp"
+  "${PROJECT_SOURCE_DIR}/src/ui/theme/theme.cpp"
+  "${PROJECT_SOURCE_DIR}/src/ui/components/components.cpp"
+  "${PROJECT_SOURCE_DIR}/src/ui/presenter/presenter.cpp"
+  "${PROJECT_SOURCE_DIR}/src/ui/screens/screens.cpp"
+  "${PROJECT_SOURCE_DIR}/src/ui/screens/ui_host.cpp"
+  "${PROJECT_SOURCE_DIR}/src/core/remote_state.cpp"
+  "${PROJECT_SOURCE_DIR}/src/application/remote_controller.cpp")
+target_include_directories(padel_ui PUBLIC "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/contracts")
+target_link_libraries(padel_ui PUBLIC lvgl padel_i18n padel_fonts padel_tokens)
+target_compile_options(padel_ui PRIVATE -Wall -Wextra -Werror)
+
+add_library(padel_sim STATIC sdl_display.cpp sim_world.cpp scenario_runner.cpp png_writer.cpp sim_app.cpp)
+target_include_directories(padel_sim PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(padel_sim PUBLIC padel_ui ${PADEL_SDL2_TARGET})
+target_compile_options(padel_sim PRIVATE -Wall -Wextra -Werror)
 
 add_executable(padel-watch-sim main.cpp)
-target_link_libraries(padel-watch-sim PRIVATE padel_sim_display)
+target_link_libraries(padel-watch-sim PRIVATE padel_sim)
 target_compile_options(padel-watch-sim PRIVATE -Wall -Wextra -Werror)
 
 # Shared with tests/.

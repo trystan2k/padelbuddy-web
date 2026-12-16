@@ -51,6 +51,7 @@ struct RemoteState {
   bool pwaVerified = false;  // operator confirmed the PWA this epoch
   bool armed = false;
   bool busy = false;         // one local attempt in flight
+  std::optional<hid_v2::Action> inFlight;  // which button's attempt is in flight
   bool uncertain = false;    // outcome unknown; cleared only by neutralization + operator check
   bool holdActive = false;
   std::uint64_t holdStartMs = 0;

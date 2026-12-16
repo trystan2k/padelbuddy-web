@@ -124,6 +124,45 @@ TEST("stale pairing result after cancel is rejected") {
   CHECK_EQ(h.hid.count(Call::RejectPeer), 1u);
 }
 
+TEST("pairing failed or timed out: Cancel returns to the unpaired screen; lost link retries the known host") {
+  Harness h;
+  h.boot();
+  h.controller.operatorStartPairing();
+  h.controller.onTransport(event(TransportEvent::Kind::PairingFailed));
+  h.controller.operatorCancelPairing();
+  CHECK_EQ(phase(h), P(Phase::NoBond));
+  h.controller.operatorStartPairing();
+  h.clock.advance(120000);
+  h.controller.tick();
+  CHECK_EQ(phase(h), P(Phase::PairTimeout));
+  h.controller.operatorCancelPairing();
+  CHECK_EQ(phase(h), P(Phase::NoBond));
+
+  Harness l;
+  l.pairToVerify();
+  l.controller.operatorRetryLink();  // not lost: ignored
+  CHECK_EQ(l.hid.count(Call::StartReconnect), 0u);
+  l.controller.onTransport(event(TransportEvent::Kind::LinkError));
+  CHECK_EQ(phase(l), P(Phase::LinkLost));
+  l.hid.clearCalls();
+  l.controller.operatorRetryLink();
+  CHECK_EQ(phase(l), P(Phase::Reconnecting));
+  CHECK_EQ(l.hid.count(Call::StartReconnect), 1u);
+  CHECK(l.hid.submissions().empty());  // never a resend
+}
+
+TEST("state names the button whose attempt is in flight") {
+  Harness h;
+  h.pairToArmed();
+  h.tap(Target::ButtonBMinus);
+  CHECK(h.state().inFlight && *h.state().inFlight == hid_v2::Action::RemovePointB);
+  h.accept(h.lastSubmit());
+  h.clock.advance(40);
+  h.controller.tick();
+  h.accept(h.lastSubmit());
+  CHECK(!h.state().inFlight);
+}
+
 // --- ready: neutral report and operator verification -------------------------
 
 TEST("pairing success: neutral report first, then verification; Confirm locks, never arms") {
