@@ -53,6 +53,7 @@ struct RemoteState {
   bool busy = false;         // one local attempt in flight
   std::optional<hid_v2::Action> inFlight;  // which button's attempt is in flight
   bool uncertain = false;    // outcome unknown; cleared only by neutralization + operator check
+  bool operatorCheckReady = false;  // uncertain, but a neutral report went through: operator may confirm
   bool holdActive = false;
   std::uint64_t holdStartMs = 0;
   std::optional<Target> pressed;  // button being pressed, for press styling

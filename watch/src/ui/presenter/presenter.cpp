@@ -202,6 +202,13 @@ RemoteView remote(const core::RemoteState& s, const ViewContext& c) {
   // With no usable link there is nothing to unlock, so the armed footer stays up.
   r.footer = (s.linkUsable && !s.armed) ? Footer::HoldToUnlock : Footer::DimSettings;
   r.holdLabel = text(l, Key::ControlHoldToUnlock);
+  r.holdActive = s.holdActive;
+  if (s.operatorCheckReady) {
+    // The neutral report went through but the send's outcome is still unknown: the operator
+    // checks the PWA and confirms. No score, no replay, no arming.
+    r.check = action(l, Key::CommonConfirm, Command::ConfirmPwa);
+    r.footer = Footer::OperatorCheck;
+  }
   if (s.holdActive && c.nowMs >= s.holdStartMs) {
     const std::uint64_t held = c.nowMs - s.holdStartMs;
     r.holdProgressPermille = static_cast<int>(std::min<std::uint64_t>(1000, held * 1000 / kMotionHold));

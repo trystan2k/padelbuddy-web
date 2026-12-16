@@ -41,7 +41,7 @@ struct TransportEvent {
     PairingFailed,
     LinkUp,            // peer, support: reconnect of a host
     LinkDown,          // epoch
-    LinkError,         // recovery gave up; known-host reconnect is not progressing
+    LinkError,         // epoch: recovery gave up; known-host reconnect is not progressing
     ReportAccepted,    // epoch, attemptId, stage
     ReportRejected,    // epoch, attemptId, stage: definitive local failure
   };

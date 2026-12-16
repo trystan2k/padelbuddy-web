@@ -46,6 +46,8 @@ void RemoteController::run(std::function<void()> work) {
 }
 
 void RemoteController::publish() {
+  // Uncertainty can be cleared by the operator once a neutral report went through.
+  state_.operatorCheckReady = state_.phase == Phase::Main && state_.uncertain && state_.linkUsable && neutralDone_;
   state_.holdActive = gestures_.unlockActive();
   state_.holdStartMs = state_.holdActive ? gestures_.startMs() : 0;
   state_.pressed = gestures_.pressedTarget();
@@ -264,6 +266,9 @@ void RemoteController::handleTransport(const TransportEvent& event) {
       linkLost(false);
       return;
     case Kind::LinkError:
+      if (event.epoch != state_.epoch) {
+        return ignore();  // an error of an earlier link must not end the current session
+      }
       if (linkActive_) {
         linkLost(true);
       } else if (state_.phase == Phase::Reconnecting || state_.phase == Phase::Main) {

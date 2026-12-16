@@ -76,7 +76,7 @@ struct ToastView {
   std::uint32_t ink = 0;
 };
 
-enum class Footer : std::uint8_t { DimSettings, HoldToUnlock };
+enum class Footer : std::uint8_t { DimSettings, HoldToUnlock, OperatorCheck };
 
 struct RemoteView {
   std::string tag;  // mode.remote_only or connection.disconnected
@@ -87,6 +87,8 @@ struct RemoteView {
   Footer footer = Footer::HoldToUnlock;
   std::string holdLabel;
   int holdProgressPermille = 0;
+  bool holdActive = false;               // a hold is in progress: keep redrawing, even at zero progress
+  std::optional<ActionView> check;      // operator check (Confirm) once uncertainty is neutralized
   std::optional<ToastView> toast;
   std::optional<core::Target> pressed;
   std::optional<core::Target> pending;  // button whose local attempt is in flight

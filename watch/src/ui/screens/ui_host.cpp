@@ -25,11 +25,12 @@ void UiHost::refresh(std::uint64_t nowMs) {
   context_.nowMs = nowMs;
   ViewModel next = present(controller_.state(), context_);
   const bool animating = next.status.icon == Icon::Spinner || next.message.ringArc.has_value() ||
-                         next.remote.pending.has_value() || next.remote.holdProgressPermille > 0;
+                         next.remote.pending.has_value() || next.remote.holdActive;
   if (!dirty_ && !animating) {
     return;
   }
   dirty_ = false;
+  ++renderCount_;
   if (next.kind != view_.kind) {
     tapActive_ = false;  // a tap never survives a screen change
   }
@@ -49,13 +50,14 @@ const HitRegion* UiHost::hit(int x, int y) const {
 
 void UiHost::pointer(PointerEvent::Kind kind, int pointerId, int x, int y) {
   const HitRegion* region = hit(x, y);
-  if (view_.kind == ViewModel::Kind::Remote) {
+  const bool tapScreen = view_.kind == ViewModel::Kind::Message || view_.remote.check.has_value();
+  if (!tapScreen) {
     const core::Target target = region ? region->target : core::Target::None;
     controller_.onPointer({kind, pointerId, target});
     return;
   }
 
-  // Message screen: a tap is a press and release inside the same enabled button.
+  // Message screen (or the operator check): a tap is a press and release inside the same enabled button.
   const auto swallowed = std::find(tapSwallowed_.begin(), tapSwallowed_.end(), pointerId);
   switch (kind) {
     case PointerEvent::Kind::Down:
@@ -99,7 +101,9 @@ void UiHost::pointer(PointerEvent::Kind kind, int pointerId, int x, int y) {
       if (tapActive_ && tapId_ == pointerId) {
         tapActive_ = false;
         if (region && region->kind == tapKind_) {
-          const auto& action = tapKind_ == HitRegion::Kind::Primary ? view_.message.primary : view_.message.secondary;
+          const auto& action = view_.kind == ViewModel::Kind::Remote ? view_.remote.check
+                               : tapKind_ == HitRegion::Kind::Primary ? view_.message.primary
+                                                                       : view_.message.secondary;
           if (action) {
             dispatch(action->command);
           }

@@ -100,7 +100,12 @@ void SimWorld::linkDown() {
   controller.onTransport(e);
 }
 
-void SimWorld::linkError() { post(TransportEvent::Kind::LinkError); }
+void SimWorld::linkError() {
+  TransportEvent e;
+  e.kind = TransportEvent::Kind::LinkError;
+  e.epoch = controller.state().epoch;
+  controller.onTransport(e);
+}
 
 void SimWorld::acceptLast() {
   const auto subs = hid.submissions();

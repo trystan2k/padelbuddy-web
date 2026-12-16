@@ -627,6 +627,80 @@ TEST("an uncertain send stays visible while locked, still without any score") {
   CHECK(!app->world.controller.state().armed);
 }
 
+TEST("hold progress animates from the first frame of a press, with no state change") {
+  auto app = appAt("remoteLocked", Locale::En);
+  int x, y;
+  center(*region(*app, Target::UnlockBar), x, y);
+  mouse(*app, SDL_MOUSEBUTTONDOWN, x, y);
+  CHECK_EQ(app->ui->view().remote.holdProgressPermille, 0);  // just pressed
+  // Even at zero progress the hold bar keeps being redrawn: it is animating.
+  const std::uint32_t rendered = app->ui->renderCount();
+  app->frame();
+  app->frame();
+  CHECK(app->ui->renderCount() >= rendered + 2);
+  app->world.clock.advance(300);
+  app->frame();  // time passes, the controller state does not change
+  const int early = app->ui->view().remote.holdProgressPermille;
+  CHECK(early > 250 && early < 400);
+  app->world.clock.advance(400);
+  app->frame();
+  CHECK(app->ui->view().remote.holdProgressPermille > early);
+  app->world.clock.advance(300);
+  mouse(*app, SDL_MOUSEBUTTONUP, x, y);
+  CHECK(app->world.controller.state().armed);
+}
+
+TEST("after an uncertain send and a successful neutral report the operator can confirm, nothing replays") {
+  auto app = appAt("remote", Locale::En);
+  app->world.hid.clearCalls();
+  clickRegion(*app, *region(*app, Target::ButtonAPlus));
+  app->world.clock.advance(2000);
+  app->world.controller.tick();  // local watchdog: outcome unknown, recovery neutral submitted
+  app->frame();
+  CHECK(app->world.controller.state().uncertain);
+  CHECK(messageButton(*app, HitRegion::Kind::Primary) == nullptr);  // neutral not accepted yet
+  app->world.acceptLast();                                           // the neutral report goes through
+  app->frame();
+  const HitRegion* confirm = messageButton(*app, HitRegion::Kind::Primary);
+  CHECK(confirm != nullptr);
+  if (confirm == nullptr) return;
+  CHECK(app->ui->view().remote.toast->text == T(Locale::En, Key::FeedbackUncertain));
+  const std::size_t submitted = app->world.hid.submissions().size();
+  clickRegion(*app, *confirm);
+  app->frame();
+  const auto& state = app->world.controller.state();
+  CHECK(!state.uncertain && !state.armed && state.linkUsable);
+  CHECK_EQ(static_cast<int>(state.phase), static_cast<int>(Phase::Main));
+  CHECK_EQ(app->world.hid.submissions().size(), submitted);  // no replay, no extra report
+  CHECK(app->ui->view().remote.footer == ui::Footer::HoldToUnlock);
+  CHECK(messageButton(*app, HitRegion::Kind::Primary) == nullptr);
+  holdOnBar(*app, 900);  // a fresh hold arms again
+  CHECK(app->world.controller.state().armed);
+}
+
+TEST("the operator check is a localized existing key and never appears without neutralization") {
+  for (Locale locale : kLocales) {
+    auto app = appAt("remote", locale);
+    clickRegion(*app, *region(*app, Target::ButtonAPlus));
+    app->world.clock.advance(2000);
+    app->world.controller.tick();
+    app->world.rejectLast();  // recovery neutral rejected: still no way to confirm
+    app->frame();
+    CHECK(messageButton(*app, HitRegion::Kind::Primary) == nullptr);
+  }
+  auto app = appAt("remote", Locale::PtBR);
+  clickRegion(*app, *region(*app, Target::ButtonAPlus));
+  app->world.clock.advance(2000);
+  app->world.controller.tick();
+  app->world.acceptLast();
+  app->frame();
+  bool found = false;
+  for (lv_obj_t* label : labels(app->ui->screen())) {
+    found = found || std::string(lv_label_get_text(label)) == T(Locale::PtBR, Key::CommonConfirm);
+  }
+  CHECK(found);
+}
+
 // --- upper case ------------------------------------------------------------------------------
 
 TEST("upper-casing matches the font generator for every catalog string and every glyph exists") {

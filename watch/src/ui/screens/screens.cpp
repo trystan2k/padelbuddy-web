@@ -299,6 +299,17 @@ void remoteScreen(lv_obj_t* parent, const ViewModel& vm, int phaseDeg, BuiltScre
                      *pill.label, Text::Button, kColorTextSecondary));
       built.regions.push_back({HitRegion::Kind::Inert, Target::Other, pill.rect});  // Dim/Settings: later slice
     }
+  } else if (r.footer == Footer::OperatorCheck && r.check) {
+    const int x0 = (kScreenW - (kSizeSettingsIconW + kSpaceMd + kSizeEnableBarW)) / 2;
+    const Rect settings{x0, footerY, kSizeSettingsIconW, kSizeSettingsIconH};
+    const Rect confirm{x0 + kSizeSettingsIconW + kSpaceMd, footerY, kSizeEnableBarW, kSizeEnableBarH};
+    box(parent, settings, kColorSurface2, kRadiusPill, 1, kColorLine1);
+    drawIcon(parent, Icon::Settings, kColorTextSecondary, kIconToast, settings.x + settings.w / 2,
+             settings.y + settings.h / 2);
+    built.regions.push_back({HitRegion::Kind::Inert, Target::Other, settings});
+    box(parent, confirm, kColorTextPrimary, kRadiusPill);
+    text(parent, confirm, r.check->label, Text::Button, kColorBg);
+    built.regions.push_back({HitRegion::Kind::Primary, Target::None, confirm});
   } else {
     const int x0 = (kScreenW - (kSizeSettingsIconW + kSpaceMd + kSizeEnableBarW)) / 2;
     const Rect settings{x0, footerY, kSizeSettingsIconW, kSizeSettingsIconH};

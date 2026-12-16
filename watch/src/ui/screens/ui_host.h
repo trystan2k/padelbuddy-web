@@ -32,6 +32,8 @@ class UiHost {
   const ViewModel& view() const { return view_; }
   const std::vector<HitRegion>& regions() const { return built_.regions; }
   lv_obj_t* screen() const { return screen_; }
+  // Screen rebuilds so far (a frame that changed nothing does not count).
+  std::uint32_t renderCount() const { return renderCount_; }
 
  private:
   const HitRegion* hit(int x, int y) const;
@@ -43,6 +45,7 @@ class UiHost {
   ViewModel view_;
   BuiltScreen built_;
   bool dirty_ = true;
+  std::uint32_t renderCount_ = 0;
   std::function<void()> retryInit_;
 
   // Message-screen tap: one pointer, release inside the same button.

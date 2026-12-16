@@ -142,13 +142,42 @@ TEST("pairing failed or timed out: Cancel returns to the unpaired screen; lost l
   l.pairToVerify();
   l.controller.operatorRetryLink();  // not lost: ignored
   CHECK_EQ(l.hid.count(Call::StartReconnect), 0u);
-  l.controller.onTransport(event(TransportEvent::Kind::LinkError));
+  l.linkError();
   CHECK_EQ(phase(l), P(Phase::LinkLost));
   l.hid.clearCalls();
   l.controller.operatorRetryLink();
   CHECK_EQ(phase(l), P(Phase::Reconnecting));
   CHECK_EQ(l.hid.count(Call::StartReconnect), 1u);
   CHECK(l.hid.submissions().empty());  // never a resend
+}
+
+TEST("a stale LinkError from an earlier epoch cannot tear down the current session") {
+  Harness h;
+  h.pairToMain();
+  const int oldEpoch = static_cast<int>(h.state().epoch);
+  h.linkDown();
+  h.reconnectToVerify();  // new epoch, link usable, verification pending
+  CHECK(static_cast<int>(h.state().epoch) > oldEpoch);
+  const std::uint32_t before = h.controller.ignoredTransportEvents();
+  h.linkError(oldEpoch - static_cast<int>(h.state().epoch));  // error of the previous epoch
+  CHECK_EQ(phase(h), P(Phase::VerifyPwa));
+  CHECK(h.state().linkUsable);
+  CHECK_EQ(h.controller.ignoredTransportEvents(), before + 1);
+  h.controller.operatorConfirmPwa();
+  CHECK_EQ(phase(h), P(Phase::Main));
+  h.linkError();  // the current epoch's error is honoured
+  CHECK_EQ(phase(h), P(Phase::LinkLost));
+}
+
+TEST("a stale LinkError while reconnecting is ignored too") {
+  Harness h;
+  h.pairToMain();
+  h.linkDown();  // reconnect in progress (Main, link off)
+  const int stale = -1;
+  h.linkError(stale);
+  CHECK_EQ(phase(h), P(Phase::Main));
+  h.linkError();
+  CHECK_EQ(phase(h), P(Phase::LinkLost));
 }
 
 TEST("state names the button whose attempt is in flight") {
@@ -246,7 +275,7 @@ TEST("known bond survives a controller reboot and reconnects only that host") {
 TEST("reconnect needs a fresh explicit verification every time") {
   Harness h;
   h.pairToMain();
-  h.controller.onTransport(event(TransportEvent::Kind::LinkError));
+  h.linkError();
   h.hid.clearCalls();
   h.reconnectToVerify();  // LinkError left the bond, link recovers later
   CHECK_EQ(phase(h), P(Phase::VerifyPwa));
@@ -327,7 +356,7 @@ TEST("unlock races: drag out/back, second pointer, link loss, dim, wake, navigat
   expectLocked([](Harness& h) { h.controller.onNavigation(); });
   expectLocked([](Harness& h) { h.controller.lock(); });
   expectLocked([](Harness& h) { h.controller.onLocaleChanged(); });
-  expectLocked([](Harness& h) { h.controller.onTransport(event(TransportEvent::Kind::LinkError)); });
+  expectLocked([](Harness& h) { h.linkError(); });
 }
 
 TEST("duplicate release after arming changes nothing") {

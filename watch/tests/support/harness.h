@@ -109,6 +109,13 @@ struct Harness {
     controller.onTransport(e);
   }
 
+  // Link gave up, tagged with the epoch it belongs to (default: the current one).
+  void linkError(int epochDelta = 0) {
+    TransportEvent e = event(TransportEvent::Kind::LinkError);
+    e.epoch = static_cast<std::uint32_t>(static_cast<int>(state().epoch) + epochDelta);
+    controller.onTransport(e);
+  }
+
   // One complete local attempt, returned submissions are [down, up].
   std::vector<FakeHidCall> sendAction(Target target) {
     hid.clearCalls();
