@@ -160,6 +160,8 @@ std::set<std::string> allowedTexts(const ViewModel& vm) {
   add(vm.remote.teamB);
   if (vm.remote.toast) add(vm.remote.toast->text);
   add(vm.list.title);
+  add(vm.list.summaryLabel);
+  add(vm.list.summaryValue);
   for (const auto& row : vm.list.rows) {
     add(row.label);
     add(row.value);
@@ -611,7 +613,7 @@ TEST("Back and Lock return to the phase screen, disarmed; pages go back one leve
   CHECK(!lock->world.controller.state().armed);
 }
 
-TEST("settings list: exact rows, Connection and Control mode inert, Vibration disabled, no status bar") {
+TEST("settings list: exact rows, Connection inert, Control mode opens its page, Vibration disabled, no status bar") {
   for (Locale locale : kLocales) {
     auto app = appAt("settings", locale);
     const auto& list = app->ui->view().list;
@@ -629,10 +631,11 @@ TEST("settings list: exact rows, Connection and Control mode inert, Vibration di
     CHECK(list.rows[7].value == T(locale, Key::CommonUnavailable));
     CHECK(list.rows[8].label == T(locale, Key::ControlLock));
     CHECK(list.rows[9].label == T(locale, Key::SettingsAbout) && list.rows[9].value == "v0.1.0");
-    // Inert: Connection, Control mode and Vibration produce no command and no state change.
+    // Inert: Connection and Vibration produce no command and no state change; Control mode opens.
+    CHECK(list.rows[1].command == ui::Command::OpenPage && list.rows[1].arg == static_cast<int>(Route::Mode));
     int inert = 0;
     for (const auto& r : app->ui->regions()) inert += r.kind == HitRegion::Kind::Inert ? 1 : 0;
-    CHECK_EQ(inert, 3);
+    CHECK_EQ(inert, 2);
     const std::size_t calls = app->world.hid.calls().size();
     for (const auto& r : app->ui->regions()) {
       if (r.kind == HitRegion::Kind::Inert) clickRegion(*app, r);
@@ -640,6 +643,79 @@ TEST("settings list: exact rows, Connection and Control mode inert, Vibration di
     CHECK_EQ(app->world.hid.calls().size(), calls);
     CHECK(app->world.controller.state().route == Route::Settings);
     CHECK_EQ(app->world.settings.writes, 0);
+  }
+}
+
+TEST("Control mode page: HID-only options, the active connection, nothing selectable but Remote only") {
+  for (Locale locale : kLocales) {
+    auto app = appAt("modeHidOnly", locale);
+    const auto& view = app->ui->view();
+    CHECK(app->world.controller.state().route == Route::Mode);
+    CHECK(view.list.layout == ui::ListView::Layout::Modes);
+    CHECK(!view.status.visible);
+    CHECK(view.list.title == T(locale, Key::SettingsMode));
+    CHECK(view.list.summaryLabel == T(locale, Key::SettingsModeEffective));
+    CHECK(view.list.summaryValue == T(locale, Key::SettingsModeRemoteOnly));
+    CHECK_EQ(view.list.options.size(), 3u);
+    const Key labels[3] = {Key::SettingsModeAutomatic, Key::SettingsModeSynchronized, Key::SettingsModeRemoteOnly};
+    for (std::size_t i = 0; i < 3; ++i) {
+      CHECK(view.list.options[i].label == T(locale, labels[i]));
+      CHECK_EQ(view.list.options[i].enabled, i == 2);
+      CHECK_EQ(view.list.options[i].selected, i == 2);
+    }
+    CHECK(view.list.options[0].sublabel == T(locale, Key::SettingsModeUnavailable));
+    CHECK(view.list.options[1].sublabel == T(locale, Key::SettingsModeUnavailable));
+    CHECK(view.list.options[2].sublabel == T(locale, Key::SettingsModeHidHint));
+    // Exactly one way to pick and one way back; everything else is inert.
+    int picks = 0, inert = 0;
+    for (const auto& r : app->ui->regions()) {
+      picks += r.command == ui::Command::Pick ? 1 : 0;
+      inert += r.kind == HitRegion::Kind::Inert ? 1 : 0;
+    }
+    CHECK_EQ(picks, 1);
+    CHECK_EQ(inert, 3);  // the card and the two disabled rows
+    CHECK(byCommand(*app, ui::Command::Back) != nullptr);
+    CHECK(byCommand(*app, ui::Command::Pick, 2) != nullptr);
+  }
+}
+
+TEST("Control mode page: disabled options, the current mode and Back change nothing") {
+  for (Locale locale : kLocales) {
+    auto app = appAt("modeHidOnly", locale);
+    auto& c = app->world.controller;
+    const auto before = c.state().settings;
+    const int writes = app->world.settings.writes;
+    const int attempts = app->world.settings.saveAttempts;
+    const std::size_t calls = app->world.hid.calls().size();
+    for (const auto& r : app->ui->regions()) {
+      if (r.kind == HitRegion::Kind::Inert) clickRegion(*app, r);
+    }
+    CHECK(c.state().route == Route::Mode);
+    clickRegion(*app, *byCommand(*app, ui::Command::Pick, 2));  // Remote only is already current
+    CHECK(c.state().route == Route::Mode);
+    CHECK(c.state().settings == before);  // locale, brightness, timeouts and mode unchanged
+    CHECK(c.state().settings.preferredMode == core::kModeHid);
+    CHECK_EQ(app->world.settings.writes, writes);
+    CHECK_EQ(app->world.settings.saveAttempts, attempts);
+    CHECK_EQ(app->world.hid.calls().size(), calls);  // no link command, no report
+    CHECK(!c.state().armed);
+    clickRegion(*app, *byCommand(*app, ui::Command::Back));
+    CHECK(c.state().route == Route::Settings);
+    CHECK(app->ui->view().list.rows[1].value == T(locale, Key::SettingsModeRemoteOnly));
+  }
+}
+
+TEST("Control mode page opens from the Settings row and shows no score or history") {
+  auto app = appAt("settings", Locale::En);
+  clickRegion(*app, *byCommand(*app, ui::Command::OpenPage, static_cast<int>(Route::Mode)));
+  CHECK(app->world.controller.state().route == Route::Mode);
+  for (lv_obj_t* label : labels(app->ui->screen())) {
+    const std::string text = ui::toUpper(lv_label_get_text(label));
+    // sync.ready reads "Synchronized", the same word as the disabled mode name, so it is not listed.
+    for (Key k : {Key::MatchSets, Key::MatchGames, Key::MatchPoints, Key::MatchSetHistory, Key::MatchNoHistory,
+                  Key::ModeSynchronized}) {
+      CHECK(text != ui::toUpper(T(Locale::En, k)));
+    }
   }
 }
 

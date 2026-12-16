@@ -275,9 +275,10 @@ ListView list(const core::RemoteState& s, const ViewContext& c, Locale l, const 
   switch (s.route) {
     case core::Route::Settings:
       v.title = text(l, Key::SettingsTitle);
-      // Connection and Control mode are drawn but inert here; their screens are later slices.
+      // Connection is drawn but inert here; its screen is a later slice.
       v.rows.push_back(row(Icon::Link, text(l, Key::SettingsConnection), link.label, true));
-      v.rows.push_back(row(Icon::Sync, text(l, Key::SettingsMode), text(l, Key::SettingsModeRemoteOnly), true));
+      v.rows.push_back(row(Icon::Sync, text(l, Key::SettingsMode), text(l, Key::SettingsModeRemoteOnly), true,
+                           Command::OpenPage, page(core::Route::Mode)));
       v.rows.push_back(row(Icon::Globe, text(l, Key::SettingsLanguage), text(l, localeName(cfg.locale)), true,
                            Command::OpenPage, page(core::Route::Language)));
       v.rows.push_back(row(Icon::Sun, text(l, Key::SettingsBrightness), percentText(l, cfg.brightnessPercent),
@@ -303,6 +304,18 @@ ListView list(const core::RemoteState& s, const ViewContext& c, Locale l, const 
       }
       break;
     }
+    case core::Route::Mode:
+      // A HID-only build: Remote only is the one active and selectable option. Automatic and
+      // Synchronized stay visible and disabled, with the reason, and never run.
+      v.layout = ListView::Layout::Modes;
+      v.title = text(l, Key::SettingsMode);
+      v.summaryLabel = text(l, Key::SettingsModeEffective);
+      v.summaryValue = text(l, Key::SettingsModeRemoteOnly);
+      v.options.push_back({text(l, Key::SettingsModeAutomatic), text(l, Key::SettingsModeUnavailable), false, false});
+      v.options.push_back(
+          {text(l, Key::SettingsModeSynchronized), text(l, Key::SettingsModeUnavailable), false, false});
+      v.options.push_back({text(l, Key::SettingsModeRemoteOnly), text(l, Key::SettingsModeHidHint), true, true});
+      break;
     case core::Route::About:
       v.title = text(l, Key::SettingsAbout);
       v.rows.push_back(row(Icon::Info, text(l, Key::SettingsFirmwareVersion), c.firmwareVersion, false));

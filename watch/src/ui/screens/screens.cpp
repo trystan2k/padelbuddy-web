@@ -431,11 +431,60 @@ void optionRows(lv_obj_t* parent, const ListView& v, BuiltScreen& built) {
   }
 }
 
+// Control mode: the read-only active-connection card, then one radio row per mode with its
+// hint. Geometry follows ui-spec 4 (PreferenceRow 370 x 70, gap 8; card under the header).
+void modeRows(lv_obj_t* parent, const ListView& v, BuiltScreen& built) {
+  constexpr int kRowH = 70;
+  constexpr int kRowGap = 8;
+  constexpr int kCardGap = 10;
+  constexpr int kDot = 8;
+  constexpr int kValueRight = 373;
+  const int x = kSpaceXl - 2;
+  const int w = kScreenW - 2 * x;
+  const Rect card{x, kSizeListTop, w, kSizeListRow};
+  box(parent, card, kColorSurface1, kRadiusToast, 1, kColorLine1);
+  const int valueW = std::min(textWidth(v.summaryValue, Text::Status), 170);
+  ellipsis(leftAlign2(text(parent, {37, card.y, valueW > 0 ? kValueRight - valueW - 30 - 37 : 200, card.h},
+                           v.summaryLabel, Text::Status, kColorTextSecondary)));
+  lv_obj_t* value = text(parent, {kValueRight - valueW, card.y, valueW + 2, card.h}, v.summaryValue, Text::Status,
+                         kColorTextPrimary);
+  lv_obj_set_style_text_align(value, LV_TEXT_ALIGN_RIGHT, 0);
+  box(parent, {kValueRight - valueW - kSpaceXs - kDot - 3, card.y + card.h / 2 - kDot / 2, kDot, kDot},
+      kColorTextSecondary, kDot / 2);
+  built.regions.push_back({HitRegion::Kind::Inert, Target::Other, card});
+
+  int y = card.y + card.h + kCardGap;
+  int index = 0;
+  for (const ListOption& option : v.options) {
+    const Rect rect{x, y, w, kRowH};
+    if (option.selected) {
+      box(parent, rect, kColorSelectionBg, kRadiusToast, kBorder, kColorTextPrimary);
+    } else {
+      box(parent, rect, kColorSurface1, kRadiusToast, 1, kColorLine1);
+    }
+    drawIcon(parent, option.selected ? Icon::RadioOn : Icon::RadioOff,
+             option.selected ? kColorTextPrimary : (option.enabled ? kColorLine2 : kColorLine1), 26, 48, y + kRowH / 2);
+    ellipsis(leftAlign2(text(parent, {74, y + 13, 290, 30}, option.label, Text::ButtonLg,
+                             option.enabled ? kColorTextPrimary : kColorTextDisabled)));
+    ellipsis(leftAlign2(text(parent, {74, y + 37, 290, 22}, option.sublabel, Text::Status,
+                             option.enabled ? kColorTextTertiary : kColorTextDisabled)));
+    if (option.enabled) {
+      built.regions.push_back({HitRegion::Kind::Tap, Target::None, rect, Command::Pick, index});
+    } else {
+      built.regions.push_back({HitRegion::Kind::Inert, Target::Other, rect});
+    }
+    y += kRowH + kRowGap;
+    ++index;
+  }
+}
+
 void listScreen(lv_obj_t* parent, const ViewModel& vm, BuiltScreen& built) {
   const ListView& v = vm.list;
   listHeader(parent, v, built);
   if (v.layout == ListView::Layout::Rows) {
     settingsRows(parent, v, built);
+  } else if (v.layout == ListView::Layout::Modes) {
+    modeRows(parent, v, built);
   } else {
     optionRows(parent, v, built);
   }

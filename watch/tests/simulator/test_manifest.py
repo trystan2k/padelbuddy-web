@@ -16,14 +16,15 @@ SCREENS = ROOT / "docs/design/screens"
 MANIFEST = json.loads((ROOT / "tests/simulator/screens.json").read_text(encoding="utf-8"))
 SIM = os.environ["PADEL_SIM_EXE"]
 
-# Slice 07 and 08 fixtures, explicit. Connection, mode and sync-only screens belong to other
-# slices; settingsAuto is a sync/Automatic state a HID-only build can't reach (PBW-132).
+# Slice 07, 08 and 10 fixtures, explicit. Connection and sync-only screens belong to other
+# slices (the HID-only Control mode page, modeHidOnly, is in); settingsAuto is a sync/Automatic state a HID-only build can't reach (PBW-132).
 PLAN_FIXTURES = [
     "startup", "hwfail", "pair", "pairing", "paired", "pairfail", "pairtimeout", "verifyPwa",
     "lock", "remoteLocked", "remote", "remoteSent", "remoteBusy", "remoteNotSent", "remoteOff",
     "lost", "reconnect",
     "remoteDimmed", "dimmed", "asleep", "settingsRemote", "settings", "language", "brightness",
     "dimBrightness", "dimTimeout", "sleepTimeout", "settingsSaveErr", "about", "lowbat", "nobattery",
+    "modeHidOnly",
 ]
 EXCLUDED = {"settingsAuto", "mode", "initial", "p1530", "uncertain"}
 REFERENCE_OVERRIDES = {
@@ -47,7 +48,7 @@ class Manifest(unittest.TestCase):
         listed = subprocess.run([SIM, "--list-fixtures"], capture_output=True, text=True, check=True).stdout.split()
         self.assertEqual(listed, PLAN_FIXTURES)
         self.assertFalse(EXCLUDED & set(MANIFEST["fixtures"]))
-        self.assertEqual(len(PLAN_FIXTURES) * 3, 93)
+        self.assertEqual(len(PLAN_FIXTURES) * 3, 96)
 
     def test_locale_to_directory_mapping(self):
         self.assertEqual(MANIFEST["locales"], {"es-ES": "es", "en": "en", "pt-BR": "pt"})

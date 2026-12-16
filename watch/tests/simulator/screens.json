@@ -315,6 +315,16 @@
         "status": [0, 0, 410, 48]
       },
       "note": "Status bar only: the reference message strip shows sync match content (SET 2, SETS/GAMES) that a HID-only build never has. Strip comparison is deferred to the sync slice (owner decision 3, amended)."
+    },
+    "modeHidOnly": {
+      "reference": "modeHidOnly.png",
+      "regions": {
+        "header": [20, 16, 380, 60],
+        "card": [20, 82, 370, 56],
+        "row1": [20, 148, 370, 70],
+        "row2": [20, 226, 370, 70],
+        "row3": [20, 304, 370, 70]
+      }
     }
   }
 }

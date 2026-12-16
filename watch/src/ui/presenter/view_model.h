@@ -138,10 +138,12 @@ struct ListOption {
 };
 
 struct ListView {
-  enum class Layout : std::uint8_t { Rows, Options, Language };
+  enum class Layout : std::uint8_t { Rows, Options, Language, Modes };
   Layout layout = Layout::Rows;
   std::string title;
   std::string backLabel;  // hidden label of the back button (common.back)
+  std::string summaryLabel;  // Modes: the active-connection card, read-only
+  std::string summaryValue;
   std::vector<ListRow> rows;
   std::vector<ListOption> options;
   std::optional<ToastView> toast;

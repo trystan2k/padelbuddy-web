@@ -34,11 +34,11 @@ padel-watch-sim [--locale es-ES|en|pt-BR] [--fixture <id>] [--capture <png>]
 | `--capture <png>` | With `--fixture`: render one frame, write a native 410 × 502 PNG and exit.                      |
 | `--init-fail <c>` | Normal boot, but startup fails with that safe diagnostic code.                                  |
 | `--smoke`         | Render once, check the window and buffer are 410 × 502, print a summary and exit.               |
-| `--list-fixtures` | Print the 31 fixture IDs.                                                                       |
+| `--list-fixtures` | Print the 32 fixture IDs.                                                                       |
 
 `SDL_VIDEODRIVER=dummy` runs the same path with no display (used by CI). Default launch goes through mock startup and the no-bond flow.
 
-Fixtures: `startup hwfail pair pairing paired pairfail pairtimeout verifyPwa lock remoteLocked remote remoteSent remoteBusy remoteNotSent remoteOff lost reconnect`. They use the names of `docs/design/screens/<es|en|pt>/<id>.png`. Settings, power and battery fixtures: `remoteDimmed dimmed asleep settingsRemote settings language brightness dimBrightness dimTimeout sleepTimeout settingsSaveErr about lowbat nobattery`.
+Fixtures: `startup hwfail pair pairing paired pairfail pairtimeout verifyPwa lock remoteLocked remote remoteSent remoteBusy remoteNotSent remoteOff lost reconnect`. They use the names of `docs/design/screens/<es|en|pt>/<id>.png`. Settings, power and battery fixtures: `remoteDimmed dimmed asleep settingsRemote settings language brightness dimBrightness dimTimeout sleepTimeout settingsSaveErr about lowbat nobattery modeHidOnly`.
 
 Owner decisions on references: `lock` is reached through arm → sleep → wake touch and compared with `remoteLocked.png`; `dimmed` (the 60 s timer path) is compared with the score-free `remoteDimmed.png` (`dimmed.png` stays a synchronized asset); `settings` is compared with `settingsRemote.png`; `lowbat` and `nobattery` compare only regions of their sync references (`lowbat`: status bar and strip; `nobattery`: status bar only). `settingsAuto` needs the Automatic mode and is deferred to PBW-132.
 
@@ -68,7 +68,7 @@ outcome sent (local link accepted both reports)
 
 Verifying the PWA is a human check, so it is a button on the `verifyPwa` screen (Confirm / Cancel), never an automatic result. Auto-accept is **off by default**: the mock link answers nothing until you press `N` (accept) or `R` (reject), so the `paired` screen, a report in flight (busy) and an unknown outcome are all visible. Press `A` to have the mock link accept every report immediately.
 
-**Settings, display power and battery.** Footer `Dim` dims at once (the arm is kept); `Settings` opens the list (it disarms). Both are real taps. `Back` and `Lock` return to the locked main screen. The list sets language, brightness, dim brightness, dim timeout and sleep timeout; every pick saves at once, and a failed save shows a message and keeps the value for the session only. Connection, Control mode and Vibration are drawn but inert in this slice. The display dims after 60 s of no touch (arm kept) and sleeps after 300 s (disarms); the touch that wakes the screen is eaten whole, and after sleep a separate 900 ms hold re-arms.
+**Settings, display power and battery.** Footer `Dim` dims at once (the arm is kept); `Settings` opens the list (it disarms). Both are real taps. `Back` and `Lock` return to the locked main screen. The list sets language, brightness, dim brightness, dim timeout and sleep timeout; every pick saves at once, and a failed save shows a message and keeps the value for the session only. Connection and Vibration are drawn but inert in this slice. Control mode opens a read-only page: Remote only is the one active option, and Automatic and Synchronized are disabled with "Mode unavailable". The display dims after 60 s of no touch (arm kept) and sleeps after 300 s (disarms); the touch that wakes the screen is eaten whole, and after sleep a separate 900 ms hold re-arms.
 
 More simulator-only keys:
 
@@ -92,7 +92,7 @@ ctest --preset host-debug                    # everything
 ctest --preset host-debug -L bootstrap       # pins, generators, fonts, SDL window
 ctest --preset host-debug -L hid             # controller, gestures, HID report contract
 ctest --preset host-debug -L view            # screens, geometry, SDL input, CLI
-ctest --preset host-debug -L screenshot      # 93 named fixtures (31 x 3 locales) + manifest + comparator
+ctest --preset host-debug -L screenshot      # 96 named fixtures (32 x 3 locales) + manifest + comparator
 cmake --build --preset host-debug --target i18n-check
 ```
 

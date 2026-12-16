@@ -127,7 +127,7 @@ TEST("HID-only settings list: remote only, no mode picker, no score or history, 
     CHECK_EQ(vm.list.rows.size(), 10u);  // no Set history row
     CHECK(vm.list.rows[1].label == up(lc.locale, Key::SettingsMode));
     CHECK(vm.list.rows[1].value == up(lc.locale, Key::SettingsModeRemoteOnly));
-    CHECK(vm.list.rows[1].command == ui::Command::None);  // inert: Automatic and Synchronized cannot be picked
+    CHECK(vm.list.rows[1].command == ui::Command::OpenPage);  // the read-only Control mode page
     for (const auto& row : vm.list.rows) {
       for (const Key banned : {Key::MatchSets, Key::MatchGames, Key::MatchPoints, Key::MatchSetHistory,
                                Key::MatchNoHistory, Key::SyncReady, Key::ModeSynchronized,
@@ -136,6 +136,13 @@ TEST("HID-only settings list: remote only, no mode picker, no score or history, 
         CHECK(row.value != up(lc.locale, banned));
       }
     }
+    // On that page only Remote only is selectable; Automatic and Synchronized are disabled.
+    r.controller->openPage(core::Route::Mode);
+    const ui::ViewModel mode = ui::present(r.state(), ui::ViewContext{});
+    CHECK_EQ(mode.list.options.size(), 3u);
+    CHECK(!mode.list.options[0].enabled && !mode.list.options[1].enabled);
+    CHECK(mode.list.options[2].enabled && mode.list.options[2].selected);
+    CHECK(mode.list.options[0].sublabel == up(lc.locale, Key::SettingsModeUnavailable));
     // The text a later picker shows for a disabled mode exists in the catalog of every locale.
     CHECK(!up(lc.locale, Key::SettingsModeUnavailable).empty());
   }

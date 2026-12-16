@@ -152,6 +152,8 @@ void UiHost::pick(int index) {
     case core::Route::SleepTimeout:
       if (const auto v = at(core::SettingOption::SleepTimeout)) controller_.setSleepTimeout(*v);
       return;
+    case core::Route::Mode:
+      return;  // Remote only is already the current mode: a pick changes nothing and writes nothing
     default: return;
   }
 }
