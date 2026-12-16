@@ -18,7 +18,7 @@ The web app is also packaged as native **Capacitor** apps for **Android** and **
 
 ## Requirements
 
-- Node `24.14.1`
+- Node `26.15.0`
 - pnpm `10.33.0`
 
 Use `mise` for automatic Node version switching — `package.json` declares the required version.

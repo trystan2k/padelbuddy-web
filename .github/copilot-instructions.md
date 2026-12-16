@@ -14,7 +14,7 @@ Repository size: medium; primary app code in `src/`, tests in `test/`, build con
 
 ## Environment & Tooling
 
-- Node: 24.14.1 (see `mise.toml`)
+- Node: 26.15.0 (see `package.json` → `engines`)
 - pnpm: 10.33.0 (set in `package.json` → `packageManager`; CI uses this)
 - Browsers (tests): Chromium via Playwright
   - If browser tests report missing binaries: `pnpm exec playwright install chromium`

@@ -56,7 +56,7 @@ class Pins(unittest.TestCase):
         self.assertEqual(LOCK["source"]["revision"], "99c71a05dd6b9e1224bd42d3ecef52ad91f72f65")
         self.assertEqual(LOCK["lv_font_conv"], "1.5.3")
         self.assertIn(f'LV_FONT_CONV="{LOCK["lv_font_conv"]}"', SMOKE)
-        self.assertEqual(LOCK["node"], "24.14.1")
+        self.assertEqual(LOCK["node"], "26.15.0")
         lockfile = json.loads((ROOT / "tools/fonts/package-lock.json").read_text(encoding="utf-8"))
         self.assertEqual(lockfile["packages"]["node_modules/lv_font_conv"]["version"], "1.5.3")
 

@@ -15,6 +15,6 @@
     "600": "BarlowSemiCondensed-SemiBold.ttf",
     "700": "BarlowSemiCondensed-Bold.ttf"
   },
-  "node": "24.14.1",
+  "node": "26.15.0",
   "lv_font_conv": "1.5.3"
 }

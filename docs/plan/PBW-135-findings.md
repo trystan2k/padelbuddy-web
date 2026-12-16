@@ -1,0 +1,8 @@
+# PBW-135 findings ledger
+
+| #   | Finding                                                                                                                     | Scope    | Status                                                                                                                                          |
+| --- | --------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `.github/copilot-instructions.md` pointed at `mise.toml`, which is not committed                                            | required | fixed, now points at `package.json` → `engines`                                                                                                 |
+| 2   | `watch/docs/toolchain-handoff.md` recorded evidence from 2026-12-15 on Node 24.14.1; changing the pin row alone overclaims  | required | fixed, dated re-verification row                                                                                                                |
+| 3   | First `pnpm complete-check` run failed one browser test (`AppHelpSpotlight` Escape) while a concurrent build loaded the CPU | related  | dismissed as a load-induced flake: 3/3 in isolation and the full run green on retry; the test asserts synchronously right after `dispatchEvent` |
+| 4   | Stale `watch/build/*/font-tools` copies of `tools/fonts/package.json` made every `pnpm run` print `Unsupported engine`      | related  | local only: caches removed; each build tree reinstalls the converter when its package stamp changes                                             |
