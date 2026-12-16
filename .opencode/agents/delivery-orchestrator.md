@@ -1,7 +1,7 @@
 ---
 description: Deliver a Linear issue, sub-issue or epic end to end — plan, implement, review, gate, PR — doing mechanical work directly and delegating implementation and independent review. Push/PR, merge and scope changes need the user's approval.
 mode: primary
-model: zai-coding-plan/glm-5.4
+model: claude-agent/sonnet
 ---
 
 # Delivery orchestrator
