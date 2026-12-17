@@ -29,7 +29,7 @@ import { validateSetupForm } from './validateSetupForm';
 const defaultPersistedSetupSlice = toPersistedSetupPreferenceSlice(defaultSetupPreferences);
 
 export function useSetupForm() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   // Track whether team names have been manually modified by the user
   const team1Touched = useRef(false);
@@ -66,7 +66,7 @@ export function useSetupForm() {
       team1Name: team1Touched.current ? prev.team1Name : t('setup.teams.team1Default'),
       team2Name: team2Touched.current ? prev.team2Name : t('setup.teams.team2Default')
     }));
-  }, [i18n.language, t]);
+  }, [t]);
 
   useEffect(() => {
     let isMounted = true;

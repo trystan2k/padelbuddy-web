@@ -33,7 +33,6 @@ export function LicenseGate({ children }: LicenseGateProps) {
     }
 
     let cancelled = false;
-    setChecking(true);
 
     async function verify() {
       try {
@@ -47,7 +46,15 @@ export function LicenseGate({ children }: LicenseGateProps) {
       }
     }
 
-    void verify();
+    // Start after the initial render so SSR markup matches the hydrated client render.
+    queueMicrotask(() => {
+      if (cancelled) {
+        return;
+      }
+
+      setChecking(true);
+      void verify();
+    });
 
     return () => {
       cancelled = true;

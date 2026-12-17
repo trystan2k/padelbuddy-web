@@ -67,9 +67,11 @@ export function useMediaButtonsRemote(
     'team-2': null
   });
 
-  callbacksRef.current = callbacks;
-  actionsRef.current = actions;
-  enabledRef.current = enabled;
+  useEffect(() => {
+    callbacksRef.current = callbacks;
+    actionsRef.current = actions;
+    enabledRef.current = enabled;
+  });
 
   const onWakeLockError = useCallback((error: Error) => {
     callbacksRef.current.onError?.(error);

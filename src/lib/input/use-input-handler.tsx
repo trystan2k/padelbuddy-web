@@ -53,9 +53,11 @@ export function useInputHandler(
   const bindingsRef = useRef(bindings);
   const codesRef = useRef(codes);
 
-  callbacksRef.current = callbacks;
-  bindingsRef.current = bindings;
-  codesRef.current = codes;
+  useEffect(() => {
+    callbacksRef.current = callbacks;
+    bindingsRef.current = bindings;
+    codesRef.current = codes;
+  });
 
   const onWakeLockError = useCallback((error: Error) => {
     callbacksRef.current.onError?.(error);

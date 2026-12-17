@@ -49,6 +49,14 @@ interface ActiveMatchScreenProps {
   finishedAt?: number;
 }
 
+function getInitialCompactHeight(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+
+  return window.matchMedia('(max-height: 480px)').matches;
+}
+
 export function ActiveMatchScreen({
   matchId,
   initialSetup,
@@ -62,13 +70,14 @@ export function ActiveMatchScreen({
   const { addErrorToast } = useToast();
   const { isPortrait } = useOrientationDetection();
   const [sideSwitchDismissed, setSideSwitchDismissed] = useState(false);
-  const [isNavigatingToFinish, setIsNavigatingToFinish] = useState(false);
   const [remoteConfig, setRemoteConfig] = useState<RemoteControllerConfig | null>(null);
-  const [isCompactHeight, setIsCompactHeight] = useState(false);
+  const [isCompactHeight, setIsCompactHeight] = useState(getInitialCompactHeight);
   const [isSetsHistoryOpen, setIsSetsHistoryOpen] = useState(false);
   const [setsHistoryOpenToken, setSetsHistoryOpenToken] = useState(0);
   const previousSetsHistorySignatureRef = useRef<string | null>(null);
   const previousActionCountRef = useRef(initialActions.length);
+  const isNavigatingToFinishRef = useRef(false);
+  const [previousSideSwitchShouldPrompt, setPreviousSideSwitchShouldPrompt] = useState(false);
 
   const retryHistorySave = useCallback(async () => {
     const currentMatch = await loadCurrentMatch();
@@ -103,12 +112,11 @@ export function ActiveMatchScreen({
   );
 
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    if (typeof window.matchMedia !== 'function') return undefined;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
 
     const query = window.matchMedia('(max-height: 480px)');
-    setIsCompactHeight(query.matches);
-
     const handler = (e: MediaQueryListEvent) => setIsCompactHeight(e.matches);
     if (typeof query.addEventListener === 'function') {
       query.addEventListener('change', handler);
@@ -173,11 +181,12 @@ export function ActiveMatchScreen({
     team2Name
   });
 
-  useEffect(() => {
+  if (previousSideSwitchShouldPrompt !== sideSwitch.shouldPrompt) {
+    setPreviousSideSwitchShouldPrompt(sideSwitch.shouldPrompt);
     if (sideSwitch.shouldPrompt) {
       setSideSwitchDismissed(false);
     }
-  }, [sideSwitch.shouldPrompt]);
+  }
 
   useEffect(() => {
     let isMounted = true;
@@ -208,11 +217,11 @@ export function ActiveMatchScreen({
   }, []);
 
   useEffect(() => {
-    if (!isMatchCompleted || isNavigatingToFinish) {
+    if (!isMatchCompleted || isNavigatingToFinishRef.current) {
       return;
     }
 
-    setIsNavigatingToFinish(true);
+    isNavigatingToFinishRef.current = true;
 
     void (async () => {
       try {
@@ -232,10 +241,10 @@ export function ActiveMatchScreen({
         });
       } catch (error) {
         console.error('Failed to navigate to the finished match route.', error);
-        setIsNavigatingToFinish(false);
+        isNavigatingToFinishRef.current = false;
       }
     })();
-  }, [isMatchCompleted, isNavigatingToFinish, matchId, navigate, router]);
+  }, [isMatchCompleted, matchId, navigate, router]);
 
   const getTeamScore = (teamId: MatchTeamId): string => {
     if (scoreDisplay.kind === 'standard') {
@@ -421,12 +430,6 @@ export function ActiveMatchScreen({
   }, []);
 
   useEffect(() => {
-    if (isMatchCompleted) {
-      setIsSetsHistoryOpen(false);
-    }
-  }, [isMatchCompleted]);
-
-  useEffect(() => {
     const nextSignature = getSetsHistoryAutoOpenSignature(state.sets);
     const previousSignature = previousSetsHistorySignatureRef.current;
     const hasNewScoringAction = snapshot.actions.length > previousActionCountRef.current;
@@ -436,8 +439,7 @@ export function ActiveMatchScreen({
       hasNewScoringAction &&
       previousSignature !== nextSignature &&
       setup.autoOpenSetsHistoryModal &&
-      !isMatchCompleted &&
-      !isNavigatingToFinish
+      !isMatchCompleted
     ) {
       setIsSetsHistoryOpen(true);
       setSetsHistoryOpenToken((currentToken) => currentToken + 1);
@@ -445,13 +447,9 @@ export function ActiveMatchScreen({
 
     previousSetsHistorySignatureRef.current = nextSignature;
     previousActionCountRef.current = snapshot.actions.length;
-  }, [
-    isMatchCompleted,
-    isNavigatingToFinish,
-    setup.autoOpenSetsHistoryModal,
-    snapshot.actions.length,
-    state.sets
-  ]);
+  }, [isMatchCompleted, setup.autoOpenSetsHistoryModal, snapshot.actions.length, state.sets]);
+
+  const isSetsHistoryModalOpen = isSetsHistoryOpen && !isMatchCompleted;
 
   const shouldShowSideSwitch =
     sideSwitch.shouldPrompt && setup.sideSwitchPrompts && !sideSwitchDismissed;
@@ -580,7 +578,7 @@ export function ActiveMatchScreen({
         </div>
 
         <SetsHistoryModal
-          isOpen={isSetsHistoryOpen}
+          isOpen={isSetsHistoryModalOpen}
           openToken={setsHistoryOpenToken}
           sets={state.sets}
           onClose={handleCloseSetsHistory}

@@ -59,10 +59,6 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
     }
 
     if (wakeLockManager.isActive()) {
-      if (isMountedRef.current) {
-        setIsActive(true);
-        setError(null);
-      }
       return;
     }
 
@@ -146,7 +142,9 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
 
   useEffect(() => {
     if (enabled && isSupportedValue) {
-      void requestWakeLock();
+      queueMicrotask(() => {
+        void requestWakeLock();
+      });
     } else if (!enabled && ownsWakeLockRef.current && wakeLockManager.isActive()) {
       void releaseWakeLock();
     }

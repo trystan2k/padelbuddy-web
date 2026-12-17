@@ -23,16 +23,13 @@ export function useActiveSection({
   threshold = 0
 }: UseActiveSectionOptions): string | null {
   const [activeId, setActiveId] = useState(sectionIds[0] ?? null);
+  const hasSections = sectionIds.length > 0;
+  const supportsIntersectionObserver =
+    typeof window !== 'undefined' && 'IntersectionObserver' in window;
 
   useEffect(() => {
-    if (sectionIds.length === 0) {
-      setActiveId(null);
-      return () => {};
-    }
-
-    if (!('IntersectionObserver' in window)) {
-      setActiveId(sectionIds[0] ?? null);
-      return () => {};
+    if (!hasSections || !supportsIntersectionObserver) {
+      return undefined;
     }
 
     const entryById = new Map<string, IntersectionObserverEntry>();
@@ -74,7 +71,15 @@ export function useActiveSection({
     return () => {
       observer.disconnect();
     };
-  }, [sectionIds, rootMargin, threshold]);
+  }, [hasSections, rootMargin, sectionIds, supportsIntersectionObserver, threshold]);
+
+  if (!hasSections) {
+    return null;
+  }
+
+  if (!supportsIntersectionObserver) {
+    return sectionIds[0] ?? null;
+  }
 
   return activeId;
 }

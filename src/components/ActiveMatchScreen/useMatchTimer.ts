@@ -40,12 +40,12 @@ function formatTimeOfDay(timestamp: number): string {
 export function useMatchTimer(options: UseMatchTimerOptions): UseMatchTimerReturn {
   const { startedAt, finishedAt, isMatchCompleted, countdownEnabled, countdownDuration } = options;
 
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const isLiveClockMode = !countdownEnabled;
 
   const referenceTimestamp = isMatchCompleted && typeof finishedAt === 'number' ? finishedAt : now;
   const liveReferenceTimestamp =
-    isMatchCompleted && typeof finishedAt === 'number' ? finishedAt : Date.now();
+    isMatchCompleted && typeof finishedAt === 'number' ? finishedAt : now;
 
   const countdownEndTimestamp =
     startedAt === null

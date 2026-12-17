@@ -152,7 +152,6 @@ export function RemoteConfigurationModal({
 
   useEffect(() => {
     if (!isOpen) {
-      setListeningAction(null);
       return undefined;
     }
 
@@ -235,6 +234,7 @@ export function RemoteConfigurationModal({
     }
 
     closeGuardRef.current = true;
+    setListeningAction(null);
     onClose();
   }, [onClose]);
 

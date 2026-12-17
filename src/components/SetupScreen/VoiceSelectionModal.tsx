@@ -75,9 +75,31 @@ export function VoiceSelectionModal({
   locale
 }: VoiceSelectionModalProps) {
   const { t } = useTranslation();
-  const [previewVoice, setPreviewVoice] = useState<SpeechSynthesisVoice | null>(null);
-
   const localePrefix = isSupportedLocale(locale) ? locale : defaultLocale;
+  const [previewVoiceOverride, setPreviewVoiceOverride] = useState<
+    SpeechSynthesisVoice | null | undefined
+  >(undefined);
+  const [previewSource, setPreviewSource] = useState({
+    isOpen,
+    localePrefix,
+    selectedVoiceName,
+    voices
+  });
+
+  if (
+    previewSource.isOpen !== isOpen ||
+    previewSource.localePrefix !== localePrefix ||
+    previewSource.selectedVoiceName !== selectedVoiceName ||
+    previewSource.voices !== voices
+  ) {
+    setPreviewSource({ isOpen, localePrefix, selectedVoiceName, voices });
+    setPreviewVoiceOverride(undefined);
+  }
+
+  const selectedVoice = selectedVoiceName ? findVoiceByName(selectedVoiceName, voices) : undefined;
+  const defaultVoice = getDefaultVoiceForLocale(localePrefix, voices) ?? voices[0] ?? null;
+  const previewVoice =
+    previewVoiceOverride !== undefined ? previewVoiceOverride : (selectedVoice ?? defaultVoice);
 
   // Derive preview text from the speech message generator for consistency
   const previewText = useMemo(() => {
@@ -100,7 +122,7 @@ export function VoiceSelectionModal({
 
   const orderedLocaleKeys = useMemo(
     () =>
-      Object.keys(voicesByLocale).sort((leftLocale, rightLocale) => {
+      Object.keys(voicesByLocale).toSorted((leftLocale, rightLocale) => {
         if (leftLocale === localePrefix) {
           return -1;
         }
@@ -115,21 +137,10 @@ export function VoiceSelectionModal({
   );
 
   useEffect(() => {
-    if (!isOpen) {
-      if (typeof speechSynthesis !== 'undefined') {
-        speechSynthesis.cancel();
-      }
-
-      return;
+    if (!isOpen && typeof speechSynthesis !== 'undefined') {
+      speechSynthesis.cancel();
     }
-
-    const selectedVoice = selectedVoiceName
-      ? findVoiceByName(selectedVoiceName, voices)
-      : undefined;
-    const defaultVoice = getDefaultVoiceForLocale(localePrefix, voices) ?? voices[0] ?? null;
-
-    setPreviewVoice(selectedVoice ?? defaultVoice);
-  }, [isOpen, localePrefix, selectedVoiceName, voices]);
+  }, [isOpen]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
@@ -143,11 +154,11 @@ export function VoiceSelectionModal({
   const handleVoiceChange = useCallback(
     (voiceId: string | null) => {
       if (voiceId === null) {
-        setPreviewVoice(null);
+        setPreviewVoiceOverride(null);
         return;
       }
 
-      setPreviewVoice(voices.find((v) => getVoiceId(v) === voiceId) ?? null);
+      setPreviewVoiceOverride(voices.find((v) => getVoiceId(v) === voiceId) ?? null);
     },
     [voices]
   );
