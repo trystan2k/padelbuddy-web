@@ -59,7 +59,7 @@
     "react-i18next": "~17.0.16"
   },
   "devDependencies": {
-    "@capacitor/android": "~8.4.3",
+    "@capacitor/android": "~9.2.0",
     "@capacitor/cli": "~9.2.0",
     "@capacitor/core": "~9.2.0",
     "@capacitor/ios": "~9.2.0",
