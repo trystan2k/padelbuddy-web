@@ -38,6 +38,7 @@
     ".tanstack/**",
     ".vinxi/**",
     "node_modules/**",
+    "mobile/ios/App/CapApp-SPM/symlinks/**",
     "**/*.gen.ts",
     "**/*.gen.tsx"
   ],
