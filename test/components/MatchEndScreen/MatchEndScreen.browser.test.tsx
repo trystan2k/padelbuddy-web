@@ -212,12 +212,12 @@ describe('MatchEndScreen', () => {
       .toBeInTheDocument();
     await expect
       .element(screen.getByTestId('match-end-stats-card'))
-      .toHaveTextContent('Match length');
+      .toMatchTextContent('Match length');
     await expect
       .element(screen.getByTestId('match-end-stats-card'))
-      .toHaveTextContent('Total games');
-    await expect.element(screen.getByTestId('match-end-total-games')).toHaveTextContent('12');
-    await expect.element(screen.getByTestId('match-end-duration')).toHaveTextContent('5m');
+      .toMatchTextContent('Total games');
+    await expect.element(screen.getByTestId('match-end-total-games')).toMatchTextContent('12');
+    await expect.element(screen.getByTestId('match-end-duration')).toMatchTextContent('5m');
     await expect
       .element(screen.getByText('Set 1: Alvaro & Enrique 6, Pablo & Thiago 0'))
       .toBeInTheDocument();
@@ -247,7 +247,7 @@ describe('MatchEndScreen', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('match-end-set-row-1')).toHaveTextContent('7(7)-6(0)');
+    await expect.element(screen.getByTestId('match-end-set-row-1')).toMatchTextContent('7(7)-6(0)');
   });
 
   test('renders an enabled share action in the header', async () => {
@@ -335,7 +335,7 @@ describe('MatchEndScreen', () => {
     const sharingButton = screen.getByRole('button', { name: 'Sharing...' });
 
     await expect.element(sharingButton).toBeDisabled();
-    await expect.element(sharingButton).toHaveTextContent('Sharing...');
+    await expect.element(sharingButton).toMatchTextContent('Sharing...');
 
     (sharingButton.element() as HTMLButtonElement).click();
 
@@ -353,7 +353,7 @@ describe('MatchEndScreen', () => {
         (screen.getByRole('button', { name: 'Share' }).element() as HTMLButtonElement).disabled
       ).toBe(false);
     });
-    await expect.element(screen.getByRole('button', { name: 'Share' })).toHaveTextContent('Share');
+    await expect.element(screen.getByRole('button', { name: 'Share' })).toMatchTextContent('Share');
   });
 
   test('shares localized text with a PNG file when file sharing is supported', async () => {
@@ -610,11 +610,11 @@ describe('MatchEndScreen', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('match-end-duration')).toHaveTextContent('5m');
+    await expect.element(screen.getByTestId('match-end-duration')).toMatchTextContent('5m');
 
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
 
-    await expect.element(screen.getByTestId('match-end-duration')).toHaveTextContent('5m');
+    await expect.element(screen.getByTestId('match-end-duration')).toMatchTextContent('5m');
   });
 });
 

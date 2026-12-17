@@ -20,7 +20,7 @@ describe('NotFoundPage browser', () => {
     await expect.element(screen.getByText('Page not found')).toBeVisible();
     await expect
       .element(screen.getByRole('heading', { level: 1 }))
-      .toHaveTextContent('We could not find that route.');
+      .toMatchTextContent('We could not find that route.');
     await expect.element(screen.getByText(/The app foundation is running/)).toBeVisible();
     await expect
       .element(screen.getByRole('link', { name: 'Go back to the home screen' }))

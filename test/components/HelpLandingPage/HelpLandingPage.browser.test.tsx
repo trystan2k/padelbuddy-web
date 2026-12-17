@@ -62,7 +62,7 @@ describe('HelpLandingPage', () => {
     // TopBar subtitle is set to the hero eyebrow text via i18n
     const subtitle = screen.getByTestId('top-bar-subtitle');
     await expect.element(subtitle).toBeInTheDocument();
-    await expect.element(subtitle).toHaveTextContent('Help Guide');
+    await expect.element(subtitle).toMatchTextContent('Help Guide');
 
     // Footer CTA button exists (rendered via Layout footer prop)
     const footerCta = screen.container.querySelector(
@@ -96,7 +96,7 @@ describe('HelpLandingPage', () => {
     // Find the toc-heading element directly by id (i18n resolves to "On this page")
     const tocHeading = screen.container.querySelector('#toc-heading') as HTMLElement | null;
     await expect.element(tocHeading).toBeInTheDocument();
-    await expect.element(tocHeading).toHaveTextContent('On this page');
+    await expect.element(tocHeading).toMatchTextContent('On this page');
   });
 
   test('renders store badges in the TOC on web builds', async () => {

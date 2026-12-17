@@ -106,9 +106,9 @@ describe('useMatchSession', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('actionCount')).toHaveTextContent('0');
-    await expect.element(screen.getByTestId('isLoading')).toHaveTextContent('false');
-    await expect.element(screen.getByTestId('projectionActionCount')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('actionCount')).toMatchTextContent('0');
+    await expect.element(screen.getByTestId('isLoading')).toMatchTextContent('false');
+    await expect.element(screen.getByTestId('projectionActionCount')).toMatchTextContent('0');
   });
 
   test('returns initial snapshot with existing actions', async () => {
@@ -127,8 +127,8 @@ describe('useMatchSession', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('actionCount')).toHaveTextContent('2');
-    await expect.element(screen.getByTestId('projectionActionCount')).toHaveTextContent('2');
+    await expect.element(screen.getByTestId('actionCount')).toMatchTextContent('2');
+    await expect.element(screen.getByTestId('projectionActionCount')).toMatchTextContent('2');
   });
 
   test('scorePoint adds action and updates snapshot', async () => {
@@ -143,7 +143,7 @@ describe('useMatchSession', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('actionCount')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('actionCount')).toMatchTextContent('0');
 
     await screen.getByTestId('scoreTeam1').click();
 
@@ -171,7 +171,7 @@ describe('useMatchSession', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('actionCount')).toHaveTextContent('2');
+    await expect.element(screen.getByTestId('actionCount')).toMatchTextContent('2');
 
     await screen.getByTestId('undo').click();
 
@@ -192,12 +192,12 @@ describe('useMatchSession', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('actionCount')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('actionCount')).toMatchTextContent('0');
 
     await screen.getByTestId('undo').click();
 
     // Should still be 0
-    await expect.element(screen.getByTestId('actionCount')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('actionCount')).toMatchTextContent('0');
   });
 
   test('undoScoreActionForTeam removes the last action for the selected team', async () => {
@@ -217,7 +217,7 @@ describe('useMatchSession', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('actionCount')).toHaveTextContent('3');
+    await expect.element(screen.getByTestId('actionCount')).toMatchTextContent('3');
 
     await screen.getByTestId('undo-team-1').click();
 
@@ -240,7 +240,7 @@ describe('useMatchSession', () => {
 
     await screen.getByTestId('undo-team-1').click();
 
-    await expect.element(screen.getByTestId('actionCount')).toHaveTextContent('1');
+    await expect.element(screen.getByTestId('actionCount')).toMatchTextContent('1');
   });
 
   test('works without persistence (uses default)', async () => {
@@ -255,7 +255,7 @@ describe('useMatchSession', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('actionCount')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('actionCount')).toMatchTextContent('0');
 
     await screen.getByTestId('scoreTeam1').click();
 
@@ -276,7 +276,7 @@ describe('useMatchSession', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('projectionActionCount')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('projectionActionCount')).toMatchTextContent('0');
 
     await screen.getByTestId('scoreTeam1').click();
 
@@ -298,7 +298,7 @@ describe('useMatchSession', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('projectionActionCount')).toHaveTextContent('1');
+    await expect.element(screen.getByTestId('projectionActionCount')).toMatchTextContent('1');
 
     await screen.getByTestId('undo').click();
 
@@ -394,7 +394,7 @@ describe('useMatchSession - error handling', () => {
 
     const screen = await render(<ErrorCatchingComponent />);
 
-    await expect.element(screen.getByTestId('error')).toHaveTextContent('no error');
+    await expect.element(screen.getByTestId('error')).toMatchTextContent('no error');
 
     await screen.getByTestId('scoreButton').click();
 

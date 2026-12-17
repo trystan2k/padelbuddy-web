@@ -123,7 +123,7 @@ describe('useSpeechService', () => {
           config={{}}
         />
       );
-      await expect.element(getByTestId('muted')).toHaveTextContent('false');
+      await expect.element(getByTestId('muted')).toMatchTextContent('false');
     });
 
     it('initializes with config muted value', async () => {
@@ -133,7 +133,7 @@ describe('useSpeechService', () => {
           config={{ muted: true }}
         />
       );
-      await expect.element(getByTestId('muted')).toHaveTextContent('true');
+      await expect.element(getByTestId('muted')).toMatchTextContent('true');
     });
 
     it('initializes with default verbosity standard', async () => {
@@ -143,7 +143,7 @@ describe('useSpeechService', () => {
           config={{}}
         />
       );
-      await expect.element(getByTestId('verbosity')).toHaveTextContent('standard');
+      await expect.element(getByTestId('verbosity')).toMatchTextContent('standard');
     });
 
     it('initializes with config verbosity value', async () => {
@@ -153,7 +153,7 @@ describe('useSpeechService', () => {
           config={{ verbosity: 'minimal' }}
         />
       );
-      await expect.element(getByTestId('verbosity')).toHaveTextContent('minimal');
+      await expect.element(getByTestId('verbosity')).toMatchTextContent('minimal');
     });
 
     it('returns isSupported true when speechSynthesis is available', async () => {
@@ -163,7 +163,7 @@ describe('useSpeechService', () => {
           config={{}}
         />
       );
-      await expect.element(getByTestId('supported')).toHaveTextContent('true');
+      await expect.element(getByTestId('supported')).toMatchTextContent('true');
     });
 
     it('returns isSupported false when speechSynthesis is not available', async () => {
@@ -176,7 +176,7 @@ describe('useSpeechService', () => {
           config={{}}
         />
       );
-      await expect.element(getByTestId('supported')).toHaveTextContent('false');
+      await expect.element(getByTestId('supported')).toMatchTextContent('false');
     });
 
     it('calls onVoiceChange callback when voice is initialized', async () => {
@@ -213,7 +213,7 @@ describe('useSpeechService', () => {
         />
       );
 
-      await expect.element(getByTestId('voice')).toHaveTextContent('English');
+      await expect.element(getByTestId('voice')).toMatchTextContent('English');
     });
 
     it('waits for the preferred voice when the stored voice is not initially available', async () => {
@@ -529,7 +529,7 @@ describe('useSpeechService', () => {
       );
 
       serviceRef.current!.setMuted(true);
-      await expect.element(getByTestId('muted')).toHaveTextContent('true');
+      await expect.element(getByTestId('muted')).toMatchTextContent('true');
     });
 
     it('cancels speech when muting', async () => {

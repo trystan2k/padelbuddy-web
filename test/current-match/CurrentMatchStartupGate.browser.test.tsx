@@ -287,7 +287,7 @@ describe('CurrentMatchStartupGate browser', () => {
 
     await expect
       .element(firstScreen.getByRole('status'))
-      .toHaveTextContent('Saved match was reset');
+      .toMatchTextContent('Saved match was reset');
     await firstScreen.getByRole('button', { name: 'Dismiss' }).click();
     expect(document.body.textContent).not.toContain('Saved match was reset');
 
@@ -369,7 +369,7 @@ describe('CurrentMatchStartupGate browser', () => {
     await expect.element(screen.getByRole('dialog', { name: 'Resume saved match?' })).toBeVisible();
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('Failed to clear saved match.');
+      .toMatchTextContent('Failed to clear saved match.');
   });
 
   test('keeps the recovery screen visible and shows an error when reset fails', async () => {
@@ -398,7 +398,7 @@ describe('CurrentMatchStartupGate browser', () => {
       .toBeVisible();
     await expect
       .element(screen.getByRole('alert'))
-      .toHaveTextContent('Failed to clear saved match.');
+      .toMatchTextContent('Failed to clear saved match.');
   });
 });
 

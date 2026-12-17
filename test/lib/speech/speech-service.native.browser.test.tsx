@@ -103,7 +103,7 @@ describe('useSpeechService native path', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('voice-name')).toHaveTextContent('Portuguese Native');
+    await expect.element(screen.getByTestId('voice-name')).toMatchTextContent('Portuguese Native');
     expect(getService().getVoice()).toEqual(nativeVoice);
     expect(mockUnifiedTts.findVoiceByName).toHaveBeenCalledWith('Portuguese Native', [nativeVoice]);
   });
@@ -133,7 +133,7 @@ describe('useSpeechService native path', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('voice-name')).toHaveTextContent('Portuguese Native');
+    await expect.element(screen.getByTestId('voice-name')).toMatchTextContent('Portuguese Native');
     expect(getService().getVoice()).toEqual(nativeVoice);
     expect(mockUnifiedTts.findVoiceByName).toHaveBeenCalledWith('Missing Native Voice', [
       nativeVoice
@@ -158,7 +158,7 @@ describe('useSpeechService native path', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('voice-name')).toHaveTextContent('Portuguese Native');
+    await expect.element(screen.getByTestId('voice-name')).toMatchTextContent('Portuguese Native');
     expect(getService().getVoice()).toEqual(nativeVoice);
   });
 

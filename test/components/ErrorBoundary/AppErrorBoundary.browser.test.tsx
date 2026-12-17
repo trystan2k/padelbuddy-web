@@ -26,7 +26,7 @@ describe('AppErrorBoundary', () => {
     await expect.element(screen.getByText('View recovery')).toBeVisible();
     await expect
       .element(screen.getByRole('heading', { level: 1 }))
-      .toHaveTextContent('Something interrupted this screen.');
+      .toMatchTextContent('Something interrupted this screen.');
     await expect.element(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
     expect(consoleErrorSpy).toHaveBeenCalled();
   });

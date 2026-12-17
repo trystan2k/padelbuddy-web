@@ -36,7 +36,7 @@ describe('SetsCard', () => {
     const screen = await render(<SetsCard sets={projection.state.sets} currentSetIndex={2} />);
 
     await expect.element(screen.getByTestId('set-row-current')).toBeInTheDocument();
-    await expect.element(screen.getByTestId('set-score-current')).toHaveTextContent('0-0');
+    await expect.element(screen.getByTestId('set-score-current')).toMatchTextContent('0-0');
 
     expect(screen.container.querySelector('[data-testid="set-row-0"]')).toBeNull();
     expect(screen.container.querySelector('[data-testid="set-number-current"]')).toBeNull();
@@ -89,7 +89,7 @@ describe('SetsCard', () => {
 
     const screen = await render(<SetsCard sets={sets} currentSetIndex={null} />);
 
-    await expect.element(screen.getByTestId('set-score-current')).toHaveTextContent('3-2');
+    await expect.element(screen.getByTestId('set-score-current')).toMatchTextContent('3-2');
   });
 
   test('shows active super tiebreak points instead of games', async () => {
@@ -110,7 +110,7 @@ describe('SetsCard', () => {
 
     const screen = await render(<SetsCard sets={sets} currentSetIndex={0} />);
 
-    await expect.element(screen.getByTestId('set-score-current')).toHaveTextContent('8-7');
+    await expect.element(screen.getByTestId('set-score-current')).toMatchTextContent('8-7');
   });
 
   test('mirrors current set score and accessible label when visual order is swapped', async () => {
@@ -138,7 +138,7 @@ describe('SetsCard', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('set-score-current')).toHaveTextContent('5-4');
+    await expect.element(screen.getByTestId('set-score-current')).toMatchTextContent('5-4');
     await expect
       .element(
         screen.getByRole('button', { name: /open sets history\. current set score: 5 - 4/i })

@@ -141,7 +141,7 @@ describe('use-input-handler browser', () => {
 
     expect(onAdd).toHaveBeenCalledTimes(2);
     expect(onUndoForTeam).not.toHaveBeenCalled();
-    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('2');
+    await expect.element(screen.getByTestId('action-count')).toMatchTextContent('2');
   });
 
   test('explicit revert mapping removes the last team-specific action even when another team scored later', async () => {
@@ -167,8 +167,8 @@ describe('use-input-handler browser', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z' }));
 
     expect(onUndoForTeam).toHaveBeenCalledWith('team-1');
-    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('1');
-    await expect.element(screen.getByTestId('latest-team')).toHaveTextContent('team-2');
+    await expect.element(screen.getByTestId('action-count')).toMatchTextContent('1');
+    await expect.element(screen.getByTestId('latest-team')).toMatchTextContent('team-2');
   });
 
   test('explicit revert mapping forwards the intent and leaves state unchanged when that team has no scoring action', async () => {
@@ -192,7 +192,7 @@ describe('use-input-handler browser', () => {
 
     // The hook always forwards the intent; the session queue no-ops it when nothing can be undone.
     expect(onUndoForTeam).toHaveBeenCalledWith('team-1');
-    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('1');
+    await expect.element(screen.getByTestId('action-count')).toMatchTextContent('1');
   });
 
   test('team-2 revert mapping removes the last team-2 action', async () => {
@@ -218,8 +218,8 @@ describe('use-input-handler browser', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' }));
 
     expect(onUndoForTeam).toHaveBeenCalledWith('team-2');
-    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('2');
-    await expect.element(screen.getByTestId('latest-team')).toHaveTextContent('team-1');
+    await expect.element(screen.getByTestId('action-count')).toMatchTextContent('2');
+    await expect.element(screen.getByTestId('latest-team')).toMatchTextContent('team-1');
   });
 
   test('legacy undo keys still work', async () => {
@@ -234,7 +234,7 @@ describe('use-input-handler browser', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
     expect(onUndo).toHaveBeenCalledTimes(1);
-    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('action-count')).toMatchTextContent('0');
   });
 
   test('mapped keys call preventDefault', async () => {
@@ -356,7 +356,7 @@ describe('use-input-handler browser', () => {
     await screen.getByTestId('touch-add-team-1').click();
 
     expect(onAdd).toHaveBeenCalledWith('team-1');
-    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('1');
+    await expect.element(screen.getByTestId('action-count')).toMatchTextContent('1');
   });
 
   test('touch team-2 scoring remains immediate', async () => {
@@ -404,7 +404,7 @@ describe('use-input-handler browser', () => {
     await screen.getByTestId('touch-undo').click();
 
     expect(onUndo).toHaveBeenCalledTimes(1);
-    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('action-count')).toMatchTextContent('0');
   });
 
   test('ignores mapped keyboard input when the handler is disabled', async () => {
@@ -453,7 +453,7 @@ describe('use-input-handler browser', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z' }));
 
     expect(onUndoForTeam).toHaveBeenCalledWith('team-1');
-    await expect.element(screen.getByTestId('action-count')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('action-count')).toMatchTextContent('0');
   });
 
   test('global undo key calls undo without any pending buffer', async () => {

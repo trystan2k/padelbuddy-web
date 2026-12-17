@@ -114,13 +114,13 @@ describe('useInactivityTimer', () => {
     test('starts in active state', async () => {
       const screen = await render(<InactivityTimerHarness />);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('true');
     });
 
     test('starts in active state when enabled is false', async () => {
       const screen = await render(<InactivityTimerHarness enabled={false} />);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('true');
     });
   });
 
@@ -128,11 +128,11 @@ describe('useInactivityTimer', () => {
     test('transitions to inactive after timeout', async () => {
       const screen = await render(<InactivityTimerHarness timeoutMs={5000} />);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('true');
 
       await vi.advanceTimersByTimeAsync(5000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
 
     test('respects custom timeout value', async () => {
@@ -140,7 +140,7 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(3000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
   });
 
@@ -154,11 +154,11 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(4000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('true');
 
       await vi.advanceTimersByTimeAsync(1000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
 
     test('resets timer on pointerdown on document body', async () => {
@@ -170,11 +170,11 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(4000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('true');
 
       await vi.advanceTimersByTimeAsync(1000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
 
     test('resets timer on keydown', async () => {
@@ -186,11 +186,11 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(4000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('true');
 
       await vi.advanceTimersByTimeAsync(1000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
 
     test('resets timer on scroll', async () => {
@@ -202,11 +202,11 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(4000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('true');
 
       await vi.advanceTimersByTimeAsync(1000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
   });
 
@@ -225,7 +225,7 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(2000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
 
     test('does not reset timer when clicking inside ignored area', async () => {
@@ -242,7 +242,7 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(2000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
 
     test('ignores pointerdown with shouldIgnoreEvent predicate', async () => {
@@ -256,7 +256,7 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(2000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
 
     test('ignores keydown with shouldIgnoreEvent predicate', async () => {
@@ -270,7 +270,7 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(2000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('false');
     });
   });
 
@@ -280,7 +280,7 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(10000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('true');
     });
 
     test('transitions to active when disabled mid-timeout', async () => {
@@ -293,7 +293,7 @@ describe('useInactivityTimer', () => {
 
       await vi.advanceTimersByTimeAsync(5000);
 
-      await expect.element(screen.getByTestId('is-active')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('is-active')).toMatchTextContent('true');
     });
   });
 

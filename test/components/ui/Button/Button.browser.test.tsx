@@ -8,7 +8,7 @@ describe('Button', () => {
     test('renders children correctly', async () => {
       const screen = await render(<Button onClick={() => {}}>Click Me</Button>);
 
-      await expect.element(screen.getByRole('button')).toHaveTextContent('Click Me');
+      await expect.element(screen.getByRole('button')).toMatchTextContent('Click Me');
     });
 
     test('renders enabled by default', async () => {
@@ -252,7 +252,7 @@ describe('Button', () => {
       );
 
       const button = screen.getByRole('button');
-      await expect.element(button).toHaveTextContent('Start Match');
+      await expect.element(button).toMatchTextContent('Start Match');
       await expect.element(button).not.toBeDisabled();
     });
 
@@ -264,7 +264,7 @@ describe('Button', () => {
       );
 
       const button = screen.getByRole('button');
-      await expect.element(button).toHaveTextContent('Finish Game');
+      await expect.element(button).toMatchTextContent('Finish Game');
       await expect.element(button).not.toBeDisabled();
     });
 
@@ -276,7 +276,7 @@ describe('Button', () => {
       );
 
       const button = screen.getByRole('button');
-      await expect.element(button).toHaveTextContent('Revert point');
+      await expect.element(button).toMatchTextContent('Revert point');
       await expect.element(button).not.toBeDisabled();
     });
 
@@ -288,7 +288,7 @@ describe('Button', () => {
       );
 
       const button = screen.getByRole('button');
-      await expect.element(button).toHaveTextContent('Revert point');
+      await expect.element(button).toMatchTextContent('Revert point');
       await expect.element(button).not.toBeDisabled();
     });
   });

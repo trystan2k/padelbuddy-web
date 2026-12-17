@@ -447,7 +447,7 @@ describe('SetupScreen', () => {
     // Unified view shows saved keyboard bindings in capture buttons
     await expect
       .element(screen.getByTestId('remote-binding-add-team-1'))
-      .toHaveTextContent('← Left');
+      .toMatchTextContent('← Left');
 
     await screen.getByRole('button', { name: /cancel/i }).click();
 
