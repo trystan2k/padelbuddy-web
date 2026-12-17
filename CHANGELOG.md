@@ -1,5 +1,32 @@
 # Changelog
 
+## [2.29.0](https://github.com/trystan2k/padelbuddy-web/compare/v2.28.0...v2.29.0) (2026-12-17)
+
+
+### Features
+
+* adapt remote controller for watch HID keys ([#199](https://github.com/trystan2k/padelbuddy-web/issues/199)) ([46c4eb2](https://github.com/trystan2k/padelbuddy-web/commit/46c4eb23d44fc62f679a552551ce493033a92111))
+* boot shared watch UI on ESP32-S3 firmware ([#203](https://github.com/trystan2k/padelbuddy-web/issues/203)) ([d698cbe](https://github.com/trystan2k/padelbuddy-web/commit/d698cbee1fdda69f1b860e001e818426372c4a13))
+* **deps:** bump @tanstack/react-start in the prod-dependencies group ([de15e74](https://github.com/trystan2k/padelbuddy-web/commit/de15e74a644a38d14af072c56128e378931ca8ca))
+* **deps:** bump the prod-dependencies group across 1 directory with 5 updates ([f0f2443](https://github.com/trystan2k/padelbuddy-web/commit/f0f2443dd6bda291ca7d34d25746317f065ff628))
+* **deps:** bump the prod-dependencies group with 2 updates ([9dba456](https://github.com/trystan2k/padelbuddy-web/commit/9dba456e614667ba9f652e131fefb5e335702c2d))
+* **deps:** bump the prod-dependencies group with 2 updates ([5b09de6](https://github.com/trystan2k/padelbuddy-web/commit/5b09de67baf1e608652df69dfde377e0687ea28f))
+* **deps:** bump the prod-dependencies group with 2 updates ([117fe1f](https://github.com/trystan2k/padelbuddy-web/commit/117fe1f37200660e003f69080508e9fe6dd15856))
+* **deps:** bump the prod-dependencies group with 3 updates ([2ba3908](https://github.com/trystan2k/padelbuddy-web/commit/2ba390840e19117a68702dca935c6ad00fd0fb9c))
+* **deps:** bump the prod-dependencies group with 3 updates ([4560aed](https://github.com/trystan2k/padelbuddy-web/commit/4560aed6f6e63c1905e62ac6f2bd64ce9cae9342))
+* **deps:** bump the prod-dependencies group with 3 updates ([a8fd308](https://github.com/trystan2k/padelbuddy-web/commit/a8fd308169157c0e669faef3b634a4bc8dde759a))
+* **deps:** bump the prod-dependencies group with 3 updates ([de972b5](https://github.com/trystan2k/padelbuddy-web/commit/de972b5876a95d125aa6b3c1a0bcfdf4080053df))
+* **deps:** bump the prod-dependencies group with 6 updates ([fcea2bd](https://github.com/trystan2k/padelbuddy-web/commit/fcea2bd1b3f44c7401aadbb0819a096628939a44))
+* **deps:** bump the prod-dependencies group with 7 updates ([52757a5](https://github.com/trystan2k/padelbuddy-web/commit/52757a584f9c2168d77ef55812c45b898cbfd22e))
+* pair and send score-free HID reports from watch firmware ([#204](https://github.com/trystan2k/padelbuddy-web/issues/204)) ([dd48979](https://github.com/trystan2k/padelbuddy-web/commit/dd48979d512801442ee74cacd11781f170fefb96))
+* run score-free HID in the desktop watch simulator ([#201](https://github.com/trystan2k/padelbuddy-web/issues/201)) ([cc5685d](https://github.com/trystan2k/padelbuddy-web/commit/cc5685d2e67a0b323cfc1e6eca8dc100f3e8db49))
+* set watch language, display and power safely ([#202](https://github.com/trystan2k/padelbuddy-web/issues/202)) ([e1c567d](https://github.com/trystan2k/padelbuddy-web/commit/e1c567d562cfd4fc9ba18c52689711c444582cdb))
+
+
+### Bug Fixes
+
+* run e2e against production build to remove cold-start flakiness ([35080fc](https://github.com/trystan2k/padelbuddy-web/commit/35080fc38348b8b29871a95d22b91b26c1833552))
+
 ## [2.28.0](https://github.com/trystan2k/padelbuddy-web/compare/v2.27.0...v2.28.0) (2026-07-21)
 
 
