@@ -397,11 +397,18 @@ describe('ActiveMatchScreen', () => {
       />
     );
 
-    await screen.getByTestId('sets-card').click();
-    await expect.element(screen.getByTestId('sets-history-modal')).toBeInTheDocument();
+    // Vitest browser auto-advances fake timers while locator commands wait, which can
+    // consume the auto-close timer before the explicit advance assertions run.
+    // Dispatch the click locally and assert against the DOM directly instead.
+    screen
+      .getByTestId('sets-card')
+      .element()
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(screen.container.querySelector('[data-testid="sets-history-modal"]')).not.toBeNull();
 
     await vi.advanceTimersByTimeAsync(29999);
-    await expect.element(screen.getByTestId('sets-history-modal')).toBeInTheDocument();
+    expect(screen.container.querySelector('[data-testid="sets-history-modal"]')).not.toBeNull();
 
     await vi.advanceTimersByTimeAsync(1);
     await vi.waitFor(() => {
