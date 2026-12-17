@@ -145,7 +145,7 @@ describe('wake-lock browser', () => {
         await screen.getByTestId('request').click();
 
         // Should not be active since API is not supported
-        await expect.element(screen.getByTestId('isActive')).toHaveTextContent('false');
+        await expect.element(screen.getByTestId('isActive')).toMatchTextContent('false');
       } finally {
         Object.defineProperty(navigator, 'wakeLock', {
           value: savedWakeLock,
@@ -177,7 +177,7 @@ describe('wake-lock browser', () => {
 
       const screen = await render(<WakeLockTestComponent />);
 
-      await expect.element(screen.getByTestId('isSupported')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('isSupported')).toMatchTextContent('true');
     });
   });
 
@@ -206,8 +206,8 @@ describe('wake-lock browser', () => {
       await screen.getByTestId('request').click();
 
       // Should be active
-      await expect.element(screen.getByTestId('isActive')).toHaveTextContent('true');
-      await expect.element(screen.getByTestId('error')).toHaveTextContent('null');
+      await expect.element(screen.getByTestId('isActive')).toMatchTextContent('true');
+      await expect.element(screen.getByTestId('error')).toMatchTextContent('null');
       expect(mockWakeLock.request).toHaveBeenCalledWith('screen');
     });
 
@@ -233,12 +233,12 @@ describe('wake-lock browser', () => {
 
       // Request wake lock
       await screen.getByTestId('request').click();
-      await expect.element(screen.getByTestId('isActive')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('isActive')).toMatchTextContent('true');
 
       // Release wake lock
       await screen.getByTestId('release').click();
 
-      await expect.element(screen.getByTestId('isActive')).toHaveTextContent('false');
+      await expect.element(screen.getByTestId('isActive')).toMatchTextContent('false');
       expect(mockSentinel.release).toHaveBeenCalled();
     });
 
@@ -323,7 +323,7 @@ describe('wake-lock browser', () => {
 
       // Request wake lock
       await screen.getByTestId('request').click();
-      await expect.element(screen.getByTestId('isActive')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('isActive')).toMatchTextContent('true');
 
       // Simulate visibility change to visible (but wake lock is already active)
       Object.defineProperty(document, 'visibilityState', {
@@ -365,7 +365,7 @@ describe('wake-lock browser', () => {
 
       // Request wake lock
       await screen.getByTestId('request').click();
-      await expect.element(screen.getByTestId('isActive')).toHaveTextContent('true');
+      await expect.element(screen.getByTestId('isActive')).toMatchTextContent('true');
 
       // Release - should handle error gracefully and call onError callback
       await screen.getByTestId('release').click();

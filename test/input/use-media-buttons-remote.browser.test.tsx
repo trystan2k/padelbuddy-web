@@ -125,8 +125,8 @@ describe('use-media-buttons-remote browser', () => {
       await vi.advanceTimersByTimeAsync(650);
 
       expect(onAdd).toHaveBeenCalledWith('team-1');
-      await expect.element(screen.getByTestId('action-count')).toHaveTextContent('1');
-      await expect.element(screen.getByTestId('latest-team')).toHaveTextContent('team-1');
+      await expect.element(screen.getByTestId('action-count')).toMatchTextContent('1');
+      await expect.element(screen.getByTestId('latest-team')).toMatchTextContent('team-1');
     });
 
     test('calls onAdd with team-2 for track-next button', async () => {
@@ -138,8 +138,8 @@ describe('use-media-buttons-remote browser', () => {
       await vi.advanceTimersByTimeAsync(650);
 
       expect(onAdd).toHaveBeenCalledWith('team-2');
-      await expect.element(screen.getByTestId('action-count')).toHaveTextContent('1');
-      await expect.element(screen.getByTestId('latest-team')).toHaveTextContent('team-2');
+      await expect.element(screen.getByTestId('action-count')).toMatchTextContent('1');
+      await expect.element(screen.getByTestId('latest-team')).toMatchTextContent('team-2');
     });
 
     test('does nothing for an unknown button ID', async () => {

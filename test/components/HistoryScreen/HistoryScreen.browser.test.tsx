@@ -194,9 +194,9 @@ describe('HistoryScreen', () => {
 
     const gamesCell = screen.getByTestId('history-games-history-tiebreak');
 
-    await expect.element(gamesCell).toHaveTextContent(/7\s*\(7\)\s*-\s*6\s*\(0\)/);
-    await expect.element(gamesCell).toHaveTextContent('(7)');
-    await expect.element(gamesCell).toHaveTextContent('(0)');
+    await expect.element(gamesCell).toMatchTextContent(/7\s*\(7\)\s*-\s*6\s*\(0\)/);
+    await expect.element(gamesCell).toMatchTextContent('(7)');
+    await expect.element(gamesCell).toMatchTextContent('(0)');
   });
 });
 

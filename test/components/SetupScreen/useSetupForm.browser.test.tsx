@@ -841,7 +841,7 @@ describe('useSetupForm interactions', () => {
 
     await screen.getByTestId('update-golden-point').click();
 
-    await expect.element(screen.getByTestId('is-golden')).toHaveTextContent('true');
+    await expect.element(screen.getByTestId('is-golden')).toMatchTextContent('true');
   });
 
   test('showSuperTiebreakOption returns true for best-of-1', async () => {
@@ -849,7 +849,7 @@ describe('useSetupForm interactions', () => {
 
     await screen.getByTestId('update-format-bo1').click();
 
-    await expect.element(screen.getByTestId('show-super')).toHaveTextContent('true');
+    await expect.element(screen.getByTestId('show-super')).toMatchTextContent('true');
   });
 
   test('showSuperTiebreakOption returns true for best-of-5', async () => {
@@ -857,7 +857,7 @@ describe('useSetupForm interactions', () => {
 
     await screen.getByTestId('update-format-bo5').click();
 
-    await expect.element(screen.getByTestId('show-super')).toHaveTextContent('true');
+    await expect.element(screen.getByTestId('show-super')).toMatchTextContent('true');
   });
 
   test('updating team name clears existing error', async () => {

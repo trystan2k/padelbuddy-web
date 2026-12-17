@@ -7,22 +7,27 @@ const { usePwaInstallPromptMock } = vi.hoisted(() => ({
   usePwaInstallPromptMock: vi.fn<() => unknown>()
 }));
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) =>
-      ({
-        'common.dismiss': 'Dismiss',
-        'pwaInstall.banner.label': 'Install app banner',
-        'pwaInstall.banner.title': 'Install Padel Buddy',
-        'pwaInstall.banner.body': 'Add app to your home screen for quicker access.',
-        'pwaInstall.banner.manualTitle': 'Add Padel Buddy to your home screen',
-        'pwaInstall.banner.manualBody':
-          'On iPhone or iPad, open the Share menu and tap Add to Home Screen.',
-        'pwaInstall.banner.install': 'Install app',
-        'pwaInstall.banner.installing': 'Opening prompt...'
-      })[key] ?? key
-  })
-}));
+vi.mock('react-i18next', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-i18next')>();
+
+  return {
+    ...actual,
+    useTranslation: () => ({
+      t: (key: string) =>
+        ({
+          'common.dismiss': 'Dismiss',
+          'pwaInstall.banner.label': 'Install app banner',
+          'pwaInstall.banner.title': 'Install Padel Buddy',
+          'pwaInstall.banner.body': 'Add app to your home screen for quicker access.',
+          'pwaInstall.banner.manualTitle': 'Add Padel Buddy to your home screen',
+          'pwaInstall.banner.manualBody':
+            'On iPhone or iPad, open the Share menu and tap Add to Home Screen.',
+          'pwaInstall.banner.install': 'Install app',
+          'pwaInstall.banner.installing': 'Opening prompt...'
+        })[key] ?? key
+    })
+  };
+});
 
 vi.mock('@/lib/pwa/install', () => ({
   usePwaInstallPrompt: usePwaInstallPromptMock

@@ -156,8 +156,8 @@ describe('useOrientationDetection', () => {
 
     const screen = await render(<OrientationProbe />);
 
-    await expect.element(screen.getByTestId('portrait')).toHaveTextContent('true');
-    await expect.element(screen.getByTestId('landscape')).toHaveTextContent('false');
+    await expect.element(screen.getByTestId('portrait')).toMatchTextContent('true');
+    await expect.element(screen.getByTestId('landscape')).toMatchTextContent('false');
   });
 
   test('detects landscape orientation', async () => {
@@ -165,8 +165,8 @@ describe('useOrientationDetection', () => {
 
     const screen = await render(<OrientationProbe />);
 
-    await expect.element(screen.getByTestId('portrait')).toHaveTextContent('false');
-    await expect.element(screen.getByTestId('landscape')).toHaveTextContent('true');
+    await expect.element(screen.getByTestId('portrait')).toMatchTextContent('false');
+    await expect.element(screen.getByTestId('landscape')).toMatchTextContent('true');
   });
 
   test('cleans up orientation change listeners on unmount', async () => {
@@ -206,7 +206,7 @@ describe('useOrientationDetection', () => {
 
     const screen = await render(<OrientationProbe />);
 
-    await expect.element(screen.getByTestId('portrait')).toHaveTextContent('true');
-    await expect.element(screen.getByTestId('landscape')).toHaveTextContent('false');
+    await expect.element(screen.getByTestId('portrait')).toMatchTextContent('true');
+    await expect.element(screen.getByTestId('landscape')).toMatchTextContent('false');
   });
 });

@@ -33,7 +33,7 @@ describe('TeamPanel', () => {
   test('renders score', async () => {
     const screen = await render(<TeamPanel {...createDefaultProps()} score="40" />);
 
-    await expect.element(screen.getByRole('button')).toHaveTextContent('40');
+    await expect.element(screen.getByRole('button')).toMatchTextContent('40');
   });
 
   test('calls onClick when clicked', async () => {

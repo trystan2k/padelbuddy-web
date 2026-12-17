@@ -202,7 +202,8 @@ describe('ActiveMatchScreen', () => {
       />
     );
 
-    await expect.element(screen.getByText('Alice & Bob')).toBeInTheDocument();
+    // Vitest 5 matches `getByText` strings exactly; team 1 is serving so its label carries a suffix.
+    await expect.element(screen.getByText('Alice & Bob', { exact: false })).toBeInTheDocument();
     await expect.element(screen.getByText('Charlie & Diana')).toBeInTheDocument();
   });
 
@@ -492,7 +493,7 @@ describe('ActiveMatchScreen', () => {
     await expect.element(screen.getByTestId('time-chip')).toBeInTheDocument();
     await expect
       .element(screen.getByTestId('time-chip'))
-      .toHaveTextContent(formatTimeOfDay(new Date(Date.now())));
+      .toMatchTextContent(formatTimeOfDay(new Date(Date.now())));
     expect(screen.container.querySelector('[aria-haspopup="true"]')).toBeNull();
   });
 
@@ -515,7 +516,7 @@ describe('ActiveMatchScreen', () => {
     const timeChip = screen.getByTestId('time-chip').element();
     const layoutBody = screen.getByTestId('layout-body').element();
 
-    await expect.element(screen.getByTestId('time-chip')).toHaveTextContent(/^\d{2}:\d{2}:\d{2}$/);
+    await expect.element(screen.getByTestId('time-chip')).toMatchTextContent(/^\d{2}:\d{2}:\d{2}$/);
     expect(timeChip.closest('header')).toBeTruthy();
     expect(layoutBody.contains(timeChip)).toBe(false);
   });
@@ -560,7 +561,7 @@ describe('ActiveMatchScreen', () => {
     );
 
     expect(readVisualTeamOrder(screen)).toEqual(['team-panel-team-2', 'team-panel-team-1']);
-    await expect.element(screen.getByTestId('set-score-current')).toHaveTextContent('0-1');
+    await expect.element(screen.getByTestId('set-score-current')).toMatchTextContent('0-1');
     await expect.element(screen.getByTestId('side-switch-prompt')).toBeInTheDocument();
 
     await screen.getByRole('button', { name: 'Switched' }).click();
@@ -570,7 +571,7 @@ describe('ActiveMatchScreen', () => {
     });
 
     expect(readVisualTeamOrder(screen)).toEqual(['team-panel-team-2', 'team-panel-team-1']);
-    await expect.element(screen.getByTestId('set-score-current')).toHaveTextContent('0-1');
+    await expect.element(screen.getByTestId('set-score-current')).toMatchTextContent('0-1');
   });
 
   test('uses mirrored visible columns for scoring while speech payload stays on real team ids', async () => {

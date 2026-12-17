@@ -63,11 +63,11 @@ describe('useMatchTimer', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('elapsedSeconds')).toHaveTextContent('3909');
+    await expect.element(screen.getByTestId('elapsedSeconds')).toMatchTextContent('3909');
     await expect
       .element(screen.getByTestId('formattedTime'))
-      .toHaveTextContent(formatTimeOfDay(new Date(Date.now())));
-    await expect.element(screen.getByTestId('isRunning')).toHaveTextContent('true');
+      .toMatchTextContent(formatTimeOfDay(new Date(Date.now())));
+    await expect.element(screen.getByTestId('isRunning')).toMatchTextContent('true');
   });
 
   test('formats countdown time as HH:MM:SS', async () => {
@@ -84,8 +84,8 @@ describe('useMatchTimer', () => {
 
     await expect
       .element(screen.getByTestId('formattedTime'))
-      .toHaveTextContent(/^\d{2}:\d{2}:\d{2}$/);
-    await expect.element(screen.getByTestId('isRunning')).toHaveTextContent('true');
+      .toMatchTextContent(/^\d{2}:\d{2}:\d{2}$/);
+    await expect.element(screen.getByTestId('isRunning')).toMatchTextContent('true');
   });
 
   test('freezes countdown at 00:00:00 when it expires', async () => {
@@ -100,13 +100,13 @@ describe('useMatchTimer', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('formattedTime')).toHaveTextContent('00:00:00');
-    await expect.element(screen.getByTestId('isRunning')).toHaveTextContent('false');
+    await expect.element(screen.getByTestId('formattedTime')).toMatchTextContent('00:00:00');
+    await expect.element(screen.getByTestId('isRunning')).toMatchTextContent('false');
 
     await vi.advanceTimersByTimeAsync(30 * 1000);
 
-    await expect.element(screen.getByTestId('formattedTime')).toHaveTextContent('00:00:00');
-    await expect.element(screen.getByTestId('isRunning')).toHaveTextContent('false');
+    await expect.element(screen.getByTestId('formattedTime')).toMatchTextContent('00:00:00');
+    await expect.element(screen.getByTestId('isRunning')).toMatchTextContent('false');
   });
 
   test('uses the live clock when countdown reaches zero between interval ticks', async () => {
@@ -121,8 +121,8 @@ describe('useMatchTimer', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('formattedTime')).toHaveTextContent('00:00:00');
-    await expect.element(screen.getByTestId('isRunning')).toHaveTextContent('false');
+    await expect.element(screen.getByTestId('formattedTime')).toMatchTextContent('00:00:00');
+    await expect.element(screen.getByTestId('isRunning')).toMatchTextContent('false');
   });
 
   test('keeps the live clock running after the match is completed', async () => {
@@ -139,17 +139,17 @@ describe('useMatchTimer', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('elapsedSeconds')).toHaveTextContent('307');
+    await expect.element(screen.getByTestId('elapsedSeconds')).toMatchTextContent('307');
     await expect
       .element(screen.getByTestId('formattedTime'))
-      .toHaveTextContent(formatTimeOfDay(new Date(Date.now())));
-    await expect.element(screen.getByTestId('isRunning')).toHaveTextContent('false');
+      .toMatchTextContent(formatTimeOfDay(new Date(Date.now())));
+    await expect.element(screen.getByTestId('isRunning')).toMatchTextContent('false');
 
     await vi.advanceTimersByTimeAsync(60 * 1000);
 
     await expect
       .element(screen.getByTestId('formattedTime'))
-      .toHaveTextContent(formatTimeOfDay(new Date(Date.now())));
+      .toMatchTextContent(formatTimeOfDay(new Date(Date.now())));
   });
 
   test('shows the current time of day when countdown is disabled and startedAt is null', async () => {
@@ -162,10 +162,10 @@ describe('useMatchTimer', () => {
       />
     );
 
-    await expect.element(screen.getByTestId('elapsedSeconds')).toHaveTextContent('0');
+    await expect.element(screen.getByTestId('elapsedSeconds')).toMatchTextContent('0');
     await expect
       .element(screen.getByTestId('formattedTime'))
-      .toHaveTextContent(formatTimeOfDay(new Date(Date.now())));
-    await expect.element(screen.getByTestId('isRunning')).toHaveTextContent('false');
+      .toMatchTextContent(formatTimeOfDay(new Date(Date.now())));
+    await expect.element(screen.getByTestId('isRunning')).toMatchTextContent('false');
   });
 });

@@ -135,7 +135,7 @@ describe('SetsHistoryModal', () => {
 
     await expect
       .element(screen.getByTestId('sets-history-modal-empty-state'))
-      .toHaveTextContent(en.match.sets.emptyHistory);
+      .toMatchTextContent(en.match.sets.emptyHistory);
     await expect.element(screen.getByTestId('sets-history-modal-list')).not.toBeInTheDocument();
   });
 
@@ -162,7 +162,7 @@ describe('SetsHistoryModal', () => {
 
     await expect
       .element(screen.getByTestId('sets-history-modal-list'))
-      .toHaveTextContent('7(8) - 6(6)');
+      .toMatchTextContent('7(8) - 6(6)');
   });
 
   test('mirrors headline and completed set rows when visual order is swapped', async () => {
@@ -197,9 +197,9 @@ describe('SetsHistoryModal', () => {
     );
 
     await expect.element(screen.getByRole('heading', { name: /0 - 2/ })).toBeInTheDocument();
-    await expect.element(screen.getByTestId('sets-history-modal-list')).toHaveTextContent('4 - 6');
+    await expect.element(screen.getByTestId('sets-history-modal-list')).toMatchTextContent('4 - 6');
     await expect
       .element(screen.getByTestId('sets-history-modal-list'))
-      .toHaveTextContent('6(6) - 7(8)');
+      .toMatchTextContent('6(6) - 7(8)');
   });
 });

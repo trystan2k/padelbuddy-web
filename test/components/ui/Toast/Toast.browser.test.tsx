@@ -22,7 +22,7 @@ describe('ToastProvider', () => {
     await expect.element(screen.getByTestId('toast-child')).toBeInTheDocument();
     await expect
       .element(screen.getByTestId('toast-child'))
-      .toHaveTextContent('Toast Child Content');
+      .toMatchTextContent('Toast Child Content');
   });
 });
 
