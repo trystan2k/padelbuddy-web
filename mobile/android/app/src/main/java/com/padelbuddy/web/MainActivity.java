@@ -3,6 +3,7 @@ package com.padelbuddy.web;
 import android.os.Bundle;
 import android.view.KeyEvent;
 
+import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -11,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LicensePlugin.class);
         registerPlugin(MediaButtonsPlugin.class);
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
     }
 
     @Override
