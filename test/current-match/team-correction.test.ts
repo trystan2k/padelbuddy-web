@@ -169,6 +169,39 @@ async function reload(store: FakeStore): Promise<CurrentMatchSessionSnapshot> {
   return result.match.snapshot;
 }
 
+function expectArchiveUntouched(archived: unknown) {
+  expect(archive.get(matchId)).toEqual(archived);
+  expect(archive.size).toBe(1);
+  expect(mockSaveMatchHistory).not.toHaveBeenCalled();
+  expect(mockDeleteMatchHistory).not.toHaveBeenCalled();
+}
+
+async function parity(
+  prepare: (input: ReturnType<typeof open>) => Promise<unknown>,
+  input: { setup: MatchSetup; actions: MatchAction[]; finishedAt: number },
+  lastTeam: MatchTeamId
+) {
+  const manual = open(input);
+  const team = open(input);
+  const archived = createMatchHistoryRecord({
+    matchId,
+    setup: input.setup,
+    actions: input.actions,
+    startedAt,
+    finishedAt: input.finishedAt
+  });
+
+  archive.set(matchId, structuredClone(archived));
+  await prepare(manual);
+  await prepare(team);
+  mockSaveMatchHistory.mockClear();
+
+  const manualSnapshot = await manual.session.undoScoreAction();
+  const teamSnapshot = await team.session.undoScoreActionForTeam(lastTeam);
+
+  return { manual, team, manualSnapshot, teamSnapshot, archived };
+}
+
 describe('PBW-118 team correction: both teams at 15-15', () => {
   test.each([
     ['team-1', scorePoints('team-2'), { 'team-1': '0', 'team-2': '15' }],
@@ -386,39 +419,6 @@ describe('PBW-118 team correction: finished, archived and post-Continue parity w
   afterEach(() => {
     vi.unstubAllGlobals();
   });
-
-  function expectArchiveUntouched(archived: unknown) {
-    expect(archive.get(matchId)).toEqual(archived);
-    expect(archive.size).toBe(1);
-    expect(mockSaveMatchHistory).not.toHaveBeenCalled();
-    expect(mockDeleteMatchHistory).not.toHaveBeenCalled();
-  }
-
-  async function parity(
-    prepare: (input: ReturnType<typeof open>) => Promise<unknown>,
-    input: { setup: MatchSetup; actions: MatchAction[]; finishedAt: number },
-    lastTeam: MatchTeamId
-  ) {
-    const manual = open(input);
-    const team = open(input);
-    const archived = createMatchHistoryRecord({
-      matchId,
-      setup: input.setup,
-      actions: input.actions,
-      startedAt,
-      finishedAt: input.finishedAt
-    });
-
-    archive.set(matchId, structuredClone(archived));
-    await prepare(manual);
-    await prepare(team);
-    mockSaveMatchHistory.mockClear();
-
-    const manualSnapshot = await manual.session.undoScoreAction();
-    const teamSnapshot = await team.session.undoScoreActionForTeam(lastTeam);
-
-    return { manual, team, manualSnapshot, teamSnapshot, archived };
-  }
 
   test('natural finish: reopens like manual undo, finishedAt cleared, archive untouched', async () => {
     const { manual, team, manualSnapshot, teamSnapshot, archived } = await parity(

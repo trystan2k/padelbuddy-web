@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useEffect } from 'react';
 import { render } from 'vitest-browser-react';
 
 import { i18n } from '@/lib/i18n/i18n';
@@ -32,9 +33,11 @@ function SpeechTestComponent({
   onServiceRef?: React.MutableRefObject<ReturnType<typeof useSpeechService> | null>;
 }) {
   const service = useSpeechService(config);
-  if (onServiceRef) {
-    onServiceRef.current = service;
-  }
+  useEffect(() => {
+    if (onServiceRef) {
+      onServiceRef.current = service;
+    }
+  }, [onServiceRef, service]);
   return (
     <div data-testid="speech-test">
       <span data-testid="muted">{String(service.getMuted())}</span>

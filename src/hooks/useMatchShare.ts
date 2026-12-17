@@ -33,6 +33,7 @@ export function useMatchShare({
 
     if (!captureNode) {
       setErrorMessage(shareLabels.errorMessage);
+      setIsSharing(false);
       onCaptureComplete();
       return undefined;
     }
@@ -92,6 +93,7 @@ export function useMatchShare({
       } finally {
         if (!cancelled) {
           isCapturingRef.current = false;
+          setIsSharing(false);
           onCaptureComplete();
         }
       }
@@ -138,16 +140,6 @@ export function useMatchShare({
       window.clearTimeout(timeoutId);
     };
   }, [downloadMessage]);
-
-  // Reset isSharing when shareScreenReady becomes false (capture complete)
-  useEffect(() => {
-    if (shareScreenReady) {
-      return;
-    }
-
-    // shareScreenReady just became false, reset isSharing
-    setIsSharing(false);
-  }, [shareScreenReady]);
 
   const handleShareClick = useCallback(() => {
     if (isCapturingRef.current) {

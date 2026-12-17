@@ -65,18 +65,18 @@ describe('HelpLandingPage', () => {
     await expect.element(subtitle).toMatchTextContent('Help Guide');
 
     // Footer CTA button exists (rendered via Layout footer prop)
-    const footerCta = screen.container.querySelector(
+    const footerCta = screen.container.querySelector<HTMLElement>(
       'footer button[class*="backButton"]'
-    ) as HTMLElement | null;
+    );
     await expect.element(footerCta).toBeInTheDocument();
   });
 
   test('TOC navigation is present and labelled by the heading', async () => {
     const screen = await render(<HelpLandingPage />);
 
-    const tocNav = screen.container.querySelector(
+    const tocNav = screen.container.querySelector<HTMLElement>(
       'nav[aria-labelledby="toc-heading"]'
-    ) as HTMLElement | null;
+    );
 
     await expect.element(tocNav).toBeInTheDocument();
     expect(tocNav?.getAttribute('aria-labelledby')).toBe('toc-heading');
@@ -86,7 +86,7 @@ describe('HelpLandingPage', () => {
     const screen = await render(<HelpLandingPage />);
 
     // Find the article element (main content container)
-    const article = screen.container.querySelector('article[class*="page"]') as HTMLElement | null;
+    const article = screen.container.querySelector<HTMLElement>('article[class*="page"]');
     await expect.element(article).toBeInTheDocument();
   });
 
@@ -94,7 +94,7 @@ describe('HelpLandingPage', () => {
     const screen = await render(<HelpLandingPage />);
 
     // Find the toc-heading element directly by id (i18n resolves to "On this page")
-    const tocHeading = screen.container.querySelector('#toc-heading') as HTMLElement | null;
+    const tocHeading = screen.container.querySelector<HTMLElement>('#toc-heading');
     await expect.element(tocHeading).toBeInTheDocument();
     await expect.element(tocHeading).toMatchTextContent('On this page');
   });
@@ -125,7 +125,7 @@ describe('HelpLandingPage', () => {
     const screen = await render(<HelpLandingPage />);
 
     // Find the mainFlow section (which has items, unlike what-is which is empty)
-    const mainFlowSection = screen.container.querySelector('#main-flow') as HTMLElement | null;
+    const mainFlowSection = screen.container.querySelector<HTMLElement>('#main-flow');
     await expect.element(mainFlowSection).toBeInTheDocument();
 
     // Check that item list uses ul (unordered list)
@@ -137,7 +137,7 @@ describe('HelpLandingPage', () => {
     const screen = await render(<HelpLandingPage />);
 
     // Find the main-flow section
-    const mainFlowSection = screen.container.querySelector('#main-flow') as HTMLElement | null;
+    const mainFlowSection = screen.container.querySelector<HTMLElement>('#main-flow');
     await expect.element(mainFlowSection).toBeInTheDocument();
 
     // Verify item cards are divs, not articles
@@ -254,7 +254,7 @@ describe('HelpLandingPage', () => {
     ];
 
     for (const id of sectionIds) {
-      const section = screen.container.querySelector(`section#${id}`) as HTMLElement | null;
+      const section = screen.container.querySelector<HTMLElement>(`section#${id}`);
       expect(section, `section#${id} should exist`).toBeTruthy();
       expect(section?.getAttribute('aria-labelledby')).toBe(`${id}-title`);
 

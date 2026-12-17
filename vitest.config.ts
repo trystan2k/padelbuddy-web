@@ -1,7 +1,7 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
-import { appViteConfig } from './vite.config';
+import { appViteConfig } from './vite.config.ts';
 
 export default defineConfig({
   ...appViteConfig,

@@ -54,12 +54,15 @@ export function MatchEndScreen({
   const [isContinuingMatch, setIsContinuingMatch] = useState(false);
   const [shareScreenReady, setShareScreenReady] = useState(false);
   const [debugShareOpen, setDebugShareOpen] = useState(false);
+  const [shareFallbackFinishedAt] = useState(() => Date.now());
   const captureRef = useRef<HTMLDivElement | null>(null);
   const hasAnnouncedResultRef = useRef(false);
   const speechService = useSpeechService();
-  const destroyRef = useRef(() => speechService.destroy());
+  const speechServiceRef = useRef(speechService);
 
-  destroyRef.current = () => speechService.destroy();
+  useEffect(() => {
+    speechServiceRef.current = speechService;
+  }, [speechService]);
 
   const summary = useMemo(
     () =>
@@ -189,7 +192,7 @@ export function MatchEndScreen({
   );
   const { downloadMessage, errorMessage, handleShareClick, isSharing } = useMatchShare({
     captureRef,
-    finishedAt: finishedAt ?? Date.now(),
+    finishedAt: finishedAt ?? shareFallbackFinishedAt,
     summary,
     labels,
     shareScreenReady,
@@ -218,7 +221,7 @@ export function MatchEndScreen({
 
   useEffect(
     () => () => {
-      destroyRef.current();
+      speechServiceRef.current.destroy();
     },
     []
   );

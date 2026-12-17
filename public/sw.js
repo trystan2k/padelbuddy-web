@@ -58,6 +58,31 @@ self.addEventListener('activate', (event) => {
 const STATIC_ASSET_PATTERN = /^\/(assets|icon|[\w-]+\.js|[\w-]+\.css|[\w-]+\.png|[\w-]+\.ico)/;
 const isStaticAsset = (url) => STATIC_ASSET_PATTERN.test(url.pathname);
 
+async function getCachedContent(url) {
+  const cache = await caches.open(CACHE_NAME);
+  const response = await cache.match(url);
+  if (!response) return null;
+  if (response.status === 301 || response.status === 302) {
+    const location = response.headers.get('Location');
+    if (location) {
+      return getCachedContent(location);
+    }
+    return null;
+  }
+  if (response.status >= 300 && response.status < 400 && response.status !== 304) {
+    const location = response.headers.get('Location');
+    if (location) {
+      return getCachedContent(location);
+    }
+    return null;
+  }
+  const body = await response.text();
+  return new Response(body, {
+    status: 200,
+    headers: { 'Content-Type': 'text/html' }
+  });
+}
+
 // Fetch event - cache-first strategy for static assets, network-first for navigation
 self.addEventListener('fetch', (event) => {
   // Only handle GET requests
@@ -73,30 +98,6 @@ self.addEventListener('fetch', (event) => {
   ) {
     event.respondWith(
       fetch(event.request).catch(async () => {
-        async function getCachedContent(url) {
-          const cache = await caches.open(CACHE_NAME);
-          const response = await cache.match(url);
-          if (!response) return null;
-          if (response.status === 301 || response.status === 302) {
-            const location = response.headers.get('Location');
-            if (location) {
-              return getCachedContent(location);
-            }
-            return null;
-          }
-          if (response.status >= 300 && response.status < 400 && response.status !== 304) {
-            const location = response.headers.get('Location');
-            if (location) {
-              return getCachedContent(location);
-            }
-            return null;
-          }
-          const body = await response.text();
-          return new Response(body, {
-            status: 200,
-            headers: { 'Content-Type': 'text/html' }
-          });
-        }
         const response = await getCachedContent('/index.html');
         if (response) return response;
         return new Response(

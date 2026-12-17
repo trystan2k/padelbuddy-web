@@ -95,10 +95,35 @@ interface UsePwaInstallPromptResult {
   promptInstall: () => Promise<void>;
 }
 
+function getInitialPwaInstallDisplayState(): {
+  mode: PwaInstallBannerMode | null;
+  isVisible: boolean;
+} {
+  const currentWindow = getWindow();
+
+  if (
+    !currentWindow ||
+    typeof currentWindow.addEventListener !== 'function' ||
+    typeof currentWindow.removeEventListener !== 'function' ||
+    isPwaInstalled() ||
+    hasPwaInstallBannerBeenDismissed()
+  ) {
+    return { mode: null, isVisible: false };
+  }
+
+  if (supportsManualPwaInstallInstructions()) {
+    return { mode: 'manual_ios', isVisible: true };
+  }
+
+  return { mode: null, isVisible: false };
+}
+
 export function usePwaInstallPrompt(): UsePwaInstallPromptResult {
   const promptEventRef = useRef<BeforeInstallPromptEvent | null>(null);
-  const [mode, setMode] = useState<PwaInstallBannerMode | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [mode, setMode] = useState<PwaInstallBannerMode | null>(
+    () => getInitialPwaInstallDisplayState().mode
+  );
+  const [isVisible, setIsVisible] = useState(() => getInitialPwaInstallDisplayState().isVisible);
   const [isInstalling, setIsInstalling] = useState(false);
 
   useEffect(() => {
@@ -109,14 +134,9 @@ export function usePwaInstallPrompt(): UsePwaInstallPromptResult {
       typeof currentWindow.addEventListener !== 'function' ||
       typeof currentWindow.removeEventListener !== 'function' ||
       isPwaInstalled() ||
-      hasPwaInstallBannerBeenDismissed()
+      hasPwaInstallBannerBeenDismissed() ||
+      supportsManualPwaInstallInstructions()
     ) {
-      return undefined;
-    }
-
-    if (supportsManualPwaInstallInstructions()) {
-      setMode('manual_ios');
-      setIsVisible(true);
       return undefined;
     }
 

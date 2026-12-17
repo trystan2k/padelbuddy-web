@@ -90,7 +90,9 @@ export function useSpeechService(config: SpeechServiceConfig = {}): SpeechServic
   const [voice, setVoice] = useState<UnifiedVoice | null>(null);
   const voiceRef = useRef<UnifiedVoice | null>(null);
   const mutedRef = useRef(muted);
-  mutedRef.current = muted;
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
   const pendingAnnouncementsRef = useRef<
     Array<{ text: string; options: SpeechOptions | undefined }>
   >([]);
@@ -420,6 +422,7 @@ export function useSpeechService(config: SpeechServiceConfig = {}): SpeechServic
   // Issue 4: Handle saveSpeechPreferences rejections
   const setMuted = useCallback(
     (newMuted: boolean) => {
+      mutedRef.current = newMuted;
       setMutedState(newMuted);
       saveSpeechPreferences({
         muted: newMuted,

@@ -104,7 +104,9 @@ test.describe('@happy-path @remote-controller Remote controller', () => {
     const modal = await openRemoteConfiguration(page);
 
     const useWatchKeys = modal.getByRole('button', { name: /use watch keys/i });
+    await expect(useWatchKeys).toBeEnabled();
     await useWatchKeys.focus();
+    await expect(useWatchKeys).toBeFocused();
     await page.keyboard.press('Enter');
 
     await expect(modal.getByTestId('remote-binding-add-team-1')).toContainText('A');

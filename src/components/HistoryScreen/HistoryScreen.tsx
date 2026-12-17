@@ -59,14 +59,17 @@ export function HistoryScreen({ initialRecords }: HistoryScreenProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [records, setRecords] = useState(initialRecords);
+  const [previousInitialRecords, setPreviousInitialRecords] = useState(initialRecords);
   const [sharingMatchId, setSharingMatchId] = useState<string | null>(null);
   const [shareScreenReady, setShareScreenReady] = useState(false);
+  const [shareFallbackFinishedAt] = useState(() => Date.now());
   const captureRef = useRef<HTMLDivElement | null>(null);
   const { addErrorToast, addSuccessToast } = useToast();
 
-  useEffect(() => {
+  if (previousInitialRecords !== initialRecords) {
+    setPreviousInitialRecords(initialRecords);
     setRecords(initialRecords);
-  }, [initialRecords]);
+  }
 
   const historyRows = useMemo<HistoryRow[]>(
     () =>
@@ -188,7 +191,7 @@ export function HistoryScreen({ initialRecords }: HistoryScreenProps) {
 
   const { downloadMessage, errorMessage, handleShareClick, isSharing } = useMatchShare({
     captureRef,
-    finishedAt: sharingRecord?.finishedAt ?? Date.now(),
+    finishedAt: sharingRecord?.finishedAt ?? shareFallbackFinishedAt,
     summary: sharingRecord
       ? {
           ...(sharingRecord.winnerTeamId ? { winnerTeamId: sharingRecord.winnerTeamId } : {}),

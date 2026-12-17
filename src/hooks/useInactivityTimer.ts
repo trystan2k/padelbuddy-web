@@ -39,7 +39,16 @@ export function useInactivityTimer(
   } = config;
 
   const [isActive, setIsActive] = useState(true);
+  const [previousEnabled, setPreviousEnabled] = useState(enabled);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  if (previousEnabled !== enabled) {
+    setPreviousEnabled(enabled);
+    if (!enabled) {
+      setIsActive(true);
+    }
+  }
+
   // Track the current enabled state so timeout callback can check it
   const enabledRef = useRef(enabled);
 
@@ -125,7 +134,6 @@ export function useInactivityTimer(
   useEffect(() => {
     if (!enabled) {
       clearTimer();
-      setIsActive(true);
       return undefined;
     }
 
@@ -167,9 +175,7 @@ export function useInactivityTimer(
       document.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('scroll', handleScroll, true);
     };
-    // Intentionally omit isIgnoredInteraction from deps - it reads from refs
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, clearTimer, resetTimer, startTimer]);
+  }, [clearTimer, enabled, isIgnoredInteraction, resetTimer, startTimer]);
 
   // Expose reset method for programmatic reset (e.g., from "Exit fullscreen" button)
   const reset = useCallback(() => {

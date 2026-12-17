@@ -15,8 +15,8 @@ function generatePrecacheManifest() {
   return {
     name: 'vite-plugin-generate-precache-manifest',
     closeBundle() {
-      const manifestPath = join(__dirname, 'dist/client/.vite/manifest.json');
-      const outputPath = join(__dirname, 'dist/client/precache-manifest.json');
+      const manifestPath = join(import.meta.dirname, 'dist/client/.vite/manifest.json');
+      const outputPath = join(import.meta.dirname, 'dist/client/precache-manifest.json');
 
       if (existsSync(manifestPath)) {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment

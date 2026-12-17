@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type HTMLAttributes } from 'react';
+import { useCallback, useRef, useState, type HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Dialog } from '@base-ui/react/dialog';
@@ -64,40 +64,18 @@ export function CurrentMatchStartupGate({
   const navigate = useNavigate();
   const router = useRouter();
   const [startupState, setStartupState] = useState(initialStartupState);
+  const [previousInitialStartupState, setPreviousInitialStartupState] =
+    useState(initialStartupState);
   const [isClearing, setIsClearing] = useState(false);
   const [clearErrorMessage, setClearErrorMessage] = useState<string | null>(null);
-  const pendingResumeMatchIdRef = useRef<string | null>(null);
+  const isResumingMatchRef = useRef(false);
 
-  useEffect(() => {
+  if (previousInitialStartupState !== initialStartupState) {
+    setPreviousInitialStartupState(initialStartupState);
     setStartupState(initialStartupState);
     setIsClearing(false);
     setClearErrorMessage(null);
-  }, [initialStartupState]);
-
-  useEffect(() => {
-    const matchId = pendingResumeMatchIdRef.current;
-
-    if (matchId === null) {
-      return;
-    }
-
-    pendingResumeMatchIdRef.current = null;
-
-    void (async () => {
-      try {
-        await prepareCurrentMatchRouteNavigation(router, {
-          to: '/match/$id',
-          params: { id: matchId }
-        });
-      } finally {
-        await navigate({
-          to: '/match/$id',
-          params: { id: matchId },
-          ...getViewTransitionNavigationOptions()
-        });
-      }
-    })();
-  }, [navigate, router, startupState]);
+  }
 
   const dismissNotice = useCallback(() => {
     setStartupState((currentState) => dismissCurrentMatchStartupNotice(currentState));
@@ -121,17 +99,33 @@ export function CurrentMatchStartupGate({
   }, [persistence, router, t]);
 
   const resumeSavedMatch = useCallback(() => {
+    if (startupState.status !== 'resume-required' || isResumingMatchRef.current) {
+      return;
+    }
+
+    const matchId = startupState.match.matchId;
+
+    isResumingMatchRef.current = true;
     primeWebMediaSession();
 
     setClearErrorMessage(null);
-    setStartupState((currentState) => {
-      if (currentState.status === 'resume-required') {
-        pendingResumeMatchIdRef.current = currentState.match.matchId;
-      }
+    setStartupState((currentState) => resumeCurrentMatchStartup(currentState));
 
-      return resumeCurrentMatchStartup(currentState);
-    });
-  }, []);
+    void (async () => {
+      try {
+        await prepareCurrentMatchRouteNavigation(router, {
+          to: '/match/$id',
+          params: { id: matchId }
+        });
+      } finally {
+        await navigate({
+          to: '/match/$id',
+          params: { id: matchId },
+          ...getViewTransitionNavigationOptions()
+        });
+      }
+    })();
+  }, [navigate, router, startupState]);
 
   const handleClearSavedMatch = useCallback(() => {
     void clearSavedMatch();

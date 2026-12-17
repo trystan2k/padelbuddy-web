@@ -146,6 +146,8 @@ export function SetsHistoryModal({
     return () => {
       clearTimeout(timeoutId);
     };
+    // The open token intentionally restarts the auto-close timer when the modal is reopened.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [autoCloseDelay, isOpen, onClose, openToken]);
 
   return (

@@ -89,7 +89,6 @@ export function SetupScreen() {
   const [isStarting, setIsStarting] = useState(false);
   const [isRemoteConfigurationOpen, setIsRemoteConfigurationOpen] = useState(false);
   const [isVoiceSelectionOpen, setIsVoiceSelectionOpen] = useState(false);
-  const [selectedVoiceName, setSelectedVoiceName] = useState<string | null>(null);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [remoteConfig, setRemoteConfig] = useState(createDefaultRemoteControllerConfig());
 
@@ -113,9 +112,6 @@ export function SetupScreen() {
     isGoldenPointEnabled,
     showSuperTiebreakOption
   } = useSetupForm();
-  useEffect(() => {
-    setSelectedVoiceName(formData.voiceName);
-  }, [formData.voiceName]);
 
   // Keep the latest saved remote config in memory so match start can synchronously
   // decide whether Media Session priming should run inside the user gesture.
@@ -303,7 +299,6 @@ export function SetupScreen() {
 
   const handleVoiceSelectionAccept = useCallback(
     async (voiceName: string) => {
-      setSelectedVoiceName(voiceName);
       updateVoiceName(voiceName);
 
       try {
@@ -780,7 +775,7 @@ export function SetupScreen() {
         onClose={handleCloseVoiceSelection}
         onAccept={handleVoiceSelectionAccept}
         voices={availableVoices}
-        selectedVoiceName={selectedVoiceName}
+        selectedVoiceName={formData.voiceName}
         locale={currentLocale}
       />
     </Layout>
